@@ -85,6 +85,7 @@ declare class MinimizerPlugin<T = import("terser").MinifyOptions> {
    * @private
    * @param {number[]} matched indices of the minimizers this input's own entry holds
    * @param {{ implementation: unknown, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} slots loaded minimizer slots
+   * @param {EXPECTED_OBJECT[]=} assetOptions what each of `matched` took from the asset's info, which it offers with as it minifies with
    * @returns {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] } | undefined} every configured minimizer, or undefined when nothing nested could be reached
    */
   private embeddedFromSlots;

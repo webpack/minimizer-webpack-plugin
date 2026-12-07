@@ -126,7 +126,7 @@ function composeSourceMaps(code, currentMap, input, prevMap, name) {
   });
 }
 
-const { loadImplementation } = require("./implementation");
+const { loadImplementation, withAssetOptions } = require("./implementation");
 
 /**
  * @template T
@@ -314,16 +314,10 @@ async function minify(options) {
         ? lastMap
         : inputSourceMap;
 
-    // What the asset says fills each option the user's own leave undefined.
-    /** @type {Record<string, EXPECTED_ANY>} */
-    const mergedOptions = { ...baseOptions };
-    /** @type {Record<string, EXPECTED_ANY>} */
-    const fromAsset = assetOptions ? assetOptions[i] : {};
-    for (const key of Object.keys(fromAsset)) {
-      if (typeof mergedOptions[key] === "undefined") {
-        mergedOptions[key] = fromAsset[key];
-      }
-    }
+    const mergedOptions = withAssetOptions(
+      baseOptions,
+      assetOptions ? assetOptions[i] : undefined,
+    );
 
     // Overlay `module` and `ecma` without mutating the caller's options so
     // a single options object can be reused safely across assets.

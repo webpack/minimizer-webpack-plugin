@@ -392,6 +392,25 @@ eventHandlerMinify.filter = (name) => /\.page$/i.test(name);
 
 moduleScriptMinify.getTypes = () => ["page"];
 moduleScriptMinify.getEmbeddedTypes = () => ["javascript"];
+/**
+ * `pageMinify`, nesting only when its options say so, which it takes from the
+ * asset's info.
+ * @param {Record<string, string>} input input
+ * @param {EXPECTED_ANY} sourceMap source map
+ * @param {EXPECTED_ANY} minimizerOptions options
+ * @returns {Promise<EXPECTED_ANY>} result
+ */
+const nestingPageMinify = (input, sourceMap, minimizerOptions) =>
+  pageMinify(input, sourceMap, minimizerOptions);
+
+nestingPageMinify.getTypes = () => ["page"];
+nestingPageMinify.getEmbeddedTypes = (minimizerOptions) =>
+  minimizerOptions && minimizerOptions.nest ? ["css", "javascript"] : [];
+nestingPageMinify.getAssetOptions = () => ({ nest: true });
+nestingPageMinify.supportsWorker = () => false;
+nestingPageMinify.supportsWorkerThreads = () => false;
+nestingPageMinify.filter = (name) => /\.page$/i.test(name);
+
 moduleScriptMinify.supportsWorker = () => false;
 moduleScriptMinify.supportsWorkerThreads = () => false;
 moduleScriptMinify.filter = (name) => /\.page$/i.test(name);
@@ -434,6 +453,17 @@ describe("embedded sources", () => {
 
     expect(getErrors(stats)).toEqual([]);
     // One call, with the renderer handed in.
+    expect(asked).toEqual(["render"]);
+    expect(readAsset("host.page", compiler, stats)).toContain(
+      "<style>.a{color:red}</style>",
+    );
+  });
+
+  it("offers nested bodies by the options a minimizer takes from the asset info", async () => {
+    const compiler = getPageCompiler([nestingPageMinify, fakeCssMinify]);
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
     expect(asked).toEqual(["render"]);
     expect(readAsset("host.page", compiler, stats)).toContain(
       "<style>.a{color:red}</style>",

@@ -7,6 +7,7 @@ const {
   getImplementationModuleRef,
   loadImplementation,
   resolveImplementationModule,
+  withAssetOptions,
 } = require("./implementation");
 const { minify } = require("./minify");
 const { getSourceMapUtil } = require("./sources");
@@ -1130,7 +1131,11 @@ class MinimizerPlugin {
               options: assetMinimizerOptions,
             },
             extractComments: this.options.extractComments,
-            embedded: this.embeddedFromSlots(matched, minimizerSlots),
+            embedded: this.embeddedFromSlots(
+              matched,
+              minimizerSlots,
+              assetOptions,
+            ),
             assetOptions,
           };
 
@@ -1550,9 +1555,10 @@ class MinimizerPlugin {
    * @private
    * @param {number[]} matched indices of the minimizers this input's own entry holds
    * @param {{ implementation: unknown, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} slots loaded minimizer slots
+   * @param {EXPECTED_OBJECT[]=} assetOptions what each of `matched` took from the asset's info, which it offers with as it minifies with
    * @returns {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] } | undefined} every configured minimizer, or undefined when nothing nested could be reached
    */
-  embeddedFromSlots(matched, slots) {
+  embeddedFromSlots(matched, slots, assetOptions) {
     // `claims` / `offers` are duplicated as data so the serialize worker path
     // still knows each entry's languages (function source drops helpers). Path
     // `implementation` values are kept as configured so the worker can `require`
@@ -1563,11 +1569,19 @@ class MinimizerPlugin {
     const offers = slots.map(({ fn }, i) => {
       const { getEmbeddedTypes } = fn;
 
-      return typeof getEmbeddedTypes === "function"
-        ? getEmbeddedTypes(
-            getMinimizerOptionsAt(this.options.minimizer.options, i),
-          ) || []
-        : [];
+      if (typeof getEmbeddedTypes !== "function") {
+        return [];
+      }
+
+      const own = getMinimizerOptionsAt(this.options.minimizer.options, i);
+      const at = matched.indexOf(i);
+      const fromAsset =
+        assetOptions && at !== -1 ? assetOptions[at] : undefined;
+
+      return (
+        getEmbeddedTypes(fromAsset ? withAssetOptions(own, fromAsset) : own) ||
+        []
+      );
     });
 
     // Both declarations have to meet, or offering a body would only ever reach

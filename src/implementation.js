@@ -2,6 +2,7 @@
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
 /** @typedef {import("./index.js").ImplementationModuleRef} ImplementationModuleRef */
+/** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 /**
  * @typedef {import("./index.js").BasicMinimizerImplementation<CustomOptions> & MinimizeFunctionHelpers} MinimizerFn
  */
@@ -212,9 +213,32 @@ function resolveImplementationModule(implementation) {
   return ref ? require.resolve(ref.path) : undefined;
 }
 
+/**
+ * A minimizer's own options, with what it took from the asset's info filling
+ * each one they leave `undefined`.
+ * @param {Record<string, EXPECTED_ANY>} options the minimizer's own options
+ * @param {Record<string, EXPECTED_ANY> | undefined} fromAsset what it took from the asset's info
+ * @returns {Record<string, EXPECTED_ANY>} the options it runs with
+ */
+function withAssetOptions(options, fromAsset) {
+  /** @type {Record<string, EXPECTED_ANY>} */
+  const merged = { ...options };
+
+  for (const key of Object.keys(fromAsset || {})) {
+    if (typeof merged[key] === "undefined") {
+      merged[key] = /** @type {Record<string, EXPECTED_ANY>} */ (fromAsset)[
+        key
+      ];
+    }
+  }
+
+  return merged;
+}
+
 module.exports = {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
   resolveImplementationModule,
+  withAssetOptions,
 };

@@ -4,6 +4,7 @@ export type MinimizeFunctionHelpers =
   import("./index.js").MinimizeFunctionHelpers;
 export type ImplementationModuleRef =
   import("./index.js").ImplementationModuleRef;
+export type EXPECTED_ANY = import("./index.js").EXPECTED_ANY;
 export type MinimizerFn =
   import("./index.js").BasicMinimizerImplementation<CustomOptions> &
     MinimizeFunctionHelpers;
@@ -30,6 +31,7 @@ export function canMinifyByPath<T>(
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
 /** @typedef {import("./index.js").ImplementationModuleRef} ImplementationModuleRef */
+/** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 /**
  * @typedef {import("./index.js").BasicMinimizerImplementation<CustomOptions> & MinimizeFunctionHelpers} MinimizerFn
  */
@@ -54,3 +56,14 @@ export function loadImplementation(implementation: unknown): MinimizerFn;
 export function resolveImplementationModule(
   implementation: unknown,
 ): string | undefined;
+/**
+ * A minimizer's own options, with what it took from the asset's info filling
+ * each one they leave `undefined`.
+ * @param {Record<string, EXPECTED_ANY>} options the minimizer's own options
+ * @param {Record<string, EXPECTED_ANY> | undefined} fromAsset what it took from the asset's info
+ * @returns {Record<string, EXPECTED_ANY>} the options it runs with
+ */
+export function withAssetOptions(
+  options: Record<string, EXPECTED_ANY>,
+  fromAsset: Record<string, EXPECTED_ANY> | undefined,
+): Record<string, EXPECTED_ANY>;
