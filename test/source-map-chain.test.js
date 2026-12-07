@@ -140,6 +140,41 @@ describe("source maps through a chain of minimizers", () => {
     },
   );
 
+  it("should compose with the compiler's webpack in the main thread", async () => {
+    const compiler = getCompiler({
+      devtool: "source-map",
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+    });
+    const { sources } = compiler.webpack;
+    const SourceMapSource = jest.fn(
+      (...args) => new sources.SourceMapSource(...args),
+    );
+
+    compiler.webpack = Object.create(compiler.webpack, {
+      sources: {
+        value: Object.create(sources, {
+          SourceMapSource: { value: SourceMapSource },
+        }),
+      },
+    });
+
+    const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];
+
+    new MinimizerPlugin({
+      minify,
+      minimizerOptions: [{ mangle: false }, { mangle: true }],
+      parallel: false,
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(
+      checkNames(JSON.parse(readAsset("main.js.map", compiler, stats))).wrong,
+    ).toEqual([]);
+    expect(SourceMapSource).toHaveBeenCalledTimes(minify.length + 1);
+  });
+
   it("should map the same in workers as in the main thread", async () => {
     const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];
     const minimizerOptions = [{ mangle: false }, { mangle: true }];

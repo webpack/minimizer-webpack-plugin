@@ -11,6 +11,10 @@
  * @template T
  * @typedef {import("./index.js").MinimizerOptions<T>} MinimizerOptions
  */
+/**
+ * What `minify` is called on: webpack's worker threads and the plugin set `webpack`, jest-worker passes this module's exports.
+ * @typedef {{ webpack?: typeof import("webpack") }} MinifyContext
+ */
 
 const BASE64 =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -82,9 +86,10 @@ function encodeSourceMap(map) {
  * @param {string | Buffer} input code fed to the minimizer
  * @param {RawSourceMap | undefined} prevMap input source map fed to the minimizer
  * @param {string} name name of the asset that the current map points to
+ * @param {MinifyContext | void} context what `minify` was called on
  * @returns {RawSourceMap | undefined} composed map
  */
-function composeSourceMaps(code, currentMap, input, prevMap, name) {
+function composeSourceMaps(code, currentMap, input, prevMap, name, context) {
   if (!currentMap) {
     return currentMap;
   }
@@ -96,8 +101,9 @@ function composeSourceMaps(code, currentMap, input, prevMap, name) {
     return encoded;
   }
 
-  // No compiler in a worker, so this is the installed webpack's own copy.
-  const { SourceMapSource } = require("./sources").getSources();
+  const { SourceMapSource } = require("./sources").getSources(
+    context ? context.webpack && context.webpack.sources : undefined,
+  );
 
   // `true` drops `name` itself: every mapping into it is traced on into
   // the previous map's sources.
@@ -130,6 +136,7 @@ const { loadImplementation } = require("./implementation");
 
 /**
  * @template T
+ * @this {MinifyContext | void}
  * @param {import("./index.js").InternalOptions<T>} options options
  * @returns {Promise<MinimizedResult>} minified result
  */
@@ -223,7 +230,7 @@ async function minify(options) {
     // `claiming` answers off `embedded`, so a match means there is one.
     if (matched.length === 0 || embedded === undefined) return undefined;
 
-    const nested = await minify({
+    const nested = await /** @type {typeof minify<T>} */ (minify).call(this, {
       /** @type {EXPECTED_ANY} */
       name,
       input: source,
@@ -373,6 +380,7 @@ async function minify(options) {
             currentInput,
             currentMap,
             name,
+            this,
           );
     }
   }
@@ -392,6 +400,7 @@ async function minify(options) {
 }
 
 /**
+ * @this {MinifyContext | void}
  * @param {string} options options
  * @returns {Promise<MinimizedResult>} minified result
  */
@@ -403,10 +412,7 @@ async function transform(options) {
   // Safer for possible security issues, albeit not critical at all here
 
   const evaluatedOptions =
-    /**
-     * @template T
-     * @type {import("./index.js").InternalOptions<T>}
-     */
+    /** @type {import("./index.js").InternalOptions<unknown>} */
     (
       // eslint-disable-next-line no-new-func
       new Function(
@@ -420,7 +426,7 @@ async function transform(options) {
       )(exports, require, module, __filename, __dirname)
     );
 
-  return minify(evaluatedOptions);
+  return minify.call(this, evaluatedOptions);
 }
 
 module.exports = {

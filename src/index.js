@@ -62,6 +62,19 @@ const canUseWorkerThreads = () => {
   return _canUseWorkerThreads;
 };
 
+/**
+ * Minifies in this process, composing source maps with the compiler's webpack.
+ * @template T
+ * @param {import("webpack").Compiler} compiler compiler whose webpack composes source maps
+ * @param {InternalOptions<T>} options what to minify
+ * @returns {Promise<MinimizedResult>} minified result
+ */
+const minifyWith = (compiler, options) =>
+  /** @type {typeof minify<T>} */ (minify).call(
+    { webpack: compiler.webpack },
+    options,
+  );
+
 /** @typedef {import("schema-utils/declarations/validate").Schema} Schema */
 /** @typedef {import("webpack").Compiler} Compiler */
 /** @typedef {import("webpack").Compilation} Compilation */
@@ -1013,7 +1026,7 @@ class MinimizerPlugin {
         !matched.every((i) => workerCapable[i]) ||
         (options.embedded && prefersMainThread)
       ) {
-        return minify(options);
+        return minifyWith(compiler, options);
       }
 
       // Prefer `worker.minify` only when this task's implementations are all
@@ -1854,7 +1867,7 @@ class MinimizerPlugin {
       let generated;
 
       try {
-        generated = await minify({
+        generated = await minifyWith(compiler, {
           name,
           input,
           inputSourceMap: undefined,
@@ -2179,7 +2192,7 @@ class MinimizerPlugin {
       try {
         // Code generation runs before the worker pool is up, so this one is in
         // process. What it embeds in turn is reached by `minify` itself.
-        result = await minify({
+        result = await minifyWith(compiler, {
           name,
           input,
           inputSourceMap,
@@ -2318,7 +2331,7 @@ class MinimizerPlugin {
 
       try {
         // Modules build before the worker pool is up, so this runs in process.
-        minified = await minify({
+        minified = await minifyWith(compiler, {
           name: resource,
           input,
           // Images carry none, and a re-encoding would invalidate one anyway.
