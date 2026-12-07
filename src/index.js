@@ -1639,23 +1639,21 @@ class MinimizerPlugin {
     const claims = slots.map(({ fn }) =>
       typeof fn.getTypes === "function" ? fn.getTypes() || [] : [],
     );
-    const offers = slots.map(({ fn }, i) => {
-      const { getEmbeddedTypes } = fn;
-
-      if (typeof getEmbeddedTypes !== "function") {
-        return [];
-      }
-
+    // A minimizer this asset matched runs nested bodies with what it took from
+    // the asset's info too, so it offers with the same options it minifies with.
+    const options = slots.map((_, i) => {
       const own = getMinimizerOptionsAt(this.options.minimizer.options, i);
       const at = matched.indexOf(i);
-      const fromAsset =
-        assetOptions && at !== -1 ? assetOptions[at] : undefined;
 
-      return (
-        getEmbeddedTypes(fromAsset ? withAssetOptions(own, fromAsset) : own) ||
-        []
-      );
+      return assetOptions && at !== -1 && assetOptions[at]
+        ? withAssetOptions(own, assetOptions[at])
+        : own;
     });
+    const offers = slots.map(({ fn }, i) =>
+      typeof fn.getEmbeddedTypes === "function"
+        ? fn.getEmbeddedTypes(options[i]) || []
+        : [],
+    );
 
     // Both declarations have to meet, or offering a body would only ever reach
     // one with nowhere to go.
@@ -1681,11 +1679,7 @@ class MinimizerPlugin {
         /** @type {MinimizerOptions<T>} */
         (
           /** @type {unknown} */
-          (
-            slots.map((_, i) =>
-              getMinimizerOptionsAt(this.options.minimizer.options, i),
-            )
-          )
+          (options)
         ),
       claims,
       offers,

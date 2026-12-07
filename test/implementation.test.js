@@ -4,6 +4,7 @@ import {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  withAssetOptions,
 } from "../src/implementation.js";
 import { terserMinify } from "../src/utils.js";
 
@@ -220,5 +221,31 @@ describe("canMinifyByPath", () => {
         },
       }),
     ).toBe(false);
+  });
+});
+
+describe("withAssetOptions", () => {
+  it("fills only the options left undefined", () => {
+    expect(withAssetOptions({ a: 1, b: undefined }, { a: 2, b: 3 })).toEqual({
+      a: 1,
+      b: 3,
+    });
+  });
+
+  it("takes keys the options inherit rather than hold", () => {
+    const merged = withAssetOptions(
+      {},
+      JSON.parse('{"toString":"x","constructor":"y","__proto__":{"z":1}}'),
+    );
+
+    expect(Object.keys(merged)).toEqual([
+      "toString",
+      "constructor",
+      "__proto__",
+    ]);
+    expect(merged.toString).toBe("x");
+    expect(merged.constructor).toBe("y");
+    expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
+    expect(merged.z).toBeUndefined();
   });
 });

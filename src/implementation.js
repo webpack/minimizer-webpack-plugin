@@ -222,11 +222,21 @@ function withAssetOptions(options, fromAsset) {
   /** @type {Record<string, EXPECTED_ANY>} */
   const merged = { ...options };
 
-  for (const key of Object.keys(fromAsset || {})) {
-    if (typeof merged[key] === "undefined") {
-      merged[key] = /** @type {Record<string, EXPECTED_ANY>} */ (fromAsset)[
-        key
-      ];
+  if (!fromAsset) return merged;
+
+  for (const key of Object.keys(fromAsset)) {
+    // Own keys only, so `toString` is not taken as set and `__proto__` is
+    // written as data rather than through its setter.
+    if (
+      !Object.prototype.hasOwnProperty.call(merged, key) ||
+      typeof merged[key] === "undefined"
+    ) {
+      Object.defineProperty(merged, key, {
+        value: fromAsset[key],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
   }
 
