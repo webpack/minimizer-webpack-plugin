@@ -455,6 +455,40 @@ describe("minify option", () => {
     );
   });
 
+  it("should take a cached asset whose `getAssetOptions` options are unchanged from the cache", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+      plugins: [markCharset(() => "always")],
+    });
+    let calls = 0;
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const countingMinify = async (input, sourceMap, options) => {
+      calls += 1;
+
+      return charsetMinify(input, sourceMap, options);
+    };
+
+    countingMinify.getAssetOptions = charsetMinify.getAssetOptions;
+
+    new MinimizerPlugin({ parallel: false, minify: countingMinify }).apply(
+      compiler,
+    );
+
+    await compile(compiler);
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("always")',
+    );
+    expect(calls).toBe(1);
+  });
+
   it("should work with source maps", async () => {
     const compiler = getCompiler({
       devtool: "source-map",

@@ -867,16 +867,10 @@ class MinimizerPlugin {
           );
           const sourceETag = cache.getLazyHashedEtag(source);
           // Only a minimizer taking options from the info adds them, so every
-          // other asset keeps the cache entry it had.
+          // other asset keeps the cache entry it had. A string merges into the
+          // same etag each build, which the memory cache compares by identity.
           const eTag = hasAssetOptions
-            ? cache.mergeEtags(
-                sourceETag,
-                cache.getLazyHashedEtag({
-                  updateHash: (hash) => {
-                    hash.update(JSON.stringify(assetOptions));
-                  },
-                }),
-              )
+            ? cache.mergeEtags(sourceETag, JSON.stringify(assetOptions))
             : sourceETag;
           const cacheItem = cache.getItemCache(
             `${name}${optimizeOptions.cacheSuffix || ""}`,
