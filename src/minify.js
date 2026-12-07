@@ -314,21 +314,30 @@ async function minify(options) {
         ? lastMap
         : inputSourceMap;
 
+    // What the asset says fills each option the user's own leave undefined.
+    /** @type {Record<string, EXPECTED_ANY>} */
+    const mergedOptions = { ...baseOptions };
+    /** @type {Record<string, EXPECTED_ANY>} */
+    const fromAsset = assetOptions ? assetOptions[i] : {};
+    for (const key of Object.keys(fromAsset)) {
+      if (typeof mergedOptions[key] === "undefined") {
+        mergedOptions[key] = fromAsset[key];
+      }
+    }
+
     // Overlay `module` and `ecma` without mutating the caller's options so
     // a single options object can be reused safely across assets.
     const currentOptions =
       /** @type {import("./index.js").MinimizerOptions<T>} */
       ({
-        // What the asset says goes under the user's own options.
-        ...(assetOptions ? assetOptions[i] : {}),
-        ...baseOptions,
+        ...mergedOptions,
         // An explicit `false` is a choice, not an absent value, so only an
         // absent one falls back to what webpack inferred.
         module:
-          typeof baseOptions.module === "undefined"
+          typeof mergedOptions.module === "undefined"
             ? module
-            : baseOptions.module,
-        ecma: baseOptions.ecma || ecma,
+            : mergedOptions.module,
+        ecma: mergedOptions.ecma || ecma,
         // Only for a minimizer that says it reads the option: every other one is
         // handed its own options untouched, so nothing sees a key it does not know.
         ...(reachesEmbedded(i) ? { renderEmbeddedSource } : {}),

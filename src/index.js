@@ -856,11 +856,12 @@ class MinimizerPlugin {
           const assetOptions = matched.map((i) => {
             const { getAssetOptions } = minimizerSlots[i].fn;
 
-            return (
-              (typeof getAssetOptions === "function" &&
-                getAssetOptions(info)) ||
-              {}
-            );
+            // A copy, so a shared object changed for a later asset changes
+            // neither this asset's key nor its options.
+            return {
+              ...(typeof getAssetOptions === "function" &&
+                getAssetOptions(info)),
+            };
           });
           const hasAssetOptions = assetOptions.some(
             (one) => Object.keys(one).length > 0,
@@ -868,9 +869,13 @@ class MinimizerPlugin {
           const sourceETag = cache.getLazyHashedEtag(source);
           // Only a minimizer taking options from the info adds them, so every
           // other asset keeps the cache entry it had. A string merges into the
-          // same etag each build, which the memory cache compares by identity.
+          // same etag each build, which the memory cache compares by identity;
+          // it is serialized as worker options are, so a RegExp keeps its source.
           const eTag = hasAssetOptions
-            ? cache.mergeEtags(sourceETag, JSON.stringify(assetOptions))
+            ? cache.mergeEtags(
+                sourceETag,
+                getSerializeJavascript()(assetOptions),
+              )
             : sourceETag;
           const cacheItem = cache.getItemCache(
             `${name}${optimizeOptions.cacheSuffix || ""}`,

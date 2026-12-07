@@ -153,6 +153,27 @@ describe("canMinifyByPath", () => {
     ).toBe(false);
   });
 
+  it("should reject a function an option taken from the asset info holds", () => {
+    expect(
+      canMinifyByPath({
+        minimizer: { implementation: pathImpl },
+        assetOptions: [{ comments: () => true }],
+      }),
+    ).toBe(false);
+  });
+
+  it("should reject a RegExp an option taken from the asset info holds when the worker cannot transfer it", () => {
+    expect(
+      canMinifyByPath(
+        {
+          minimizer: { implementation: pathImpl },
+          assetOptions: [{ comments: /license/i }],
+        },
+        { enableWorkerThreads: false },
+      ),
+    ).toBe(false);
+  });
+
   it("should allow a `Map` option holding no function", () => {
     expect(
       canMinifyByPath({

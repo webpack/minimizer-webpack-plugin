@@ -165,14 +165,16 @@ function canMinifyByPath(options, capabilities = {}) {
   // those only ever reached a worker as source.
   if (
     holdsFunction(options.extractComments) ||
-    holdsFunction(options.minimizer.options)
+    holdsFunction(options.minimizer.options) ||
+    holdsFunction(options.assetOptions)
   ) {
     return false;
   }
   if (
     capabilities.enableWorkerThreads === false &&
     (holdsRegExp(options.extractComments) ||
-      holdsRegExp(options.minimizer.options))
+      holdsRegExp(options.minimizer.options) ||
+      holdsRegExp(options.assetOptions))
   ) {
     return false;
   }

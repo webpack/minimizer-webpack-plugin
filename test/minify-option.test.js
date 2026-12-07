@@ -432,6 +432,122 @@ describe("minify option", () => {
     expect(readAsset("main.js", compiler, stats)).toBe('print("user")');
   });
 
+  it("should fill a minimizer option left `undefined` from what `getAssetOptions` takes", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      plugins: [markCharset(() => "always")],
+    });
+
+    new MinimizerPlugin({
+      parallel: false,
+      minify: charsetMinify,
+      minimizerOptions: { charset: undefined },
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(readAsset("main.js", compiler, stats)).toBe('print("always")');
+  });
+
+  it("should keep the `ecma` `getAssetOptions` takes over the one webpack infers", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+    });
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const ecmaMinify = async (input, sourceMap, options) => ({
+      code: `print(${JSON.stringify(options.ecma)})`,
+    });
+
+    ecmaMinify.getAssetOptions = () => ({ ecma: 2099 });
+
+    new MinimizerPlugin({ parallel: false, minify: ecmaMinify }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(readAsset("main.js", compiler, stats)).toBe("print(2099)");
+  });
+
+  it("should give each asset the options `getAssetOptions` took for it when it returns one shared object", async () => {
+    const compiler = getCompiler({
+      entry: {
+        one: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+        two: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      },
+    });
+    const shared = { charset: "" };
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const sharedMinify = async (input, sourceMap, options) => ({
+      code: `print(${JSON.stringify(options.charset)})`,
+    });
+
+    sharedMinify.getAssetOptions = () => {
+      shared.charset = shared.charset === "first" ? "second" : "first";
+
+      return shared;
+    };
+
+    new MinimizerPlugin({ parallel: false, minify: sharedMinify }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(
+      [
+        readAsset("one.js", compiler, stats),
+        readAsset("two.js", compiler, stats),
+      ].sort(),
+    ).toEqual(['print("first")', 'print("second")']);
+  });
+
+  it("should minify a cached asset again when only a RegExp `getAssetOptions` takes changes", async () => {
+    let comments = /one/;
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+    });
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const regExpMinify = async (input, sourceMap, options) => ({
+      code: `print(${JSON.stringify(String(options.comments))})`,
+    });
+
+    regExpMinify.getAssetOptions = () => ({ comments });
+
+    new MinimizerPlugin({ parallel: false, minify: regExpMinify }).apply(
+      compiler,
+    );
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("/one/")',
+    );
+
+    comments = /two/;
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("/two/")',
+    );
+  });
+
   it("should minify a cached asset again when only what `getAssetOptions` takes from its info changes", async () => {
     let charset = "auto";
     const compiler = getCompiler({
