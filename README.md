@@ -647,9 +647,9 @@ minify.getStage = (compilation) =>
 minify.getAssetFlag = () => "compressed";
 
 // Options this minimizer takes from what webpack says about the asset, the way
-// the plugin passes `module` from `javascriptModule`. Each key is used only
-// where the minimizer's own options leave it out, and the asset is minified
-// again when they change.
+// the plugin passes `module` from `javascriptModule`: JSON data only, as asset
+// info is. Each key is used only where the minimizer's own options leave it
+// `undefined`, and the asset is minified again when they change.
 minify.getAssetOptions = (info) =>
   info.charset === undefined ? undefined : { charset: info.charset };
 

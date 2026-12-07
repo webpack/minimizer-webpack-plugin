@@ -594,7 +594,7 @@ type MinimizeFunctionHelpers = {
    */
   getBannerPosition?: (() => "start" | "end" | undefined) | undefined;
   /**
-   * options this minimizer takes from what webpack says about the asset, e.g. a stylesheet's `charset`. Each key is used only where this minimizer's own options leave it out, and the options are part of the cache key
+   * options this minimizer takes from what webpack says about the asset, e.g. a stylesheet's `charset`: JSON data only, as asset info is. Each key is used only where this minimizer's own options leave it `undefined`, and the options are part of the cache key
    */
   getAssetOptions?:
     ((info: AssetInfo) => EXPECTED_OBJECT | undefined) | undefined;

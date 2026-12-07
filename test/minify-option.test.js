@@ -514,12 +514,45 @@ describe("minify option", () => {
     ).toEqual(['print("first")', 'print("second")']);
   });
 
-  it("should minify a cached asset again when only a RegExp `getAssetOptions` takes changes", async () => {
-    let comments = /one/;
+  for (const [kind, taken] of [
+    ["a RegExp", { comments: /license/ }],
+    ["a native function", { keep: Boolean }],
+    ["a closure", { comments: () => true }],
+    ["a number that is not finite", { level: Number.NaN }],
+    ["an array", ["always"]],
+  ]) {
+    it(`should report \`getAssetOptions\` taking ${kind}, and leave the asset as it is`, async () => {
+      const compiler = getCompiler({
+        entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      });
+
+      /**
+       * @returns {Promise<import("../src").MinimizedResult>} the result
+       */
+      const takingMinify = async () => ({ code: "minified()" });
+
+      takingMinify.getAssetOptions = () => taken;
+
+      new MinimizerPlugin({ parallel: true, minify: takingMinify }).apply(
+        compiler,
+      );
+
+      const stats = await compile(compiler);
+
+      expect(getErrors(stats)).toEqual([
+        expect.stringContaining(
+          "`getAssetOptions` must return an object of JSON data",
+        ),
+      ]);
+      expect(readAsset("main.js", compiler, stats)).not.toBe("minified()");
+    });
+  }
+
+  it("should hand a minimizer nested JSON data `getAssetOptions` takes", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-      cache: { type: "memory" },
     });
+    const taken = { levels: [1, null, { deep: true }], charset: "always" };
 
     /**
      * @param {Record<string, string>} input the asset
@@ -527,25 +560,48 @@ describe("minify option", () => {
      * @param {import("../src").CustomOptions} options options
      * @returns {Promise<import("../src").MinimizedResult>} the result
      */
-    const regExpMinify = async (input, sourceMap, options) => ({
-      code: `print(${JSON.stringify(String(options.comments))})`,
+    const nestedMinify = async (input, sourceMap, options) => ({
+      code: `print(${JSON.stringify(options.levels)})`,
     });
 
-    regExpMinify.getAssetOptions = () => ({ comments });
+    nestedMinify.getAssetOptions = () => taken;
 
-    new MinimizerPlugin({ parallel: false, minify: regExpMinify }).apply(
+    new MinimizerPlugin({ parallel: true, minify: nestedMinify }).apply(
       compiler,
     );
 
-    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
-      'print("/one/")',
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(readAsset("main.js", compiler, stats)).toBe(
+      'print([1,null,{"deep":true}])',
+    );
+  });
+
+  it("should report a `getAssetOptions` that throws, and leave the asset as it is", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+    });
+
+    /**
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const throwingMinify = async () => ({ code: "minified()" });
+
+    throwingMinify.getAssetOptions = () => {
+      throw new Error("cannot read the info");
+    };
+
+    new MinimizerPlugin({ parallel: false, minify: throwingMinify }).apply(
+      compiler,
     );
 
-    comments = /two/;
+    const stats = await compile(compiler);
 
-    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
-      'print("/two/")',
-    );
+    expect(getErrors(stats)).toEqual([
+      expect.stringContaining("cannot read the info"),
+    ]);
+    expect(readAsset("main.js", compiler, stats)).not.toBe("minified()");
   });
 
   it("should minify a cached asset again when only what `getAssetOptions` takes from its info changes", async () => {

@@ -202,7 +202,7 @@ const canUseWorkerThreads = () => {
  * @property {(compilation: typeof import("webpack").Compilation) => number | undefined=} getStage which `processAssets` stage this minimizer has to run in, named off the `Compilation` it is handed — compressing reads the bytes a user downloads, so it asks for `PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER`. Each runs where it asks, chaining through the asset a later pass reads back, and one asking for nothing runs where minifying belongs — after the bundle is rendered and before its hashes are taken
  * @property {(banner: string) => string=} formatBanner the comment the `extractComments` banner is written as, a `/*!` block comment when absent. An HTML minimizer writes `<!-- ${banner} -->`, a block comment being text in a document
  * @property {() => "start" | "end" | undefined=} getBannerPosition where the `extractComments` banner goes, `"start"` when absent. `"end"` appends it with nothing between, which an HTML minimizer asks for so that the doctype stays the first thing a document holds
- * @property {(info: AssetInfo) => EXPECTED_OBJECT | undefined=} getAssetOptions options this minimizer takes from what webpack says about the asset, e.g. a stylesheet's `charset`. Each key is used only where this minimizer's own options leave it out, and the options are part of the cache key
+ * @property {(info: AssetInfo) => EXPECTED_OBJECT | undefined=} getAssetOptions options this minimizer takes from what webpack says about the asset, e.g. a stylesheet's `charset`: JSON data only, as asset info is. Each key is used only where this minimizer's own options leave it `undefined`, and the options are part of the cache key
  * @property {() => string | undefined=} getAssetFlag the name this function's work goes under in the asset's info, which is what the asset it wrote is marked with and what stats print. `compress` says `compressed`, another encoding of the bytes being no smaller a version of them; a minimizer saying nothing minified the asset, so `minimized`, and a generator saying nothing wrote a new file, so `generated`. It is also what is not run twice: an asset already marked with every name a function writes is declined, which is how a minified asset a child compilation handed up is left alone
  */
 
@@ -451,6 +451,41 @@ const VALIDATION_CONFIGURATION = {
 };
 
 const getSerializeJavascript = memoize(() => require("./serialize-javascript"));
+
+/**
+ * Whether a value is JSON data: what asset info holds, and what reaches a
+ * worker and a cache key whole, as a function or a RegExp does not.
+ * @param {EXPECTED_ANY} value the value
+ * @returns {boolean} true for a string, finite number, boolean, null, or an array or plain object of those
+ */
+function isJsonData(value) {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean"
+  ) {
+    return true;
+  }
+
+  if (typeof value === "number") {
+    return Number.isFinite(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.every(isJsonData);
+  }
+
+  if (typeof value !== "object") {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    Object.values(/** @type {EXPECTED_OBJECT} */ (value)).every(isJsonData)
+  );
+}
 
 /**
  * @template [T=import("terser").MinifyOptions]
@@ -854,29 +889,62 @@ class MinimizerPlugin {
           );
 
           const matched = /** @type {number[]} */ (matchedByName.get(name));
-          const assetOptions = matched.map((i) => {
-            const { getAssetOptions } = minimizerSlots[i].fn;
+          /** @type {EXPECTED_OBJECT[]} */
+          const taken = [];
 
-            // A copy, so a shared object changed for a later asset changes
-            // neither this asset's key nor its options.
-            return {
-              ...(typeof getAssetOptions === "function" &&
-                getAssetOptions(info)),
-            };
-          });
-          const hasAssetOptions = assetOptions.some(
+          for (const i of matched) {
+            const { getAssetOptions } = minimizerSlots[i].fn;
+            let options;
+
+            try {
+              options =
+                typeof getAssetOptions === "function"
+                  ? getAssetOptions(info)
+                  : undefined;
+            } catch (error) {
+              compilation.errors.push(
+                MinimizerPlugin.buildError(
+                  /** @type {Error | ErrorObject | string} */ (error),
+                  name,
+                ),
+              );
+
+              return undefined;
+            }
+
+            // Data only, as the info it comes from is: a function or a RegExp
+            // would reach neither a worker nor the cache key whole.
+            if (
+              typeof options !== "undefined" &&
+              (typeof options !== "object" ||
+                Array.isArray(options) ||
+                !isJsonData(options))
+            ) {
+              compilation.errors.push(
+                MinimizerPlugin.buildError(
+                  "`getAssetOptions` must return an object of JSON data (strings, numbers, booleans, null, arrays and plain objects)",
+                  name,
+                ),
+              );
+
+              return undefined;
+            }
+
+            taken.push(options || {});
+          }
+
+          const hasAssetOptions = taken.some(
             (one) => Object.keys(one).length > 0,
           );
+          // Read once, so a shared object changed for a later asset changes
+          // neither this asset's key nor the options parsed back from it.
+          const assetOptionsJson = JSON.stringify(taken);
           const sourceETag = cache.getLazyHashedEtag(source);
           // Only a minimizer taking options from the info adds them, so every
           // other asset keeps the cache entry it had. A string merges into the
-          // same etag each build, which the memory cache compares by identity;
-          // it is serialized as worker options are, so a RegExp keeps its source.
+          // same etag each build, which the memory cache compares by identity.
           const eTag = hasAssetOptions
-            ? cache.mergeEtags(
-                sourceETag,
-                getSerializeJavascript()(assetOptions),
-              )
+            ? cache.mergeEtags(sourceETag, assetOptionsJson)
             : sourceETag;
           const cacheItem = cache.getItemCache(
             `${name}${optimizeOptions.cacheSuffix || ""}`,
@@ -895,9 +963,14 @@ class MinimizerPlugin {
             output,
             cacheItem,
             matched,
-            assetOptions: hasAssetOptions ? assetOptions : undefined,
+            assetOptions: hasAssetOptions
+              ? /** @type {EXPECTED_OBJECT[]} */ (JSON.parse(assetOptionsJson))
+              : undefined,
           };
         }),
+    ).then((collected) =>
+      // An asset whose `getAssetOptions` failed is reported and left as it is.
+      collected.filter((asset) => typeof asset !== "undefined"),
     );
 
     if (assetsForMinify.length === 0) {
