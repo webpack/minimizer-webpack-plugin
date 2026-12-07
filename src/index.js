@@ -201,6 +201,7 @@ const canUseWorkerThreads = () => {
  * @property {(compilation: typeof import("webpack").Compilation) => number | undefined=} getStage which `processAssets` stage this minimizer has to run in, named off the `Compilation` it is handed — compressing reads the bytes a user downloads, so it asks for `PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER`. Each runs where it asks, chaining through the asset a later pass reads back, and one asking for nothing runs where minifying belongs — after the bundle is rendered and before its hashes are taken
  * @property {(banner: string) => string=} formatBanner the comment the `extractComments` banner is written as, a `/*!` block comment when absent. An HTML minimizer writes `<!-- ${banner} -->`, a block comment being text in a document
  * @property {() => "start" | "end" | undefined=} getBannerPosition where the `extractComments` banner goes, `"start"` when absent. `"end"` appends it with nothing between, which an HTML minimizer asks for so that the doctype stays the first thing a document holds
+ * @property {(info: AssetInfo) => EXPECTED_OBJECT | undefined=} getAssetOptions options this minimizer takes from what webpack says about the asset, e.g. a stylesheet's `charset`. Each key is used only where this minimizer's own options leave it out, and the options are part of the cache key
  * @property {() => string | undefined=} getAssetFlag the name this function's work goes under in the asset's info, which is what the asset it wrote is marked with and what stats print. `compress` says `compressed`, another encoding of the bytes being no smaller a version of them; a minimizer saying nothing minified the asset, so `minimized`, and a generator saying nothing wrote a new file, so `generated`. It is also what is not run twice: an asset already marked with every name a function writes is declined, which is how a minified asset a child compilation handed up is left alone
  */
 
@@ -231,6 +232,7 @@ const canUseWorkerThreads = () => {
  * @property {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] }=} embedded every configured minimizer, for source one language embeds in another: it carries no filename, so `minimizer` — which holds only what this asset's name matched — is not the set to dispatch it across. `claims` / `offers` travel as data parallel to `implementation` so the legacy serialize path still knows what each entry minifies and can nest (a function shipped as source loses its helpers; a module path `require` restores them, but the arrays stay so both paths share one shape). `at` says which of them `minimizer` holds. Absent when no nested language is reachable at all
  * @property {boolean=} module true when code is a EC module, otherwise false
  * @property {number | string=} ecma ecma version
+ * @property {EXPECTED_OBJECT[]=} assetOptions what each minimizer in `minimizer` took from the asset's info, parallel to its implementations
  */
 
 /**
@@ -850,7 +852,32 @@ class MinimizerPlugin {
             compilation.getAsset(name)
           );
 
-          const eTag = cache.getLazyHashedEtag(source);
+          const matched = /** @type {number[]} */ (matchedByName.get(name));
+          const assetOptions = matched.map((i) => {
+            const { getAssetOptions } = minimizerSlots[i].fn;
+
+            return (
+              (typeof getAssetOptions === "function" &&
+                getAssetOptions(info)) ||
+              {}
+            );
+          });
+          const hasAssetOptions = assetOptions.some(
+            (one) => Object.keys(one).length > 0,
+          );
+          const sourceETag = cache.getLazyHashedEtag(source);
+          // Only a minimizer taking options from the info adds them, so every
+          // other asset keeps the cache entry it had.
+          const eTag = hasAssetOptions
+            ? cache.mergeEtags(
+                sourceETag,
+                cache.getLazyHashedEtag({
+                  updateHash: (hash) => {
+                    hash.update(JSON.stringify(assetOptions));
+                  },
+                }),
+              )
+            : sourceETag;
           const cacheItem = cache.getItemCache(
             `${name}${optimizeOptions.cacheSuffix || ""}`,
             eTag,
@@ -867,7 +894,8 @@ class MinimizerPlugin {
             inputSource: source,
             output,
             cacheItem,
-            matched: /** @type {number[]} */ (matchedByName.get(name)),
+            matched,
+            assetOptions: hasAssetOptions ? assetOptions : undefined,
           };
         }),
     );
@@ -1040,7 +1068,8 @@ class MinimizerPlugin {
 
     for (const asset of assetsForMinify) {
       scheduledTasks.push(async () => {
-        const { name, inputSource, info, cacheItem, matched } = asset;
+        const { name, inputSource, info, cacheItem, matched, assetOptions } =
+          asset;
         let { output } = asset;
 
         if (!output) {
@@ -1103,6 +1132,7 @@ class MinimizerPlugin {
             },
             extractComments: this.options.extractComments,
             embedded: this.embeddedFromSlots(matched, minimizerSlots),
+            assetOptions,
           };
 
           if (typeof info.javascriptModule !== "undefined") {

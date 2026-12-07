@@ -134,8 +134,15 @@ const { loadImplementation } = require("./implementation");
  * @returns {Promise<MinimizedResult>} minified result
  */
 async function minify(options) {
-  const { name, input, inputSourceMap, extractComments, module, ecma } =
-    options;
+  const {
+    name,
+    input,
+    inputSourceMap,
+    extractComments,
+    module,
+    ecma,
+    assetOptions,
+  } = options;
   const { implementation, options: minimizerOptions } = options.minimizer;
   const implementations = Array.isArray(implementation)
     ? implementation
@@ -312,6 +319,8 @@ async function minify(options) {
     const currentOptions =
       /** @type {import("./index.js").MinimizerOptions<T>} */
       ({
+        // What the asset says goes under the user's own options.
+        ...(assetOptions ? assetOptions[i] : {}),
         ...baseOptions,
         // An explicit `false` is a choice, not an absent value, so only an
         // absent one falls back to what webpack inferred.

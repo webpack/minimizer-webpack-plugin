@@ -646,6 +646,13 @@ minify.getStage = (compilation) =>
 // is how one minified by a child compilation is left alone.
 minify.getAssetFlag = () => "compressed";
 
+// Options this minimizer takes from what webpack says about the asset, the way
+// the plugin passes `module` from `javascriptModule`. Each key is used only
+// where the minimizer's own options leave it out, and the asset is minified
+// again when they change.
+minify.getAssetOptions = (info) =>
+  info.charset === undefined ? undefined : { charset: info.charset };
+
 module.exports = {
   optimization: {
     minimize: true,

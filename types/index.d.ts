@@ -593,6 +593,11 @@ type MinimizeFunctionHelpers = {
    */
   getBannerPosition?: (() => "start" | "end" | undefined) | undefined;
   /**
+   * options this minimizer takes from what webpack says about the asset, e.g. a stylesheet's `charset`. Each key is used only where this minimizer's own options leave it out, and the options are part of the cache key
+   */
+  getAssetOptions?:
+    ((info: AssetInfo) => EXPECTED_OBJECT | undefined) | undefined;
+  /**
    * the name this function's work goes under in the asset's info, which is what the asset it wrote is marked with and what stats print. `compress` says `compressed`, another encoding of the bytes being no smaller a version of them; a minimizer saying nothing minified the asset, so `minimized`, and a generator saying nothing wrote a new file, so `generated`. It is also what is not run twice: an asset already marked with every name a function writes is declined, which is how a minified asset a child compilation handed up is left alone
    */
   getAssetFlag?: (() => string | undefined) | undefined;
@@ -656,6 +661,10 @@ type InternalOptions<T> = {
    * ecma version
    */
   ecma?: (number | string) | undefined;
+  /**
+   * what each minimizer in `minimizer` took from the asset's info, parallel to its implementations
+   */
+  assetOptions?: EXPECTED_OBJECT[] | undefined;
 };
 type MinimizerWorker<T> = {
   transform: (options: string) => Promise<MinimizedResult>;

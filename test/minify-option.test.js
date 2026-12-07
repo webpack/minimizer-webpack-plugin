@@ -356,6 +356,105 @@ describe("minify option", () => {
     );
   });
 
+  /**
+   * A plugin saying `charset` in the info of every script, as webpack says
+   * `javascriptModule`.
+   * @param {() => string} charset what the info says
+   * @returns {import("webpack").WebpackPluginInstance} the plugin
+   */
+  const markCharset = (charset) => ({
+    apply(compiler) {
+      compiler.hooks.thisCompilation.tap("markCharset", (compilation) => {
+        compilation.hooks.processAssets.tap(
+          {
+            name: "markCharset",
+            stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
+          },
+          (assets) => {
+            for (const name of Object.keys(assets)) {
+              compilation.updateAsset(name, (source) => source, {
+                charset: charset(),
+              });
+            }
+          },
+        );
+      });
+    },
+  });
+
+  /**
+   * A minimizer printing the `charset` option it is handed.
+   * @param {Record<string, string>} input the asset
+   * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+   * @param {import("../src").CustomOptions} options options
+   * @returns {Promise<import("../src").MinimizedResult>} the result
+   */
+  const charsetMinify = async (input, sourceMap, options) => ({
+    code: `print(${JSON.stringify(options.charset)})`,
+  });
+
+  charsetMinify.getAssetOptions = (info) =>
+    typeof info.charset === "undefined" ? undefined : { charset: info.charset };
+
+  for (const parallel of [false, true]) {
+    it(`should hand a minimizer the options its \`getAssetOptions\` takes from the asset info when the "parallel" option is "${parallel}"`, async () => {
+      const compiler = getCompiler({
+        entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+        plugins: [markCharset(() => "always")],
+      });
+
+      new MinimizerPlugin({
+        parallel,
+        minify: charsetMinify,
+      }).apply(compiler);
+
+      const stats = await compile(compiler);
+
+      expect(readAsset("main.js", compiler, stats)).toBe('print("always")');
+      expect(getErrors(stats)).toEqual([]);
+    });
+  }
+
+  it("should keep a minimizer option over what `getAssetOptions` takes from the asset info", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      plugins: [markCharset(() => "always")],
+    });
+
+    new MinimizerPlugin({
+      parallel: false,
+      minify: charsetMinify,
+      minimizerOptions: { charset: "user" },
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(readAsset("main.js", compiler, stats)).toBe('print("user")');
+  });
+
+  it("should minify a cached asset again when only what `getAssetOptions` takes from its info changes", async () => {
+    let charset = "auto";
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+      plugins: [markCharset(() => charset)],
+    });
+
+    new MinimizerPlugin({ parallel: false, minify: charsetMinify }).apply(
+      compiler,
+    );
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("auto")',
+    );
+
+    charset = "always";
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("always")',
+    );
+  });
+
   it("should work with source maps", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
