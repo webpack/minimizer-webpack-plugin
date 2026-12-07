@@ -85,7 +85,7 @@
   "dependencies": {
     "jest-worker": "^27.4.5",
     "schema-utils": "^4.8.5",
-    "terser": "^5.51.0"
+    "terser": "^5.51.4"
   },
   "devDependencies": {
     "@babel/cli": "^7.28.6",

@@ -378,6 +378,7 @@ describe("minify option", () => {
         if (sourceMap) {
           terserOption.sourceMap = {
             content: sourceMap,
+            includeSources: true,
           };
         }
 
