@@ -2,6 +2,7 @@ export type MinimizedResult = import("./index.js").MinimizedResult;
 export type CustomOptions = import("./index.js").CustomOptions;
 export type RawSourceMap = import("./index.js").RawSourceMap;
 export type EXPECTED_ANY = import("./index.js").EXPECTED_ANY;
+export type EXPECTED_OBJECT = import("./index.js").EXPECTED_OBJECT;
 export type MinimizeFunctionHelpers =
   import("./index.js").MinimizeFunctionHelpers;
 /**
@@ -14,7 +15,7 @@ export type MinimizerOptions<T> = import("./index.js").MinimizerOptions<T>;
 /**
  * What `minify` is called on: webpack's worker threads and the plugin set `webpack`, jest-worker passes this module's exports.
  */
-export type MinifyContext = {
+export type MinifyContext = EXPECTED_OBJECT & {
   webpack?: typeof import("webpack");
 };
 /**

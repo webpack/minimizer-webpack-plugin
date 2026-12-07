@@ -2,6 +2,7 @@
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").RawSourceMap} RawSourceMap */
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
+/** @typedef {import("./index.js").EXPECTED_OBJECT} EXPECTED_OBJECT */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
 /**
  * A concrete minify function, including optional worker-path helpers.
@@ -13,7 +14,7 @@
  */
 /**
  * What `minify` is called on: webpack's worker threads and the plugin set `webpack`, jest-worker passes this module's exports.
- * @typedef {{ webpack?: typeof import("webpack") }} MinifyContext
+ * @typedef {EXPECTED_OBJECT & { webpack?: typeof import("webpack") }} MinifyContext
  */
 
 const BASE64 =
