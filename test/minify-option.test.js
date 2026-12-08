@@ -383,228 +383,41 @@ describe("minify option", () => {
   });
 
   /**
-   * A minimizer printing the `charset` option it is handed.
+   * A minimizer printing the `charset` the asset's info says.
    * @param {Record<string, string>} input the asset
    * @param {import("../src").RawSourceMap | undefined} sourceMap its map
    * @param {import("../src").CustomOptions} options options
+   * @param {import("../src").ExtractCommentsOptions | undefined} extractComments extract comments
+   * @param {import("../src").AssetInfo=} info the asset's info
    * @returns {Promise<import("../src").MinimizedResult>} the result
    */
-  const charsetMinify = async (input, sourceMap, options) => ({
-    code: `print(${JSON.stringify(options.charset)})`,
+  const charsetMinify = async (
+    input,
+    sourceMap,
+    options,
+    extractComments,
+    info,
+  ) => ({
+    code: `print(${JSON.stringify(info && info.charset)})`,
   });
 
-  charsetMinify.getAssetOptions = (info) =>
-    typeof info.charset === "undefined" ? undefined : { charset: info.charset };
-
   for (const parallel of [false, true]) {
-    it(`should hand a minimizer the options its \`getAssetOptions\` takes from the asset info when the "parallel" option is "${parallel}"`, async () => {
+    it(`should hand a minimizer the asset's info when the "parallel" option is "${parallel}"`, async () => {
       const compiler = getCompiler({
         entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
         plugins: [markCharset(() => "always")],
       });
 
-      new MinimizerPlugin({
-        parallel,
-        minify: charsetMinify,
-      }).apply(compiler);
+      new MinimizerPlugin({ parallel, minify: charsetMinify }).apply(compiler);
 
       const stats = await compile(compiler);
 
-      expect(readAsset("main.js", compiler, stats)).toBe('print("always")');
       expect(getErrors(stats)).toEqual([]);
+      expect(readAsset("main.js", compiler, stats)).toBe('print("always")');
     });
   }
 
-  it("should keep a minimizer option over what `getAssetOptions` takes from the asset info", async () => {
-    const compiler = getCompiler({
-      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-      plugins: [markCharset(() => "always")],
-    });
-
-    new MinimizerPlugin({
-      parallel: false,
-      minify: charsetMinify,
-      minimizerOptions: { charset: "user" },
-    }).apply(compiler);
-
-    const stats = await compile(compiler);
-
-    expect(readAsset("main.js", compiler, stats)).toBe('print("user")');
-  });
-
-  it("should fill a minimizer option left `undefined` from what `getAssetOptions` takes", async () => {
-    const compiler = getCompiler({
-      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-      plugins: [markCharset(() => "always")],
-    });
-
-    new MinimizerPlugin({
-      parallel: false,
-      minify: charsetMinify,
-      minimizerOptions: { charset: undefined },
-    }).apply(compiler);
-
-    const stats = await compile(compiler);
-
-    expect(readAsset("main.js", compiler, stats)).toBe('print("always")');
-  });
-
-  it("should keep the `ecma` `getAssetOptions` takes over the one webpack infers", async () => {
-    const compiler = getCompiler({
-      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-    });
-
-    /**
-     * @param {Record<string, string>} input the asset
-     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
-     * @param {import("../src").CustomOptions} options options
-     * @returns {Promise<import("../src").MinimizedResult>} the result
-     */
-    const ecmaMinify = async (input, sourceMap, options) => ({
-      code: `print(${JSON.stringify(options.ecma)})`,
-    });
-
-    ecmaMinify.getAssetOptions = () => ({ ecma: 2099 });
-
-    new MinimizerPlugin({ parallel: false, minify: ecmaMinify }).apply(
-      compiler,
-    );
-
-    const stats = await compile(compiler);
-
-    expect(readAsset("main.js", compiler, stats)).toBe("print(2099)");
-  });
-
-  it("should give each asset the options `getAssetOptions` took for it when it returns one shared object", async () => {
-    const compiler = getCompiler({
-      entry: {
-        one: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-        two: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-      },
-    });
-    const shared = { charset: "" };
-
-    /**
-     * @param {Record<string, string>} input the asset
-     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
-     * @param {import("../src").CustomOptions} options options
-     * @returns {Promise<import("../src").MinimizedResult>} the result
-     */
-    const sharedMinify = async (input, sourceMap, options) => ({
-      code: `print(${JSON.stringify(options.charset)})`,
-    });
-
-    sharedMinify.getAssetOptions = () => {
-      shared.charset = shared.charset === "first" ? "second" : "first";
-
-      return shared;
-    };
-
-    new MinimizerPlugin({ parallel: false, minify: sharedMinify }).apply(
-      compiler,
-    );
-
-    const stats = await compile(compiler);
-
-    expect(
-      [
-        readAsset("one.js", compiler, stats),
-        readAsset("two.js", compiler, stats),
-      ].sort(),
-    ).toEqual(['print("first")', 'print("second")']);
-  });
-
-  for (const [kind, taken] of [
-    ["a RegExp", { comments: /license/ }],
-    ["a native function", { keep: Boolean }],
-    ["a closure", { comments: () => true }],
-    ["a number that is not finite", { level: Number.NaN }],
-    ["an array", ["always"]],
-  ]) {
-    it(`should report \`getAssetOptions\` taking ${kind}, and leave the asset as it is`, async () => {
-      const compiler = getCompiler({
-        entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-      });
-
-      /**
-       * @returns {Promise<import("../src").MinimizedResult>} the result
-       */
-      const takingMinify = async () => ({ code: "minified()" });
-
-      takingMinify.getAssetOptions = () => taken;
-
-      new MinimizerPlugin({ parallel: true, minify: takingMinify }).apply(
-        compiler,
-      );
-
-      const stats = await compile(compiler);
-
-      expect(getErrors(stats)).toEqual([
-        expect.stringContaining(
-          "`getAssetOptions` must return an object of JSON data",
-        ),
-      ]);
-      expect(readAsset("main.js", compiler, stats)).not.toBe("minified()");
-    });
-  }
-
-  it("should hand a minimizer nested JSON data `getAssetOptions` takes", async () => {
-    const compiler = getCompiler({
-      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-    });
-    const taken = { levels: [1, null, { deep: true }], charset: "always" };
-
-    /**
-     * @param {Record<string, string>} input the asset
-     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
-     * @param {import("../src").CustomOptions} options options
-     * @returns {Promise<import("../src").MinimizedResult>} the result
-     */
-    const nestedMinify = async (input, sourceMap, options) => ({
-      code: `print(${JSON.stringify(options.levels)})`,
-    });
-
-    nestedMinify.getAssetOptions = () => taken;
-
-    new MinimizerPlugin({ parallel: true, minify: nestedMinify }).apply(
-      compiler,
-    );
-
-    const stats = await compile(compiler);
-
-    expect(getErrors(stats)).toEqual([]);
-    expect(readAsset("main.js", compiler, stats)).toBe(
-      'print([1,null,{"deep":true}])',
-    );
-  });
-
-  it("should report a `getAssetOptions` that throws, and leave the asset as it is", async () => {
-    const compiler = getCompiler({
-      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
-    });
-
-    /**
-     * @returns {Promise<import("../src").MinimizedResult>} the result
-     */
-    const throwingMinify = async () => ({ code: "minified()" });
-
-    throwingMinify.getAssetOptions = () => {
-      throw new Error("cannot read the info");
-    };
-
-    new MinimizerPlugin({ parallel: false, minify: throwingMinify }).apply(
-      compiler,
-    );
-
-    const stats = await compile(compiler);
-
-    expect(getErrors(stats)).toEqual([
-      expect.stringContaining("cannot read the info"),
-    ]);
-    expect(readAsset("main.js", compiler, stats)).not.toBe("minified()");
-  });
-
-  it("should minify a cached asset again when only what `getAssetOptions` takes from its info changes", async () => {
+  it("should minify a cached asset again when only its info changes", async () => {
     let charset = "auto";
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
@@ -627,7 +440,7 @@ describe("minify option", () => {
     );
   });
 
-  it("should take a cached asset whose `getAssetOptions` options are unchanged from the cache", async () => {
+  it("should take a cached asset whose info is unchanged from the cache", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
       cache: { type: "memory" },
@@ -639,15 +452,21 @@ describe("minify option", () => {
      * @param {Record<string, string>} input the asset
      * @param {import("../src").RawSourceMap | undefined} sourceMap its map
      * @param {import("../src").CustomOptions} options options
+     * @param {import("../src").ExtractCommentsOptions | undefined} extractComments extract comments
+     * @param {import("../src").AssetInfo=} info the asset's info
      * @returns {Promise<import("../src").MinimizedResult>} the result
      */
-    const countingMinify = async (input, sourceMap, options) => {
+    const countingMinify = async (
+      input,
+      sourceMap,
+      options,
+      extractComments,
+      info,
+    ) => {
       calls += 1;
 
-      return charsetMinify(input, sourceMap, options);
+      return charsetMinify(input, sourceMap, options, extractComments, info);
     };
-
-    countingMinify.getAssetOptions = charsetMinify.getAssetOptions;
 
     new MinimizerPlugin({ parallel: false, minify: countingMinify }).apply(
       compiler,

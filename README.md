@@ -586,9 +586,13 @@ and each answering a question the plugin would otherwise have to guess at.
 
 ```js
 // Can be async
-const minify = (input, sourceMap, minimizerOptions, extractsComments) => {
+const minify = (input, sourceMap, minimizerOptions, extractsComments, info) => {
   // Whatever the `minify` option's `options` holds reaches the third argument
   // You can use `minimizerOptions.myCustomOption`
+
+  // `info` is the asset's info, as webpack has it (e.g. `info.javascriptModule`);
+  // the asset is minified again when it changes. A body nested in another file
+  // has none.
 
   // Custom logic for extract comments
   const { map, code } = require("uglify-module") // Or require('./path/to/uglify-module')
@@ -645,13 +649,6 @@ minify.getStage = (compilation) =>
 // asset already marked with every name a function writes is declined, which
 // is how one minified by a child compilation is left alone.
 minify.getAssetFlag = () => "compressed";
-
-// Options this minimizer takes from what webpack says about the asset, the way
-// the plugin passes `module` from `javascriptModule`: JSON data only, as asset
-// info is. Each key is used only where the minimizer's own options leave it
-// `undefined`, and the asset is minified again when they change.
-minify.getAssetOptions = (info) =>
-  info.charset === undefined ? undefined : { charset: info.charset };
 
 module.exports = {
   optimization: {

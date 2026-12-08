@@ -126,7 +126,7 @@ function composeSourceMaps(code, currentMap, input, prevMap, name) {
   });
 }
 
-const { loadImplementation, withAssetOptions } = require("./implementation");
+const { loadImplementation } = require("./implementation");
 
 /**
  * @template T
@@ -134,15 +134,8 @@ const { loadImplementation, withAssetOptions } = require("./implementation");
  * @returns {Promise<MinimizedResult>} minified result
  */
 async function minify(options) {
-  const {
-    name,
-    input,
-    inputSourceMap,
-    extractComments,
-    module,
-    ecma,
-    assetOptions,
-  } = options;
+  const { name, input, inputSourceMap, extractComments, module, ecma } =
+    options;
   const { implementation, options: minimizerOptions } = options.minimizer;
   const implementations = Array.isArray(implementation)
     ? implementation
@@ -314,24 +307,19 @@ async function minify(options) {
         ? lastMap
         : inputSourceMap;
 
-    const mergedOptions = withAssetOptions(
-      baseOptions,
-      assetOptions ? assetOptions[i] : undefined,
-    );
-
     // Overlay `module` and `ecma` without mutating the caller's options so
     // a single options object can be reused safely across assets.
     const currentOptions =
       /** @type {import("./index.js").MinimizerOptions<T>} */
       ({
-        ...mergedOptions,
+        ...baseOptions,
         // An explicit `false` is a choice, not an absent value, so only an
         // absent one falls back to what webpack inferred.
         module:
-          typeof mergedOptions.module === "undefined"
+          typeof baseOptions.module === "undefined"
             ? module
-            : mergedOptions.module,
-        ecma: mergedOptions.ecma || ecma,
+            : baseOptions.module,
+        ecma: baseOptions.ecma || ecma,
         // Only for a minimizer that says it reads the option: every other one is
         // handed its own options untouched, so nothing sees a key it does not know.
         ...(reachesEmbedded(i) ? { renderEmbeddedSource } : {}),
@@ -342,6 +330,7 @@ async function minify(options) {
       currentMap,
       currentOptions,
       extractComments,
+      options.info,
     );
 
     if (result.warnings && result.warnings.length > 0) {

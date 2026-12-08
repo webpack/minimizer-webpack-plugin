@@ -2,7 +2,6 @@
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
 /** @typedef {import("./index.js").ImplementationModuleRef} ImplementationModuleRef */
-/** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 /**
  * @typedef {import("./index.js").BasicMinimizerImplementation<CustomOptions> & MinimizeFunctionHelpers} MinimizerFn
  */
@@ -211,42 +210,9 @@ function resolveImplementationModule(implementation) {
   return ref ? require.resolve(ref.path) : undefined;
 }
 
-/**
- * A minimizer's own options, with what it took from the asset's info filling
- * each one they leave `undefined`.
- * @param {Record<string, EXPECTED_ANY>} options the minimizer's own options
- * @param {Record<string, EXPECTED_ANY> | undefined} fromAsset what it took from the asset's info
- * @returns {Record<string, EXPECTED_ANY>} the options it runs with
- */
-function withAssetOptions(options, fromAsset) {
-  /** @type {Record<string, EXPECTED_ANY>} */
-  const merged = { ...options };
-
-  if (!fromAsset) return merged;
-
-  for (const key of Object.keys(fromAsset)) {
-    // Own keys only, so `toString` is not taken as set and `__proto__` is
-    // written as data rather than through its setter.
-    if (
-      !Object.prototype.hasOwnProperty.call(merged, key) ||
-      typeof merged[key] === "undefined"
-    ) {
-      Object.defineProperty(merged, key, {
-        value: fromAsset[key],
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    }
-  }
-
-  return merged;
-}
-
 module.exports = {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
   resolveImplementationModule,
-  withAssetOptions,
 };
