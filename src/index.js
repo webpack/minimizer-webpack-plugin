@@ -852,10 +852,11 @@ class MinimizerPlugin {
             compilation.getAsset(name)
           );
 
-          // A minimizer may read the asset's info, so it is part of the key.
+          // A minimizer may read the asset's info, so it is part of the key,
+          // a `RegExp` or `Map` in it included.
           const eTag = cache.mergeEtags(
             cache.getLazyHashedEtag(source),
-            JSON.stringify(info),
+            getSerializeJavascript()(info),
           );
           const cacheItem = cache.getItemCache(
             `${name}${optimizeOptions.cacheSuffix || ""}`,

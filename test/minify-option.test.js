@@ -440,6 +440,67 @@ describe("minify option", () => {
     );
   });
 
+  it("should minify a cached asset again when only a `RegExp` in its info changes", async () => {
+    let rule = /one/;
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+      plugins: [
+        {
+          apply(compiler) {
+            compiler.hooks.thisCompilation.tap("markRule", (compilation) => {
+              compilation.hooks.processAssets.tap(
+                {
+                  name: "markRule",
+                  stage:
+                    compiler.webpack.Compilation
+                      .PROCESS_ASSETS_STAGE_ADDITIONAL,
+                },
+                (assets) => {
+                  for (const name of Object.keys(assets)) {
+                    compilation.updateAsset(name, (source) => source, { rule });
+                  }
+                },
+              );
+            });
+          },
+        },
+      ],
+    });
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @param {import("../src").ExtractCommentsOptions | undefined} extractComments extract comments
+     * @param {import("../src").AssetInfo=} info the asset's info
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const ruleMinify = async (
+      input,
+      sourceMap,
+      options,
+      extractComments,
+      info,
+    ) => ({
+      code: `print(${JSON.stringify(info && String(info.rule))})`,
+    });
+
+    new MinimizerPlugin({ parallel: false, minify: ruleMinify }).apply(
+      compiler,
+    );
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("/one/")',
+    );
+
+    rule = /two/;
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("/two/")',
+    );
+  });
+
   it("should take a cached asset whose info is unchanged from the cache", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
