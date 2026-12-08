@@ -86,6 +86,11 @@ const toSourceMapSource = (
   const steps = result.steps || [
     { map: /** @type {RawSourceMap} */ (result.map) },
   ];
+  /**
+   * @param {{ input?: string }} step a step
+   * @returns {string | Buffer} the code it read: absent, the asset's input
+   */
+  const inputOf = (step) => (step.input === undefined ? input : step.input);
   let map = inputSourceMap;
 
   // Joined at full precision first: a `cheap` map read off a joining
@@ -96,12 +101,10 @@ const toSourceMapSource = (
     map = map
       ? /** @type {RawSourceMap} */ (
           new SourceMapSource(
-            i < steps.length - 1
-              ? /** @type {string} */ (steps[i + 1].input)
-              : code,
+            i < steps.length - 1 ? inputOf(steps[i + 1]) : code,
             name,
             step.map,
-            step.input === undefined ? input : step.input,
+            inputOf(step),
             map,
             true,
           ).map() || step.map

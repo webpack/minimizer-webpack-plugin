@@ -176,6 +176,25 @@ describe("source maps through a chain of minimizers", () => {
     expect(SourceMapSource).toHaveBeenCalledTimes(minify.length + 1);
   });
 
+  it("should join after a minimizer that changed nothing", async () => {
+    /**
+     * Answers its input as it came, with terser's map.
+     * @param {EXPECTED_ANY[]} args minify arguments
+     * @returns {Promise<EXPECTED_ANY>} the result
+     */
+    const unchanged = async (...args) => ({
+      ...(await MinimizerPlugin.terserMinify(...args)),
+      code: Object.values(args[0])[0],
+    });
+    const { map, errors } = await build([
+      unchanged,
+      MinimizerPlugin.terserMinify,
+    ]);
+
+    expect(errors).toEqual([]);
+    expect(checkNames(map).wrong).toEqual([]);
+  });
+
   it("should map the same in workers as in the main thread", async () => {
     const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];
     const minimizerOptions = [{ mangle: false }, { mangle: true }];
