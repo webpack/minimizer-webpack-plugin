@@ -2,7 +2,6 @@
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").RawSourceMap} RawSourceMap */
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
-/** @typedef {import("./index.js").EXPECTED_OBJECT} EXPECTED_OBJECT */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
 /**
  * A concrete minify function, including optional worker-path helpers.
@@ -11,10 +10,6 @@
 /**
  * @template T
  * @typedef {import("./index.js").MinimizerOptions<T>} MinimizerOptions
- */
-/**
- * What `minify` is called on: webpack's worker threads and the plugin set `webpack`, jest-worker passes this module's exports.
- * @typedef {EXPECTED_OBJECT & { webpack?: typeof import("webpack") }} MinifyContext
  */
 
 const BASE64 =
@@ -77,67 +72,10 @@ function encodeSourceMap(map) {
     : map;
 }
 
-/**
- * Compose a freshly-produced source map with the input source map fed to
- * the minimizer. `currentMap` represents `name → step-output` and
- * `prevMap` represents `original → name`; the result represents
- * `original → step-output`.
- * @param {string} code code the minimizer produced
- * @param {RawSourceMap | undefined} currentMap map produced by the minimizer
- * @param {string | Buffer} input code fed to the minimizer
- * @param {RawSourceMap | undefined} prevMap input source map fed to the minimizer
- * @param {string} name name of the asset that the current map points to
- * @param {MinifyContext | void} context what `minify` was called on
- * @returns {RawSourceMap | undefined} composed map
- */
-function composeSourceMaps(code, currentMap, input, prevMap, name, context) {
-  if (!currentMap) {
-    return currentMap;
-  }
-
-  // What is handed on, composed or not, is read by another `SourceMapSource`.
-  const encoded = /** @type {RawSourceMap} */ (encodeSourceMap(currentMap));
-
-  if (!prevMap) {
-    return encoded;
-  }
-
-  const { SourceMapSource } = require("./sources").getSources(
-    context ? context.webpack && context.webpack.sources : undefined,
-  );
-
-  // `true` drops `name` itself: every mapping into it is traced on into
-  // the previous map's sources.
-  const map = new SourceMapSource(
-    code,
-    name,
-    encoded,
-    input,
-    encodeSourceMap(prevMap),
-    true,
-  ).map();
-
-  // No mappings at all leaves nothing to compose.
-  if (!map) {
-    return encoded;
-  }
-
-  // `SourceMapSource` writes a placeholder `file` and an absent
-  // `sourcesContent` as `undefined`; carry only what has a value.
-  const { file, sourcesContent, ...composed } = map;
-
-  return /** @type {RawSourceMap} */ ({
-    ...composed,
-    ...(currentMap.file ? { file: currentMap.file } : {}),
-    ...(sourcesContent ? { sourcesContent } : {}),
-  });
-}
-
 const { loadImplementation } = require("./implementation");
 
 /**
  * @template T
- * @this {MinifyContext | void}
  * @param {import("./index.js").InternalOptions<T>} options options
  * @returns {Promise<MinimizedResult>} minified result
  */
@@ -157,6 +95,8 @@ async function minify(options) {
   let lastHeight;
   /** @type {RawSourceMap | undefined} */
   let lastMap;
+  /** @type {NonNullable<MinimizedResult["steps"]>} */
+  const steps = [];
   /** @type {(Error | string)[]} */
   const warnings = [];
   /** @type {(Error | string)[]} */
@@ -231,7 +171,7 @@ async function minify(options) {
     // `claiming` answers off `embedded`, so a match means there is one.
     if (matched.length === 0 || embedded === undefined) return undefined;
 
-    const nested = await /** @type {typeof minify<T>} */ (minify).call(this, {
+    const nested = await minify({
       /** @type {EXPECTED_ANY} */
       name,
       input: source,
@@ -371,19 +311,23 @@ async function minify(options) {
 
     if (typeof result.code === "string" || Buffer.isBuffer(result.code)) {
       lastCode = result.code;
-      // The minimizer's output map is `name → step-output`. Chain it with
-      // the previous accumulated map so that across an array of minimizers
-      // the final map points back to the original sources. Bytes carry none.
-      lastMap = Buffer.isBuffer(result.code)
-        ? undefined
-        : composeSourceMaps(
-            result.code,
-            result.map,
-            currentInput,
-            currentMap,
-            name,
-            this,
-          );
+      // Each map points into the code its step read; the plugin joins them
+      // with the compiler's webpack, which a worker does not have. Bytes carry none.
+      lastMap =
+        Buffer.isBuffer(result.code) || !result.map
+          ? undefined
+          : /** @type {RawSourceMap} */ (encodeSourceMap(result.map));
+
+      if (lastMap) {
+        // The asset's own input is left out: the plugin has it already.
+        steps.push(
+          currentInput === input
+            ? { map: lastMap }
+            : { input: /** @type {string} */ (currentInput), map: lastMap },
+        );
+      } else {
+        steps.length = 0;
+      }
     }
   }
 
@@ -395,6 +339,8 @@ async function minify(options) {
     ...(typeof lastWidth === "number" ? { width: lastWidth } : {}),
     ...(typeof lastHeight === "number" ? { height: lastHeight } : {}),
     map: lastMap,
+    // A single map needs only the asset's input, which the plugin has.
+    ...(steps.length > 1 ? { steps } : {}),
     warnings,
     errors,
     extractedComments,
@@ -402,7 +348,6 @@ async function minify(options) {
 }
 
 /**
- * @this {MinifyContext | void}
  * @param {string} options options
  * @returns {Promise<MinimizedResult>} minified result
  */
@@ -414,7 +359,10 @@ async function transform(options) {
   // Safer for possible security issues, albeit not critical at all here
 
   const evaluatedOptions =
-    /** @type {import("./index.js").InternalOptions<unknown>} */
+    /**
+     * @template T
+     * @type {import("./index.js").InternalOptions<T>}
+     */
     (
       // eslint-disable-next-line no-new-func
       new Function(
@@ -428,7 +376,7 @@ async function transform(options) {
       )(exports, require, module, __filename, __dirname)
     );
 
-  return minify.call(this, evaluatedOptions);
+  return minify(evaluatedOptions);
 }
 
 module.exports = {

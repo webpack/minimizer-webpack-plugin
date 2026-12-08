@@ -1,18 +1,9 @@
+import fs from "fs";
+import path from "path";
+
 import { sources as webpackSources } from "webpack";
 
-import { getSourceMapUtil, getSources } from "../src/sources";
-
-describe("getSources", () => {
-  it("should read the installed webpack's copy by default", () => {
-    expect(getSources()).toBe(webpackSources);
-  });
-
-  it("should take the copy it is given", () => {
-    const sources = /** @type {EXPECTED_ANY} */ ({});
-
-    expect(getSources(sources)).toBe(sources);
-  });
-});
+import { getSourceMapUtil } from "../src/sources";
 
 describe("getSourceMapUtil", () => {
   it("should take `util.sourceMap` from webpack-sources 3.7.0 and later", () => {
@@ -29,5 +20,30 @@ describe("getSourceMapUtil", () => {
       getSourceMapUtil(/** @type {EXPECTED_ANY} */ ({ util: {} })),
     ).toBeUndefined();
     expect(getSourceMapUtil(/** @type {EXPECTED_ANY} */ ({}))).toBeUndefined();
+  });
+
+  it("should give nothing without webpack-sources", () => {
+    expect(getSourceMapUtil()).toBeUndefined();
+  });
+
+  it("should read the compiler's own webpack-sources", () => {
+    expect(getSourceMapUtil(webpackSources)).toBe(
+      /** @type {EXPECTED_ANY} */ (webpackSources).util.sourceMap,
+    );
+  });
+});
+
+describe("webpack", () => {
+  it("should come from the compiler, never from `require`", () => {
+    const dir = path.resolve(__dirname, "../src");
+
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".js"))) {
+      expect([
+        file,
+        /require\(\s*["']webpack["']\s*\)/.test(
+          fs.readFileSync(path.join(dir, file), "utf8"),
+        ),
+      ]).toEqual([file, false]);
+    }
   });
 });

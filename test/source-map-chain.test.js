@@ -140,7 +140,7 @@ describe("source maps through a chain of minimizers", () => {
     },
   );
 
-  it("should compose with the compiler's webpack in the main thread", async () => {
+  it("should join the maps with the compiler's webpack", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
@@ -172,6 +172,7 @@ describe("source maps through a chain of minimizers", () => {
     expect(
       checkNames(JSON.parse(readAsset("main.js.map", compiler, stats))).wrong,
     ).toEqual([]);
+    // One per minimizer and the asset's own, all here: a worker has no webpack.
     expect(SourceMapSource).toHaveBeenCalledTimes(minify.length + 1);
   });
 
