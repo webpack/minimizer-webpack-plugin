@@ -356,6 +356,191 @@ describe("minify option", () => {
     );
   });
 
+  /**
+   * A plugin saying `charset` in the info of every script, as webpack says
+   * `javascriptModule`.
+   * @param {() => string} charset what the info says
+   * @returns {import("webpack").WebpackPluginInstance} the plugin
+   */
+  const markCharset = (charset) => ({
+    apply(compiler) {
+      compiler.hooks.thisCompilation.tap("markCharset", (compilation) => {
+        compilation.hooks.processAssets.tap(
+          {
+            name: "markCharset",
+            stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
+          },
+          (assets) => {
+            for (const name of Object.keys(assets)) {
+              compilation.updateAsset(name, (source) => source, {
+                charset: charset(),
+              });
+            }
+          },
+        );
+      });
+    },
+  });
+
+  /**
+   * A minimizer printing the `charset` the asset's info says.
+   * @param {Record<string, string>} input the asset
+   * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+   * @param {import("../src").CustomOptions} options options
+   * @param {import("../src").ExtractCommentsOptions | undefined} extractComments extract comments
+   * @param {import("../src").AssetInfo=} info the asset's info
+   * @returns {Promise<import("../src").MinimizedResult>} the result
+   */
+  const charsetMinify = async (
+    input,
+    sourceMap,
+    options,
+    extractComments,
+    info,
+  ) => ({
+    code: `print(${JSON.stringify(info && info.charset)})`,
+  });
+
+  for (const parallel of [false, true]) {
+    it(`should hand a minimizer the asset's info when the "parallel" option is "${parallel}"`, async () => {
+      const compiler = getCompiler({
+        entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+        plugins: [markCharset(() => "always")],
+      });
+
+      new MinimizerPlugin({ parallel, minify: charsetMinify }).apply(compiler);
+
+      const stats = await compile(compiler);
+
+      expect(getErrors(stats)).toEqual([]);
+      expect(readAsset("main.js", compiler, stats)).toBe('print("always")');
+    });
+  }
+
+  it("should minify a cached asset again when only its info changes", async () => {
+    let charset = "auto";
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+      plugins: [markCharset(() => charset)],
+    });
+
+    new MinimizerPlugin({ parallel: false, minify: charsetMinify }).apply(
+      compiler,
+    );
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("auto")',
+    );
+
+    charset = "always";
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("always")',
+    );
+  });
+
+  it("should minify a cached asset again when only a `RegExp` in its info changes", async () => {
+    let rule = /one/;
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+      plugins: [
+        {
+          apply(compiler) {
+            compiler.hooks.thisCompilation.tap("markRule", (compilation) => {
+              compilation.hooks.processAssets.tap(
+                {
+                  name: "markRule",
+                  stage:
+                    compiler.webpack.Compilation
+                      .PROCESS_ASSETS_STAGE_ADDITIONAL,
+                },
+                (assets) => {
+                  for (const name of Object.keys(assets)) {
+                    compilation.updateAsset(name, (source) => source, { rule });
+                  }
+                },
+              );
+            });
+          },
+        },
+      ],
+    });
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @param {import("../src").ExtractCommentsOptions | undefined} extractComments extract comments
+     * @param {import("../src").AssetInfo=} info the asset's info
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const ruleMinify = async (
+      input,
+      sourceMap,
+      options,
+      extractComments,
+      info,
+    ) => ({
+      code: `print(${JSON.stringify(info && String(info.rule))})`,
+    });
+
+    new MinimizerPlugin({ parallel: false, minify: ruleMinify }).apply(
+      compiler,
+    );
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("/one/")',
+    );
+
+    rule = /two/;
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("/two/")',
+    );
+  });
+
+  it("should take a cached asset whose info is unchanged from the cache", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+      cache: { type: "memory" },
+      plugins: [markCharset(() => "always")],
+    });
+    let calls = 0;
+
+    /**
+     * @param {Record<string, string>} input the asset
+     * @param {import("../src").RawSourceMap | undefined} sourceMap its map
+     * @param {import("../src").CustomOptions} options options
+     * @param {import("../src").ExtractCommentsOptions | undefined} extractComments extract comments
+     * @param {import("../src").AssetInfo=} info the asset's info
+     * @returns {Promise<import("../src").MinimizedResult>} the result
+     */
+    const countingMinify = async (
+      input,
+      sourceMap,
+      options,
+      extractComments,
+      info,
+    ) => {
+      calls += 1;
+
+      return charsetMinify(input, sourceMap, options, extractComments, info);
+    };
+
+    new MinimizerPlugin({ parallel: false, minify: countingMinify }).apply(
+      compiler,
+    );
+
+    await compile(compiler);
+
+    expect(readAsset("main.js", compiler, await compile(compiler))).toBe(
+      'print("always")',
+    );
+    expect(calls).toBe(1);
+  });
+
   it("should work with source maps", async () => {
     const compiler = getCompiler({
       devtool: "source-map",

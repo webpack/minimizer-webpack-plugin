@@ -330,6 +330,7 @@ async function minify(options) {
       currentMap,
       currentOptions,
       extractComments,
+      options.info,
     );
 
     if (result.warnings && result.warnings.length > 0) {

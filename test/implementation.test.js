@@ -131,6 +131,15 @@ describe("canMinifyByPath", () => {
     ).toBe(false);
   });
 
+  it("should reject a function the asset info holds", () => {
+    expect(
+      canMinifyByPath({
+        minimizer: { implementation: pathImpl },
+        info: { compute: () => true },
+      }),
+    ).toBe(false);
+  });
+
   it("should reject a function a `Map` option holds", () => {
     expect(
       canMinifyByPath({

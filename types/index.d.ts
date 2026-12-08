@@ -540,6 +540,7 @@ type BasicMinimizerImplementation<T> = (
   sourceMap: RawSourceMap | undefined,
   minifyOptions: MinimizerOptions<T>,
   extractComments: ExtractCommentsOptions | undefined,
+  info?: AssetInfo | undefined,
 ) => Promise<MinimizedResult> | MinimizedResult;
 type MinimizeFunctionHelpers = {
   /**
@@ -656,6 +657,10 @@ type InternalOptions<T> = {
    * ecma version
    */
   ecma?: (number | string) | undefined;
+  /**
+   * the asset's info, handed to each minimizer
+   */
+  info?: AssetInfo | undefined;
 };
 type MinimizerWorker<T> = {
   transform: (options: string) => Promise<MinimizedResult>;

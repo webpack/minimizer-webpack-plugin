@@ -586,9 +586,13 @@ and each answering a question the plugin would otherwise have to guess at.
 
 ```js
 // Can be async
-const minify = (input, sourceMap, minimizerOptions, extractsComments) => {
+const minify = (input, sourceMap, minimizerOptions, extractsComments, info) => {
   // Whatever the `minify` option's `options` holds reaches the third argument
   // You can use `minimizerOptions.myCustomOption`
+
+  // `info` is the asset's info, as webpack has it (e.g. `info.javascriptModule`);
+  // the asset is minified again when it changes. A body nested in another file
+  // has none.
 
   // Custom logic for extract comments
   const { map, code } = require("uglify-module") // Or require('./path/to/uglify-module')
