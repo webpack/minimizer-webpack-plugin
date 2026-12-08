@@ -513,6 +513,15 @@ type MinimizedResult = {
    */
   map?: RawSourceMap | undefined;
   /**
+   * maps of a chain of minimizers, each into the code its step read (absent: the asset's input), joined by the plugin
+   */
+  steps?:
+    | {
+        input?: string;
+        map: RawSourceMap;
+      }[]
+    | undefined;
+  /**
    * errors
    */
   errors?: (Error | string)[] | undefined;

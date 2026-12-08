@@ -27,15 +27,6 @@ export type SourceMapUtil = {
     column: number,
   ) => OriginalPosition | null;
 };
-/**
- * Source map helpers from webpack's `webpack-sources`, which has them from
- * 3.7.0. An older webpack-sources has none, and `undefined` is returned.
- * @param {typeof import("webpack").sources=} sources `compiler.webpack.sources`
- * @returns {SourceMapUtil | undefined} source map helpers
- */
-export function getSourceMapUtil(
-  sources?: typeof import("webpack").sources | undefined,
-): SourceMapUtil | undefined;
 /** @typedef {import("./index.js").RawSourceMap} RawSourceMap */
 /**
  * @typedef {object} OriginalPosition
@@ -49,11 +40,11 @@ export function getSourceMapUtil(
  * @property {(sourceMap: RawSourceMap, line: number, column: number) => OriginalPosition | null} originalPositionFor finds the original position of a generated one
  */
 /**
- * webpack's own `webpack-sources`. Where no compiler is at hand, as in a
- * worker, it is the installed webpack's.
+ * Source map helpers from webpack's `webpack-sources`, which has them from
+ * 3.7.0. An older webpack-sources, or none given, has none: `undefined`.
  * @param {typeof import("webpack").sources=} sources `compiler.webpack.sources`
- * @returns {typeof import("webpack").sources} webpack's sources
+ * @returns {SourceMapUtil | undefined} source map helpers
  */
-export function getSources(
+export function getSourceMapUtil(
   sources?: typeof import("webpack").sources | undefined,
-): typeof import("webpack").sources;
+): SourceMapUtil | undefined;

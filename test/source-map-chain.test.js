@@ -5,6 +5,7 @@ import {
   decodedMappings,
   eachMapping,
 } from "@jridgewell/trace-mapping";
+import { sources } from "webpack";
 
 import MinimizerPlugin from "../src/index";
 
@@ -139,6 +140,85 @@ describe("source maps through a chain of minimizers", () => {
       expect(wrong).toEqual([]);
     },
   );
+
+  it("should join the maps with the compiler's webpack", async () => {
+    const compiler = getCompiler({
+      devtool: "source-map",
+      entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
+    });
+    const { sources } = compiler.webpack;
+    const SourceMapSource = jest.fn(
+      (...args) => new sources.SourceMapSource(...args),
+    );
+
+    compiler.webpack = Object.create(compiler.webpack, {
+      sources: {
+        value: Object.create(sources, {
+          SourceMapSource: { value: SourceMapSource },
+        }),
+      },
+    });
+
+    const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];
+
+    new MinimizerPlugin({
+      minify,
+      minimizerOptions: [{ mangle: false }, { mangle: true }],
+      parallel: false,
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(
+      checkNames(JSON.parse(readAsset("main.js.map", compiler, stats))).wrong,
+    ).toEqual([]);
+    // One per minimizer and the asset's own, all here: a worker has no webpack.
+    expect(SourceMapSource).toHaveBeenCalledTimes(minify.length + 1);
+  });
+
+  it("should join after a minimizer that changed nothing", async () => {
+    /**
+     * Answers its input as it came, with an identity map.
+     * @param {Record<string, string>} input minify input
+     * @returns {EXPECTED_ANY} the result
+     */
+    const unchanged = (input) => {
+      const [[name, code]] = Object.entries(input);
+
+      return { code, map: new sources.OriginalSource(code, name).map() };
+    };
+    const { map, errors } = await build([
+      unchanged,
+      MinimizerPlugin.terserMinify,
+    ]);
+
+    const { named, wrong } = checkNames(map);
+
+    expect(errors).toEqual([]);
+    expect(named).toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
+
+  it("should hand a later minimizer the previous one's own map", async () => {
+    /** @type {EXPECTED_ANY[]} */
+    const received = [];
+    /**
+     * Records the map it gets, then minifies as terser does.
+     * @param {EXPECTED_ANY[]} args minify arguments
+     * @returns {Promise<EXPECTED_ANY>} the result
+     */
+    const recording = (...args) => {
+      received.push(args[1]);
+
+      return MinimizerPlugin.terserMinify(...args);
+    };
+    const { errors } = await build([MinimizerPlugin.terserMinify, recording]);
+
+    expect(errors).toEqual([]);
+    // Into the code the first minimizer read, not the original sources.
+    expect(received.map((map) => map.sources)).toEqual([["main.js"]]);
+  });
 
   it("should map the same in workers as in the main thread", async () => {
     const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];

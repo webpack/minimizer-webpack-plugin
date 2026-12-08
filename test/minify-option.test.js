@@ -563,6 +563,8 @@ describe("minify option", () => {
         if (sourceMap) {
           terserOption.sourceMap = {
             content: sourceMap,
+            // terser 5.51.3+ copies `sourcesContent` only when asked
+            includeSources: true,
           };
         }
 

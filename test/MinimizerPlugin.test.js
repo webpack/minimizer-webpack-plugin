@@ -4,7 +4,7 @@ import path from "path";
 
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import del from "del";
-import { SourceMapDevToolPlugin, javascript, util } from "webpack";
+import { SourceMapDevToolPlugin, javascript, sources, util } from "webpack";
 import RequestShortener from "webpack/lib/RequestShortener";
 
 import MinimizerPlugin from "../src/index";
@@ -598,6 +598,7 @@ describe("MinimizerPlugin", () => {
         rawSourceMap,
 
         undefined,
+        sources,
       ),
     ).toMatchSnapshot();
 
@@ -613,6 +614,7 @@ describe("MinimizerPlugin", () => {
         "test.js",
         rawSourceMap,
         new RequestShortener("/example.com/www/js/"),
+        sources,
       ),
     ).toMatchSnapshot();
 
@@ -628,6 +630,7 @@ describe("MinimizerPlugin", () => {
         "test.js",
         rawSourceMap,
         new RequestShortener("/example.com/www/js/"),
+        sources,
       ),
     ).toMatchSnapshot();
 

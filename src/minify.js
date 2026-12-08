@@ -72,60 +72,6 @@ function encodeSourceMap(map) {
     : map;
 }
 
-/**
- * Compose a freshly-produced source map with the input source map fed to
- * the minimizer. `currentMap` represents `name → step-output` and
- * `prevMap` represents `original → name`; the result represents
- * `original → step-output`.
- * @param {string} code code the minimizer produced
- * @param {RawSourceMap | undefined} currentMap map produced by the minimizer
- * @param {string | Buffer} input code fed to the minimizer
- * @param {RawSourceMap | undefined} prevMap input source map fed to the minimizer
- * @param {string} name name of the asset that the current map points to
- * @returns {RawSourceMap | undefined} composed map
- */
-function composeSourceMaps(code, currentMap, input, prevMap, name) {
-  if (!currentMap) {
-    return currentMap;
-  }
-
-  // What is handed on, composed or not, is read by another `SourceMapSource`.
-  const encoded = /** @type {RawSourceMap} */ (encodeSourceMap(currentMap));
-
-  if (!prevMap) {
-    return encoded;
-  }
-
-  // No compiler in a worker, so this is the installed webpack's own copy.
-  const { SourceMapSource } = require("./sources").getSources();
-
-  // `true` drops `name` itself: every mapping into it is traced on into
-  // the previous map's sources.
-  const map = new SourceMapSource(
-    code,
-    name,
-    encoded,
-    input,
-    encodeSourceMap(prevMap),
-    true,
-  ).map();
-
-  // No mappings at all leaves nothing to compose.
-  if (!map) {
-    return encoded;
-  }
-
-  // `SourceMapSource` writes a placeholder `file` and an absent
-  // `sourcesContent` as `undefined`; carry only what has a value.
-  const { file, sourcesContent, ...composed } = map;
-
-  return /** @type {RawSourceMap} */ ({
-    ...composed,
-    ...(currentMap.file ? { file: currentMap.file } : {}),
-    ...(sourcesContent ? { sourcesContent } : {}),
-  });
-}
-
 const { loadImplementation } = require("./implementation");
 
 /**
@@ -149,6 +95,8 @@ async function minify(options) {
   let lastHeight;
   /** @type {RawSourceMap | undefined} */
   let lastMap;
+  /** @type {NonNullable<MinimizedResult["steps"]>} */
+  const steps = [];
   /** @type {(Error | string)[]} */
   const warnings = [];
   /** @type {(Error | string)[]} */
@@ -363,18 +311,23 @@ async function minify(options) {
 
     if (typeof result.code === "string" || Buffer.isBuffer(result.code)) {
       lastCode = result.code;
-      // The minimizer's output map is `name → step-output`. Chain it with
-      // the previous accumulated map so that across an array of minimizers
-      // the final map points back to the original sources. Bytes carry none.
-      lastMap = Buffer.isBuffer(result.code)
-        ? undefined
-        : composeSourceMaps(
-            result.code,
-            result.map,
-            currentInput,
-            currentMap,
-            name,
-          );
+      // Each map points into the code its step read; the plugin joins them
+      // with the compiler's webpack, which a worker does not have. Bytes carry none.
+      lastMap =
+        Buffer.isBuffer(result.code) || !result.map
+          ? undefined
+          : /** @type {RawSourceMap} */ (encodeSourceMap(result.map));
+
+      if (lastMap) {
+        // The asset's own input is left out: the plugin has it already.
+        steps.push(
+          currentInput === input
+            ? { map: lastMap }
+            : { input: /** @type {string} */ (currentInput), map: lastMap },
+        );
+      } else {
+        steps.length = 0;
+      }
     }
   }
 
@@ -386,6 +339,8 @@ async function minify(options) {
     ...(typeof lastWidth === "number" ? { width: lastWidth } : {}),
     ...(typeof lastHeight === "number" ? { height: lastHeight } : {}),
     map: lastMap,
+    // A single map needs only the asset's input, which the plugin has.
+    ...(steps.length > 1 ? { steps } : {}),
     warnings,
     errors,
     extractedComments,

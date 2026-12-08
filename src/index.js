@@ -62,6 +62,59 @@ const canUseWorkerThreads = () => {
   return _canUseWorkerThreads;
 };
 
+/**
+ * The minified source, its map joined back to the original sources. A chain
+ * of minimizers answers a map per step, each into the code the step read; they
+ * are joined here, with the compiler's webpack, as a worker has none.
+ * @param {import("webpack").Compiler["webpack"]["sources"]} sources `compiler.webpack.sources`
+ * @param {string} name asset name
+ * @param {string} code minified code
+ * @param {string | Buffer} input code fed to the first minimizer
+ * @param {MinimizedResult} result what `minify` answered
+ * @param {RawSourceMap | undefined} inputSourceMap map of `input`
+ * @returns {import("webpack").sources.SourceMapSource} the minified source
+ */
+const toSourceMapSource = (
+  sources,
+  name,
+  code,
+  input,
+  result,
+  inputSourceMap,
+) => {
+  const { SourceMapSource } = sources;
+  const steps = result.steps || [
+    { map: /** @type {RawSourceMap} */ (result.map) },
+  ];
+  /**
+   * @param {{ input?: string }} step a step
+   * @returns {string | Buffer} the code it read: absent, the asset's input
+   */
+  const inputOf = (step) => (step.input === undefined ? input : step.input);
+  let map = inputSourceMap;
+
+  // Joined at full precision first: a `cheap` map read off a joining
+  // `SourceMapSource` loses what a column-less input map cannot place.
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+
+    map = map
+      ? /** @type {RawSourceMap} */ (
+          new SourceMapSource(
+            i < steps.length - 1 ? inputOf(steps[i + 1]) : code,
+            name,
+            step.map,
+            inputOf(step),
+            map,
+            true,
+          ).map() || step.map
+        )
+      : step.map;
+  }
+
+  return new SourceMapSource(code, name, map, input, inputSourceMap, true);
+};
+
 /** @typedef {import("schema-utils/declarations/validate").Schema} Schema */
 /** @typedef {import("webpack").Compiler} Compiler */
 /** @typedef {import("webpack").Compilation} Compilation */
@@ -155,6 +208,7 @@ const canUseWorkerThreads = () => {
  * @property {number=} width what the result is now wide, where re-encoding knows it. `[width]` in an `asset` generator's `filename` reads it
  * @property {number=} height what the result is now tall, where re-encoding knows it
  * @property {RawSourceMap=} map source map
+ * @property {{ input?: string, map: RawSourceMap }[]=} steps maps of a chain of minimizers, each into the code its step read (absent: the asset's input), joined by the plugin
  * @property {(Error | string)[]=} errors errors
  * @property {(Error | string)[]=} warnings warnings
  * @property {string[]=} extractedComments extracted comments
@@ -1004,8 +1058,7 @@ class MinimizerPlugin {
       };
     }
 
-    const { SourceMapSource, ConcatSource, RawSource } =
-      compiler.webpack.sources;
+    const { ConcatSource, RawSource } = compiler.webpack.sources;
 
     /**
      * @param {InternalOptions<T>} options what to minify
@@ -1205,14 +1258,13 @@ class MinimizerPlugin {
             }
 
             if (output.map) {
-              output.source = new SourceMapSource(
-                output.code,
+              output.source = toSourceMapSource(
+                compiler.webpack.sources,
                 name,
-                output.map,
+                output.code,
                 input,
-                /** @type {RawSourceMap} */
-                (inputSourceMap),
-                true,
+                output,
+                inputSourceMap,
               );
             } else {
               output.source = new RawSource(output.code);
@@ -2230,20 +2282,20 @@ class MinimizerPlugin {
         return source;
       }
 
-      const { RawSource, SourceMapSource } = compiler.webpack.sources;
+      const { RawSource } = compiler.webpack.sources;
       // A map is asked for only when the input carried one: the generator
       // embedding this inlines a new one as a data URI, which costs more than
       // minifying saves.
       const minified =
         typeof result.code === "string"
           ? inputSourceMap && result.map
-            ? new SourceMapSource(
-                result.code,
+            ? toSourceMapSource(
+                compiler.webpack.sources,
                 name,
-                /** @type {RawSourceMap} */ (result.map),
-                /** @type {string} */ (input),
+                result.code,
+                input,
+                result,
                 inputSourceMap,
-                true,
               )
             : new RawSource(result.code)
           : source;

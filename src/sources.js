@@ -14,29 +14,21 @@
  */
 
 /**
- * webpack's own `webpack-sources`. Where no compiler is at hand, as in a
- * worker, it is the installed webpack's.
- * @param {typeof import("webpack").sources=} sources `compiler.webpack.sources`
- * @returns {typeof import("webpack").sources} webpack's sources
- */
-function getSources(sources = require("webpack").sources) {
-  return sources;
-}
-
-/**
  * Source map helpers from webpack's `webpack-sources`, which has them from
- * 3.7.0. An older webpack-sources has none, and `undefined` is returned.
+ * 3.7.0. An older webpack-sources, or none given, has none: `undefined`.
  * @param {typeof import("webpack").sources=} sources `compiler.webpack.sources`
  * @returns {SourceMapUtil | undefined} source map helpers
  */
 function getSourceMapUtil(sources) {
+  if (!sources) return undefined;
+
   const { util } =
     /** @type {{ util?: { sourceMap?: SourceMapUtil } }} */
-    (/** @type {unknown} */ (getSources(sources)));
+    (/** @type {unknown} */ (sources));
 
   // TODO drop the check in the next major release, when the minimum webpack
   // ships webpack-sources >= 3.7.0.
   return util && util.sourceMap;
 }
 
-module.exports = { getSourceMapUtil, getSources };
+module.exports = { getSourceMapUtil };

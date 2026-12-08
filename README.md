@@ -506,6 +506,11 @@ lists that have to line up. Each asset is dispatched to the minimizers whose
 of each is fed to the next (the chain semantic). Warnings, errors and extracted
 comments from all of them are merged.
 
+From the second minimizer on, the `sourceMap` a `minify` function receives is
+the previous minimizer's own map, into the code that minimizer read. Each
+answers a map into the code it read, and the plugin joins them all back to the
+original sources.
+
 **webpack.config.js**
 
 ```js

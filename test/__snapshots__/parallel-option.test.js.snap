@@ -339,14 +339,15 @@ exports[`worker should match snapshot with options.inputSourceMap 1`] = `
   "errors": [],
   "extractedComments": [],
   "map": {
-    "mappings": "AAAA,SAASA,IAAIC,GACT,GACI,SACAC,KAAAA",
+    "ignoreList": [],
+    "mappings": "AAAA,SAASA,IAAIC,GAAK,GAAIA,EAAK,OAAOC,KAAwB",
     "names": [
       "foo",
       "x",
-      "not_called1",
+      "bar",
     ],
     "sources": [
-      "test1.js",
+      "test6.js",
     ],
     "version": 3,
   },
