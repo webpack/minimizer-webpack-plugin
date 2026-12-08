@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.16.0
+
+### Minor Changes
+
+- Pass the asset's info to each `minify` function as its fifth argument, and minify a cached asset again when its info changes. (by [@alexander-akait](https://github.com/alexander-akait) in [#779](https://github.com/webpack/minimizer-webpack-plugin/pull/779))
+
+### Patch Changes
+
+- Join the source maps of a chain of minimizers with the compiler's webpack: a worker no longer loads `webpack`. From the second minimizer of a chain on, `minify` receives the previous minimizer's own map as `sourceMap`, rather than one already joined back to the original sources. (by [@hai-x](https://github.com/hai-x) in [#777](https://github.com/webpack/minimizer-webpack-plugin/pull/777))
+
 ## 5.15.0
 
 ### Minor Changes
