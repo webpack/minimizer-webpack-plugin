@@ -198,6 +198,7 @@ const minifyWith = (compiler, options) =>
  * @param {RawSourceMap | undefined} sourceMap
  * @param {MinimizerOptions<T>} minifyOptions
  * @param {ExtractCommentsOptions | undefined} extractComments
+ * @param {AssetInfo=} info the asset's info, undefined for a body nested in another file
  * @returns {Promise<MinimizedResult> | MinimizedResult}
  */
 
@@ -244,6 +245,7 @@ const minifyWith = (compiler, options) =>
  * @property {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] }=} embedded every configured minimizer, for source one language embeds in another: it carries no filename, so `minimizer` — which holds only what this asset's name matched — is not the set to dispatch it across. `claims` / `offers` travel as data parallel to `implementation` so the legacy serialize path still knows what each entry minifies and can nest (a function shipped as source loses its helpers; a module path `require` restores them, but the arrays stay so both paths share one shape). `at` says which of them `minimizer` holds. Absent when no nested language is reachable at all
  * @property {boolean=} module true when code is a EC module, otherwise false
  * @property {number | string=} ecma ecma version
+ * @property {AssetInfo=} info the asset's info, handed to each minimizer
  */
 
 /**
@@ -863,7 +865,12 @@ class MinimizerPlugin {
             compilation.getAsset(name)
           );
 
-          const eTag = cache.getLazyHashedEtag(source);
+          // A minimizer may read the asset's info, so it is part of the key,
+          // a `RegExp` or `Map` in it included.
+          const eTag = cache.mergeEtags(
+            cache.getLazyHashedEtag(source),
+            getSerializeJavascript()(info),
+          );
           const cacheItem = cache.getItemCache(
             `${name}${optimizeOptions.cacheSuffix || ""}`,
             eTag,
@@ -1116,6 +1123,7 @@ class MinimizerPlugin {
             },
             extractComments: this.options.extractComments,
             embedded: this.embeddedFromSlots(matched, minimizerSlots),
+            info,
           };
 
           if (typeof info.javascriptModule !== "undefined") {

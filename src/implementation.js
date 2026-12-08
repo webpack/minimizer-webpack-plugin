@@ -165,7 +165,8 @@ function canMinifyByPath(options, capabilities = {}) {
   // those only ever reached a worker as source.
   if (
     holdsFunction(options.extractComments) ||
-    holdsFunction(options.minimizer.options)
+    holdsFunction(options.minimizer.options) ||
+    holdsFunction(options.info)
   ) {
     return false;
   }
