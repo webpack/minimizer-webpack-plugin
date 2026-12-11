@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.16.1
+
+### Patch Changes
+
+- Stop cached warnings and errors from keeping the compilation that made them. (by [@alexander-akait](https://github.com/alexander-akait) in [#781](https://github.com/webpack/minimizer-webpack-plugin/pull/781))
+
 ## 5.16.0
 
 ### Minor Changes
