@@ -498,6 +498,20 @@ const saysAlready = (says, written, flags) => {
   return true;
 };
 
+/**
+ * Formats the stack once: until then V8 keeps the frames that made the error,
+ * and their closures reach the compilation, which the cache holds across builds.
+ * @template {Error} T
+ * @param {T} error a warning or error the cache may keep
+ * @returns {T} the same error, holding only its formatted stack
+ */
+const releaseStackFrames = (error) => {
+  // eslint-disable-next-line no-self-assign
+  error.stack = error.stack;
+
+  return error;
+};
+
 const VALIDATION_CONFIGURATION = {
   name: "Minimizer Plugin",
   baseDataPath: "options",
@@ -630,7 +644,7 @@ class MinimizerPlugin {
     builtWarning.hideStack = true;
     builtWarning.file = file;
 
-    return builtWarning;
+    return releaseStackFrames(builtWarning);
   }
 
   /**
@@ -652,7 +666,7 @@ class MinimizerPlugin {
       builtError = new Error(`${file} from minimizer-webpack-plugin\n${error}`);
       builtError.file = file;
 
-      return builtError;
+      return releaseStackFrames(builtError);
     }
 
     if (/** @type {ErrorObject} */ (error).line) {
@@ -684,7 +698,7 @@ class MinimizerPlugin {
         );
         builtError.file = file;
 
-        return builtError;
+        return releaseStackFrames(builtError);
       }
 
       builtError = new Error(
@@ -696,7 +710,7 @@ class MinimizerPlugin {
       );
       builtError.file = file;
 
-      return builtError;
+      return releaseStackFrames(builtError);
     }
 
     if (error.stack) {
@@ -707,7 +721,7 @@ class MinimizerPlugin {
       );
       builtError.file = file;
 
-      return builtError;
+      return releaseStackFrames(builtError);
     }
 
     builtError = new Error(
@@ -715,7 +729,7 @@ class MinimizerPlugin {
     );
     builtError.file = file;
 
-    return builtError;
+    return releaseStackFrames(builtError);
   }
 
   /**
