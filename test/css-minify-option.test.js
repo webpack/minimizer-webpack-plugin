@@ -12,7 +12,7 @@ import {
 
 // This file is excluded from `testPathIgnorePatterns` in `jest.config.js`
 // when `process.versions.node` is older than 18 or the platform is
-// Windows, because the bundled CSS minimizers (cssnano@7, @swc/css,
+// Windows, because the bundled CSS minimizers (cssnano@10, @swc/css,
 // `lightningcss`, `esbuild@0.27`) require modern Node and don't reliably
 // install on the Windows agents.
 
@@ -44,7 +44,7 @@ describe("css minify option", () => {
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
       minify: MinimizerPlugin.cssnanoMinify,
-      minimizerOptions: { preset: ["default", { discardComments: false }] },
+      minimizerOptions: { disable: ["discardComments"] },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -200,7 +200,7 @@ describe("css minify option", () => {
           return { code };
         },
       ],
-      minimizerOptions: [{ preset: "default" }, {}],
+      minimizerOptions: [{}, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -266,7 +266,7 @@ describe("css minify option", () => {
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
       minify: [MinimizerPlugin.cssnanoMinify, MinimizerPlugin.cssnanoMinify],
-      minimizerOptions: [{ preset: "default" }, { preset: "default" }],
+      minimizerOptions: [{}, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -364,7 +364,7 @@ describe("css minify option", () => {
         MinimizerPlugin.swcMinifyCss,
         MinimizerPlugin.esbuildMinifyCss,
       ],
-      minimizerOptions: [{ preset: "default" }, {}, {}, {}, {}, {}],
+      minimizerOptions: [{}, {}, {}, {}, {}, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);

@@ -1662,11 +1662,11 @@ async function cssnanoMinify(
 
   try {
     postcss = require("postcss");
-    // cssnano exposes itself only through the `exports` field, which neither
-    // `moduleResolution: "node"` nor the `import` plugin's node resolver reads
-    // @ts-expect-error
-    // eslint-disable-next-line import/no-unresolved
-    cssnano = require("cssnano");
+    // cssnano 10 is an ES module, which `require` cannot load before Node.js
+    // 22.12 or inside a host without `require(esm)`, such as Jest.
+    cssnano =
+      /** @type {(options?: CustomOptions) => import("postcss").AcceptedPlugin} */
+      (await load("cssnano"));
   } catch (err) {
     return { errors: [/** @type {Error} */ (err)] };
   }
