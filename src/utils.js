@@ -1369,9 +1369,14 @@ async function htmlMinifierTerser(input, sourceMap, minimizerOptions) {
     // `useShortDoctype` is not safe for XHTML
   };
 
+  // The plugin fills in `ecma` and `module` for every minimizer;
+  // `html-minifier-terser` reads neither.
+  const { ecma, module, ...htmlMinifierOptions } = minimizerOptions || {};
   const result = await htmlMinifier.minify(code, {
     ...defaultMinimizerOptions,
-    .../** @type {import("html-minifier-terser").Options} */ (minimizerOptions),
+    .../** @type {import("html-minifier-terser").Options} */ (
+      htmlMinifierOptions
+    ),
   });
 
   return { code: result };
@@ -1420,9 +1425,12 @@ async function minifyHtmlNode(input, sourceMap, minimizerOptions) {
 
   const [[, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
+  // The plugin fills in `ecma` and `module` for every minimizer;
+  // `@minify-html/node` reads neither.
+  const { ecma, module, ...minifyHtmlOptions } = minimizerOptions || {};
   const options =
     /** @type {Parameters<import("@minify-html/node").minify>[1]} */ ({
-      ...minimizerOptions,
+      ...minifyHtmlOptions,
     });
   const result = await minifyHtmlPkg.minify(Buffer.from(code), options);
 
@@ -1490,8 +1498,11 @@ async function swcMinifyHtml(input, sourceMap, minimizerOptions) {
 
   const [[, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
+  // The plugin fills in `ecma` and `module` for every minimizer;
+  // `@swc/html` reads neither.
+  const { ecma, module, ...swcOptions } = minimizerOptions || {};
   const options = /** @type {import("@swc/html").Options} */ ({
-    ...minimizerOptions,
+    ...swcOptions,
   });
   const result = await swcMinifier.minify(Buffer.from(code), options);
 
@@ -1553,8 +1564,11 @@ async function swcMinifyHtmlFragment(input, sourceMap, minimizerOptions) {
 
   const [[, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
+  // The plugin fills in `ecma` and `module` for every minimizer;
+  // `@swc/html` reads neither.
+  const { ecma, module, ...swcOptions } = minimizerOptions || {};
   const options = /** @type {import("@swc/html").FragmentOptions} */ ({
-    ...minimizerOptions,
+    ...swcOptions,
   });
   const result = await swcMinifier.minifyFragment(Buffer.from(code), options);
 
@@ -1710,8 +1724,13 @@ async function cssnanoMinify(
     postcssOptions.map = { annotation: false };
   }
 
+  // cssnano 10 throws on an option it does not know. `ecma` and `module` are
+  // filled in for every minimizer, `as` names the body, and `processorOptions`
+  // is read above, so none of them is cssnano's.
+  const { ecma, module, as, processorOptions, ...cssnanoOptions } =
+    minimizerOptions;
   const result = await postcss
-    .default([cssnano(minimizerOptions)])
+    .default([cssnano(cssnanoOptions)])
     .process(code, postcssOptions);
 
   return {
@@ -1771,7 +1790,9 @@ async function cssoMinify(input, sourceMap, minimizerOptions) {
     // eslint-disable-next-line import/no-self-import
     require("./utils.js");
 
-  const { as, ...cssoOptions } = minimizerOptions || {};
+  // The plugin fills in `ecma` and `module` for every minimizer;
+  // `csso` reads neither.
+  const { as, ecma, module, ...cssoOptions } = minimizerOptions || {};
   const contents = as === BLOCK_CONTENTS;
   const [[filename, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
@@ -1845,7 +1866,9 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
     // eslint-disable-next-line import/no-self-import
     require("./utils.js");
 
-  const { as, ...cleanCssOptions } = minimizerOptions || {};
+  // The plugin fills in `ecma` and `module` for every minimizer;
+  // `clean-css` reads neither.
+  const { as, ecma, module, ...cleanCssOptions } = minimizerOptions || {};
   const contents = as === BLOCK_CONTENTS;
   const [[name, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
@@ -2087,10 +2110,17 @@ async function lightningCssMinify(input, sourceMap, minimizerOptions) {
   const [[filename, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
   /**
-   * @param {Partial<import("lightningcss").TransformOptions<import("lightningcss").CustomAtRules>> & { as?: string }=} lightningCssOptions lightning css options
+   * @param {Partial<import("lightningcss").TransformOptions<import("lightningcss").CustomAtRules>> & { as?: string, ecma?: number | string, module?: boolean }=} lightningCssOptions lightning css options
    * @returns {import("lightningcss").TransformOptions<import("lightningcss").CustomAtRules>} built lightning css options
    */
-  const buildLightningCssOptions = ({ as, ...lightningCssOptions } = {}) =>
+  const buildLightningCssOptions = ({
+    as,
+    // The plugin fills these in for every minimizer; `lightningcss`
+    // reads neither.
+    ecma,
+    module,
+    ...lightningCssOptions
+  } = {}) =>
     // Need deep copy objects to avoid https://github.com/terser/terser/issues/366
     ({
       minify: true,
@@ -2195,10 +2225,17 @@ async function swcMinifyCss(input, sourceMap, minimizerOptions) {
   const [[filename, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
   /**
-   * @param {Partial<import("@swc/css").MinifyOptions> & { as?: string }=} swcOptions swc options
+   * @param {Partial<import("@swc/css").MinifyOptions> & { as?: string, ecma?: number | string, module?: boolean }=} swcOptions swc options
    * @returns {import("@swc/css").MinifyOptions} built swc options
    */
-  const buildSwcOptions = ({ as, ...swcOptions } = {}) =>
+  const buildSwcOptions = ({
+    as,
+    // The plugin fills these in for every minimizer; `@swc/css`
+    // reads neither.
+    ecma,
+    module,
+    ...swcOptions
+  } = {}) =>
     // Need deep copy objects to avoid https://github.com/terser/terser/issues/366
     ({ ...swcOptions, filename });
 
