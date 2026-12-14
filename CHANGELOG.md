@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.16.2
+
+### Patch Changes
+
+- Stop handing `ecma` and `module` to minimizers that do not read them, so `cssnano` 10 no longer fails with "`ecma` is not an option". (by [@alexander-akait](https://github.com/alexander-akait) in [#786](https://github.com/webpack/minimizer-webpack-plugin/pull/786))
+
+- Minify an embedded HTML fragment in the context webpack names with `as`. (by [@alexander-akait](https://github.com/alexander-akait) in [#784](https://github.com/webpack/minimizer-webpack-plugin/pull/784))
+
 ## 5.16.1
 
 ### Patch Changes
