@@ -177,6 +177,7 @@ const toSourceMapSource = (
  * @property {string} type the embedded source's language, e.g. `"css"`
  * @property {string} hostType the language of the output it is embedded in
  * @property {import("webpack").Module} module the module being generated
+ * @property {string=} as which production of `type` the source is, e.g. the element an HTML fragment is the inner HTML of
  */
 
 /**
@@ -2201,7 +2202,7 @@ class MinimizerPlugin {
    * @returns {Promise<import("webpack").sources.Source>} the minified source, or the original
    */
   async renderEmbeddedSource(compiler, compilation, variesOn, source, info) {
-    const { type, hostType, module } = info;
+    const { type, hostType, module, as } = info;
     const minimizerSlots = this.getMinimizerSlots();
     const matched = [];
 
@@ -2227,7 +2228,7 @@ class MinimizerPlugin {
     // this cache outlives the build, so an entry stored under one set of
     // options must not answer for another.
     const cacheItem = cache.getItemCache(
-      `${name}|${type}|${hostType}`,
+      `${name}|${type}|${hostType}|${as === undefined ? "" : as}`,
       cache.mergeEtags(
         cache.getLazyHashedEtag(source),
         cache.getLazyHashedEtag(variesOn),
@@ -2273,9 +2274,16 @@ class MinimizerPlugin {
               (
                 /** @type {unknown} */
                 (
-                  matched.map((i) =>
-                    getMinimizerOptionsAt(this.options.minimizer.options, i),
-                  )
+                  matched.map((i) => {
+                    const options = getMinimizerOptionsAt(
+                      this.options.minimizer.options,
+                      i,
+                    );
+
+                    // `as` is the source's, not the configuration's, so it
+                    // overrides, as it does for a body `minify` nests.
+                    return as === undefined ? options : { ...options, as };
+                  })
                 )
               ),
           },
