@@ -34,11 +34,6 @@ jest.mock("@swc/css", () => ({
 }));
 jest.mock("cssnano", () => jest.fn(() => ({ postcssPlugin: "cssnano" })));
 
-// cssnano exposes itself only through `exports`, which the `import` plugin's
-// resolver does not read.
-// eslint-disable-next-line import/no-unresolved
-const cssnanoMock = () => require("cssnano");
-
 /**
  * @param {jest.Mock} mock a library entry point
  * @param {number} index which argument holds the options
@@ -104,7 +99,7 @@ describe("options the plugin fills in", () => {
       "cssnano",
       cssnanoMinify,
       "index.css",
-      () => lastOptions(cssnanoMock(), 0),
+      () => lastOptions(require("cssnano"), 0),
     ],
   ])(
     "are not handed to %s, which reads neither",
@@ -124,6 +119,6 @@ describe("options the plugin fills in", () => {
       processorOptions: {},
     });
 
-    expect(lastOptions(cssnanoMock(), 0)).toEqual({ keep: 1 });
+    expect(lastOptions(require("cssnano"), 0)).toEqual({ keep: 1 });
   });
 });
