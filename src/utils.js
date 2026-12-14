@@ -1657,16 +1657,22 @@ async function cssnanoMinify(
     }
   };
 
+  /** @typedef {(options?: CustomOptions) => import("postcss").AcceptedPlugin} CssnanoPlugin */
+
   let postcss;
+  /** @type {CssnanoPlugin} */
   let cssnano;
 
   try {
     postcss = require("postcss");
     // cssnano 10 is an ES module, which `require` cannot load before Node.js
-    // 22.12 or inside a host without `require(esm)`, such as Jest.
-    cssnano =
-      /** @type {(options?: CustomOptions) => import("postcss").AcceptedPlugin} */
+    // 22.12 or inside a host without `require(esm)`, such as Jest. A host that
+    // loads it may hand back its namespace rather than its default export.
+    const loaded =
+      /** @type {CssnanoPlugin | { default: CssnanoPlugin }} */
       (await load("cssnano"));
+
+    cssnano = typeof loaded === "function" ? loaded : loaded.default;
   } catch (err) {
     return { errors: [/** @type {Error} */ (err)] };
   }
