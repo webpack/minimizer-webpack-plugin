@@ -426,6 +426,10 @@ type EmbeddedSourceInfo = {
    * the module being generated
    */
   module: import("webpack").Module;
+  /**
+   * which production of `type` the source is, e.g. the element an HTML fragment is the inner HTML of
+   */
+  as?: string | undefined;
 };
 /**
  * The two hooks webpack >= 5.110 adds. Declared here rather than read off

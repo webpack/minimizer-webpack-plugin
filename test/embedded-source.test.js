@@ -180,6 +180,31 @@ reportingMinify.supportsWorker = () => false;
 reportingMinify.supportsWorkerThreads = () => false;
 reportingMinify.filter = (name) => /\.css(\?.*)?$/i.test(name);
 
+/** @type {(string | undefined)[]} */
+const asSeen = [];
+
+/**
+ * Records the `as` each probe body reaches it with, and leaves it as written.
+ * @param {{ [file: string]: string }} input a single `{ filename: code }` entry
+ * @param {undefined} sourceMap unused
+ * @param {{ as?: string }} minimizerOptions minimizer options
+ * @returns {{ code: string }} the input
+ */
+function asRecordingMinify(input, sourceMap, minimizerOptions) {
+  const [[, code]] = Object.entries(input);
+
+  // Only the probe: webpack offers the entry's own HTML through the hook too.
+  if (code.includes("as-probe")) asSeen.push(minimizerOptions.as);
+
+  return { code };
+}
+
+asRecordingMinify.getTypes = () => ["html"];
+asRecordingMinify.getMinimizerVersion = () => "1.0.0";
+asRecordingMinify.supportsWorker = () => false;
+asRecordingMinify.supportsWorkerThreads = () => false;
+asRecordingMinify.filter = (name) => /\.html(\?.*)?$/i.test(name);
+
 describe("embedded source", () => {
   it("minifies CSS a module embeds in a JavaScript string literal", async () => {
     const compiler = getCompiler({
@@ -590,6 +615,48 @@ describe("embedded source", () => {
     expect(await buildWith("css-says-one.js")).toBe(".a{--said:one}");
 
     await del(cacheDirectory);
+  });
+
+  it("hands a minimizer the `as` webpack names, and caches by it", async () => {
+    const compiler = getCompiler({
+      entry: fixture("entry-html.js"),
+      target: "node",
+      cache: { type: "memory" },
+      experiments: { html: true },
+    });
+
+    new MinimizerPlugin({ minify: asRecordingMinify, parallel: false }).apply(
+      compiler,
+    );
+
+    // The hook is called directly: a webpack that passes `as` to it is not
+    // released yet, and the same module is asked under two `as` here.
+    compiler.hooks.thisCompilation.tap("as-probe", (compilation) => {
+      compilation.hooks.finishModules.tapPromise(
+        "as-probe",
+        async (modules) => {
+          const [module] = modules;
+          const { RawSource } = compiler.webpack.sources;
+          // One source for every call: the memory cache matches it by identity.
+          const source = new RawSource("<tr><td>as-probe</td></tr>");
+
+          for (const as of ["tbody", undefined, "tbody"]) {
+            await compilation.hooks.renderEmbeddedSource.promise(source, {
+              type: "html",
+              hostType: "javascript",
+              module,
+              as,
+            });
+          }
+        },
+      );
+    });
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    // The second `tbody` is answered from the cache its first one filled.
+    expect(asSeen).toEqual(["tbody", undefined]);
   });
 
   it("keeps the map a source carried into what it is embedded as", async () => {
