@@ -1659,6 +1659,21 @@ async function cssnanoMinify(
 
   /** @typedef {(options?: CustomOptions) => import("postcss").AcceptedPlugin} CssnanoPlugin */
 
+  /**
+   * A host that loads an ES module with `require` may hand back its namespace
+   * rather than its default export.
+   * @template T
+   * @param {string} mod module to load
+   * @returns {Promise<T>} its default export
+   */
+  const loadDefault = async (mod) => {
+    const loaded = /** @type {T | { default: T }} */ (await load(mod));
+
+    return typeof loaded === "function"
+      ? /** @type {T} */ (loaded)
+      : /** @type {{ default: T }} */ (loaded).default;
+  };
+
   let postcss;
   /** @type {CssnanoPlugin} */
   let cssnano;
@@ -1666,13 +1681,8 @@ async function cssnanoMinify(
   try {
     postcss = require("postcss");
     // cssnano 10 is an ES module, which `require` cannot load before Node.js
-    // 22.12 or inside a host without `require(esm)`, such as Jest. A host that
-    // loads it may hand back its namespace rather than its default export.
-    const loaded =
-      /** @type {CssnanoPlugin | { default: CssnanoPlugin }} */
-      (await load("cssnano"));
-
-    cssnano = typeof loaded === "function" ? loaded : loaded.default;
+    // 22.12 or inside a host without `require(esm)`, such as Jest.
+    cssnano = /** @type {CssnanoPlugin} */ (await loadDefault("cssnano"));
   } catch (err) {
     return { errors: [/** @type {Error} */ (err)] };
   }
@@ -1735,6 +1745,22 @@ async function cssnanoMinify(
   // is read above, so none of them is cssnano's.
   const { ecma, module, as, processorOptions, ...cssnanoOptions } =
     minimizerOptions;
+
+  // cssnano 10 takes a preset imported from it rather than its name, and a
+  // function rebuilt in a worker is not the one cssnano exports, so a name
+  // is imported here.
+  if (
+    typeof cssnanoOptions.preset === "string" &&
+    Number(require("cssnano/package.json").version.split(".")[0]) >= 10
+  ) {
+    try {
+      cssnanoOptions.preset = await loadDefault(
+        `cssnano/presets/${cssnanoOptions.preset}`,
+      );
+    } catch (err) {
+      return { errors: [/** @type {Error} */ (err)] };
+    }
+  }
   const result = await postcss
     .default([cssnano(cssnanoOptions)])
     .process(code, postcssOptions);

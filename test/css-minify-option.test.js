@@ -182,6 +182,30 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
+  it("should run the cssnano preset named in `preset`, in a worker too", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/css.js"),
+    });
+
+    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({
+      test: /\.css(\?.*)?$/i,
+      parallel: true,
+      minify: MinimizerPlugin.cssnanoMinify,
+      minimizerOptions: { preset: "lite" },
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+    const [, css] = Object.entries(readsAssets(compiler, stats)).find(
+      ([name]) => name.endsWith(".css"),
+    );
+
+    expect(getErrors(stats)).toEqual([]);
+    // `lite` drops comments and whitespace but leaves the colors as written.
+    expect(css).not.toContain("/*");
+    expect(css).toMatch(/^\.foo\{color:/);
+  });
+
   it("should work when `minify` is an array of functions using `cssnanoMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
@@ -200,7 +224,7 @@ describe("css minify option", () => {
           return { code };
         },
       ],
-      minimizerOptions: [{}, {}],
+      minimizerOptions: [{ preset: "default" }, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -266,7 +290,7 @@ describe("css minify option", () => {
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
       minify: [MinimizerPlugin.cssnanoMinify, MinimizerPlugin.cssnanoMinify],
-      minimizerOptions: [{}, {}],
+      minimizerOptions: [{ preset: "default" }, { preset: "default" }],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -364,7 +388,7 @@ describe("css minify option", () => {
         MinimizerPlugin.swcMinifyCss,
         MinimizerPlugin.esbuildMinifyCss,
       ],
-      minimizerOptions: [{}, {}, {}, {}, {}, {}],
+      minimizerOptions: [{ preset: "default" }, {}, {}, {}, {}, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);

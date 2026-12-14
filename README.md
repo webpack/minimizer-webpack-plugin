@@ -1943,9 +1943,9 @@ module.exports = {
         minify: {
           implementation: MinimizerPlugin.cssnanoMinify,
           // Options - https://cssnano.github.io/cssnano/docs/config-file/
-          // cssnano runs its default preset when none is named, and from
-          // cssnano 10 a preset is imported rather than named
-          options: {},
+          options: {
+            preset: "default",
+          },
         },
       }),
     ],
