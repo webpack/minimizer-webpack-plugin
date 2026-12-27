@@ -1,6 +1,7 @@
 import path from "path";
 
 import MinimizerPlugin from "../src/index";
+import { getEcmaVersion } from "../src/utils";
 
 import {
   compile,
@@ -869,4 +870,30 @@ describe("the `ecma` handed to a minimizer", () => {
   ])("should be %i for %o", async (expected, environment) => {
     await expect(ecmaFor(environment)).resolves.toBe(expected);
   });
+
+  // webpack 5.1 to 5.50 define only these flags; the ES2015 syntax they leave
+  // out is not a reason to fall back to ES5.
+  it.each([
+    [
+      2015,
+      {
+        arrowFunction: true,
+        bigIntLiteral: true,
+        const: true,
+        destructuring: true,
+        dynamicImport: true,
+        forOf: true,
+        module: true,
+      },
+    ],
+    [
+      5,
+      { arrowFunction: true, const: true, destructuring: false, forOf: true },
+    ],
+  ])(
+    "should be %i for %o from a webpack without newer flags",
+    (expected, environment) => {
+      expect(getEcmaVersion(environment)).toBe(expected);
+    },
+  );
 });

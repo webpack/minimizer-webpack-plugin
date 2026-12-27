@@ -227,14 +227,15 @@ function getEcmaVersion(environment) {
   // A minimizer handed an edition writes any of its syntax, and every older
   // edition's, so each one needs all of it. `module` and the ES2020 features
   // a minimizer never writes (dynamic import, `globalThis`, BigInt) do not
-  // count.
+  // count. Older webpack 5 releases define no `methodShorthand` or
+  // `templateLiteral`, so only an explicit `false` rules those out.
   if (
     !environment.arrowFunction ||
     !environment.const ||
     !environment.destructuring ||
     !environment.forOf ||
-    !environment.methodShorthand ||
-    !environment.templateLiteral
+    environment.methodShorthand === false ||
+    environment.templateLiteral === false
   ) {
     return 5;
   }
