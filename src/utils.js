@@ -224,14 +224,10 @@ function getDynamicImport() {
  * @returns {number} ecma version (5, 2015, 2017 or 2020)
  */
 function getEcmaVersion(environment) {
-  // ES2020 (11th edition)
-  if (
-    environment.bigIntLiteral ||
-    environment.dynamicImport ||
-    environment.dynamicImportInWorker ||
-    environment.globalThis ||
-    environment.optionalChaining
-  ) {
+  // ES2020 (11th edition): a minimizer writes its `?.` and `??` back, so only
+  // optional chaining allows it; dynamic import, `globalThis` and BigInt
+  // arrive in engines without it (Chrome 70 to 79).
+  if (environment.optionalChaining) {
     return 2020;
   }
 

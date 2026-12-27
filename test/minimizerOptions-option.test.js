@@ -828,13 +828,25 @@ describe("the `ecma` handed to a minimizer", () => {
     [2015, { module: true }],
     [2015, { templateLiteral: true }],
     [2017, { asyncFunction: true }],
-    [2020, { bigIntLiteral: true }],
-    [2020, { dynamicImport: true }],
-    [2020, { dynamicImportInWorker: true }],
-    [2020, { globalThis: true }],
+    // ES2020 is the edition whose syntax a minimizer writes back (`?.` and
+    // `??`), so only optional chaining lets one reach it.
+    [5, { bigIntLiteral: true }],
+    [5, { dynamicImport: true }],
+    [5, { dynamicImportInWorker: true }],
+    [5, { globalThis: true }],
     [2020, { optionalChaining: true }],
-    // The highest version any flag implies is the one that reaches it.
-    [2020, { arrowFunction: true, asyncFunction: true, bigIntLiteral: true }],
+    [2020, { asyncFunction: true, optionalChaining: true }],
+    // Chrome 70 to 79 import dynamically but have no optional chaining.
+    [
+      2017,
+      {
+        arrowFunction: true,
+        asyncFunction: true,
+        bigIntLiteral: true,
+        dynamicImport: true,
+        globalThis: true,
+      },
+    ],
     [2017, { arrowFunction: true, asyncFunction: true }],
     [2015, { arrowFunction: true, const: true, document: true }],
   ])("should be %i for %o", async (expected, environment) => {
