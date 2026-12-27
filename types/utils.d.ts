@@ -279,8 +279,8 @@ export namespace esbuildMinifyCss {
 export function functionBody(answered: string | undefined): string | undefined;
 /**
  * Map a webpack `output.environment` configuration to the highest
- * ECMAScript version that the target is known to support. Returns `5`
- * when no ES2015+ features are flagged.
+ * ECMAScript version whose syntax a minimizer may write that the target
+ * supports in full. Returns `5` when any ES2015 syntax is missing.
  * @param {NonNullable<NonNullable<import("webpack").Configuration["output"]>["environment"]>} environment environment
  * @returns {number} ecma version (5, 2015, 2017 or 2020)
  */
