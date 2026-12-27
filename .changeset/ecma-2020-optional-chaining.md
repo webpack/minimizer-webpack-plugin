@@ -2,4 +2,4 @@
 "minimizer-webpack-plugin": patch
 ---
 
-Hand minimizers `ecma: 2020` only when `output.environment.optionalChaining` is set, so a target with dynamic import but no optional chaining no longer receives `?.` or `??`.
+Hand minimizers an `ecma` only where `output.environment` supports all of its syntax, so a target missing one feature, such as optional chaining or destructuring, gets the edition below.

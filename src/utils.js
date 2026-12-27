@@ -218,38 +218,37 @@ function getDynamicImport() {
 
 /**
  * Map a webpack `output.environment` configuration to the highest
- * ECMAScript version that the target is known to support. Returns `5`
- * when no ES2015+ features are flagged.
+ * ECMAScript version whose syntax a minimizer may write that the target
+ * supports in full. Returns `5` when any ES2015 syntax is missing.
  * @param {NonNullable<NonNullable<import("webpack").Configuration["output"]>["environment"]>} environment environment
  * @returns {number} ecma version (5, 2015, 2017 or 2020)
  */
 function getEcmaVersion(environment) {
-  // ES2020 (11th edition): a minimizer writes its `?.` and `??` back, so only
-  // optional chaining allows it; dynamic import, `globalThis` and BigInt
-  // arrive in engines without it (Chrome 70 to 79).
-  if (environment.optionalChaining) {
-    return 2020;
-  }
-
-  // ES2017 (8th edition)
-  if (environment.asyncFunction) {
-    return 2017;
-  }
-
-  // ES2015 (6th edition)
+  // A minimizer handed an edition writes any of its syntax, and every older
+  // edition's, so each one needs all of it. `module` and the ES2020 features
+  // a minimizer never writes (dynamic import, `globalThis`, BigInt) do not
+  // count.
   if (
-    environment.arrowFunction ||
-    environment.const ||
-    environment.destructuring ||
-    environment.forOf ||
-    environment.methodShorthand ||
-    environment.module ||
-    environment.templateLiteral
+    !environment.arrowFunction ||
+    !environment.const ||
+    !environment.destructuring ||
+    !environment.forOf ||
+    !environment.methodShorthand ||
+    !environment.templateLiteral
   ) {
+    return 5;
+  }
+
+  if (!environment.asyncFunction) {
     return 2015;
   }
 
-  return 5;
+  // ES2020's `?.` and `??`.
+  if (!environment.optionalChaining) {
+    return 2017;
+  }
+
+  return 2020;
 }
 
 const notSettled = Symbol("not-settled");
