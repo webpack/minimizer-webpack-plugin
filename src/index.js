@@ -250,6 +250,7 @@ const toSourceMapSource = (
  * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
+ * @property {() => number | undefined=} getMinPoolInputSize how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: true` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
  * @property {(name: string, info?: AssetInfo) => boolean | undefined=} filter return true when the minimizer supports the asset, otherwise false. When an array of minimizers is configured, each asset is dispatched only to the minimizers whose `filter` accepts it. Assets rejected by every minimizer in the array are skipped entirely.
  * @property {() => string[] | undefined=} getTypes the languages this minimizer minifies, e.g. `["css"]`. Source that carries no filename — what a module embeds in another language's output — is dispatched by this rather than by `test` / `filter`, and a minimizer that declares nothing is never handed any
@@ -519,13 +520,6 @@ const VALIDATION_CONFIGURATION = {
 };
 
 const getSerializeJavascript = memoize(() => require("./serialize-javascript"));
-
-// Below this many bytes to minify, the main thread finishes before a pool has
-// paid its fixed price: threads start, load the minimizer and run it cold, all
-// once per build. Measured on 4 CPUs: 376 kB in 10 assets took 400 ms here and
-// 850 ms on the pool with webpack's minimizer, 555 ms and 815 ms with terser;
-// at 2 MB in 27 assets terser's pool won, 3.1 s against 4.4 s.
-const MIN_POOL_INPUT_SIZE = 512 * 1024;
 
 /**
  * @template [T=import("terser").MinifyOptions]
@@ -804,7 +798,9 @@ class MinimizerPlugin {
     // would throw away every warm pack for nothing a user can see.
     const cache = compilation.getCache("TerserWebpackPlugin");
     let numberOfAssets = 0;
-    let sizeOfAssets = 0;
+    // Each asset adds its size over its minimizer's `getMinPoolInputSize`, so
+    // the pool starts once the work passes 1 in all.
+    let poolWork = 0;
 
     /**
      * @param {string} name asset name
@@ -820,6 +816,11 @@ class MinimizerPlugin {
     // again for every asset it is offered.
     const flagsByMinimizer = minimizerSlots.map(({ fn }) =>
       declaredFlags(fn, "minimized"),
+    );
+    const minPoolInputSizes = minimizerSlots.map(({ fn }) =>
+      typeof fn.getMinPoolInputSize === "function"
+        ? fn.getMinPoolInputSize() || 0
+        : 0,
     );
 
     // `additionalAssets` hands this pass whatever was emitted after it ran,
@@ -943,7 +944,17 @@ class MinimizerPlugin {
 
           if (!output) {
             numberOfAssets += 1;
-            sizeOfAssets += source.size();
+
+            const minPoolInputSize = Math.min(
+              .../** @type {number[]} */ (matchedByName.get(name)).map(
+                (i) => minPoolInputSizes[i],
+              ),
+            );
+
+            poolWork +=
+              minPoolInputSize > 0
+                ? source.size() / minPoolInputSize
+                : Number.POSITIVE_INFINITY;
           }
 
           return {
@@ -1009,8 +1020,8 @@ class MinimizerPlugin {
       typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
         "function" && workerThreadsAvailable;
     // Left to choose (`parallel: true`, the default), the pool is started only
-    // where it can win: two workers or more, as many assets, and enough bytes
-    // to cover its start (`MIN_POOL_INPUT_SIZE`). One worker only moves the
+    // where it can win: two workers or more, as many assets, and enough work
+    // to cover its start (`getMinPoolInputSize`). One worker only moves the
     // work off a main thread that then waits for it. A count is used as given,
     // and so is `experiments.threads`, whose pool is shared and stays warm.
     const poolPaysOff =
@@ -1024,7 +1035,7 @@ class MinimizerPlugin {
         )) ||
       (optimizeOptions.availableNumberOfCores > 1 &&
         numberOfAssets > 1 &&
-        sizeOfAssets >= MIN_POOL_INPUT_SIZE);
+        poolWork >= 1);
     const needCreateWorker =
       optimizeOptions.availableNumberOfCores > 0 &&
       poolPaysOff &&

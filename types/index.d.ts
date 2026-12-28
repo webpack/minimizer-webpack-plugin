@@ -573,6 +573,10 @@ type MinimizeFunctionHelpers = {
    */
   prefersMainThread?: (() => boolean | undefined) | undefined;
   /**
+   * how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: true` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
+   */
+  getMinPoolInputSize?: (() => number | undefined) | undefined;
+  /**
    * true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
    */
   supportsBinary?: (() => boolean | undefined) | undefined;

@@ -71,8 +71,8 @@ jest.mock("jest-worker", () => ({
 const workerPath = require.resolve("../src/minify");
 
 /**
- * Two entries of 300 kB each, past `MIN_POOL_INPUT_SIZE` together; a string
- * literal keeps them quick to minify.
+ * Two entries of 300 kB each, past terser's `getMinPoolInputSize` together; a
+ * string literal keeps them quick to minify.
  * @returns {{ dir: string, entries: Record<string, string> }} where they are
  */
 const writeLargeEntries = () => {
@@ -169,6 +169,49 @@ describe("parallel option", () => {
       },
     ]);
     expect(workerEnd).toHaveBeenCalledTimes(1);
+
+    removeEntries(dir, entries);
+  });
+
+  it.each([
+    ["declares no cutoff", undefined],
+    ["declares no size", () => undefined],
+  ])(
+    "should start the pool for a small build when its minimizer %s",
+    async (name, getMinPoolInputSize) => {
+      const minify = (input) => ({ code: Object.values(input)[0] });
+
+      minify.getMinPoolInputSize = getMinPoolInputSize;
+
+      compiler = getCompiler({
+        entry: {
+          one: path.resolve(__dirname, "./fixtures/entry.js"),
+          two: path.resolve(__dirname, "./fixtures/entry.js"),
+        },
+      });
+
+      new MinimizerPlugin({ minify }).apply(compiler);
+
+      const stats = await compile(compiler);
+
+      expect(getErrors(stats)).toEqual([]);
+      expect(Worker).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("should keep the work here when its minimizer never pays for a pool", async () => {
+    const { dir, entries } = writeLargeEntries();
+    const minify = (input) => ({ code: Object.values(input)[0] });
+
+    minify.getMinPoolInputSize = () => Number.POSITIVE_INFINITY;
+    compiler = getCompiler({ entry: entries });
+
+    new MinimizerPlugin({ minify }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
 
     removeEntries(dir, entries);
   });
