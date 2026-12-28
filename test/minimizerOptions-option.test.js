@@ -1,6 +1,7 @@
 import path from "path";
 
 import MinimizerPlugin from "../src/index";
+import { getEcmaVersion } from "../src/utils";
 
 import {
   compile,
@@ -816,28 +817,83 @@ describe("the `ecma` handed to a minimizer", () => {
     return records.ecma;
   }
 
+  // Each edition's syntax that a minimizer may write; an edition is handed on
+  // only where all of it and all of every edition below it is supported.
+  const ES2015 = {
+    arrowFunction: true,
+    const: true,
+    destructuring: true,
+    forOf: true,
+    methodShorthand: true,
+    templateLiteral: true,
+  };
+  const ES2017 = { ...ES2015, asyncFunction: true };
+
   it.each([
     [5, {}],
     [5, { document: true }],
     [5, { nodePrefixForCoreModules: true }],
-    [2015, { arrowFunction: true }],
-    [2015, { const: true }],
-    [2015, { destructuring: true }],
-    [2015, { forOf: true }],
-    [2015, { methodShorthand: true }],
-    [2015, { module: true }],
-    [2015, { templateLiteral: true }],
-    [2017, { asyncFunction: true }],
-    [2020, { bigIntLiteral: true }],
-    [2020, { dynamicImport: true }],
-    [2020, { dynamicImportInWorker: true }],
-    [2020, { globalThis: true }],
-    [2020, { optionalChaining: true }],
-    // The highest version any flag implies is the one that reaches it.
-    [2020, { arrowFunction: true, asyncFunction: true, bigIntLiteral: true }],
-    [2017, { arrowFunction: true, asyncFunction: true }],
-    [2015, { arrowFunction: true, const: true, document: true }],
+    // One ES2015 feature alone leaves the rest unsupported.
+    [5, { arrowFunction: true }],
+    [5, { const: true }],
+    [5, { destructuring: true }],
+    [5, { forOf: true }],
+    [5, { methodShorthand: true }],
+    [5, { module: true }],
+    [5, { templateLiteral: true }],
+    [5, { ...ES2015, destructuring: false }],
+    [2015, ES2015],
+    [2015, { ...ES2015, module: true, document: true }],
+    [5, { asyncFunction: true }],
+    [2017, ES2017],
+    // ES2020's syntax a minimizer writes is `?.` and `??`; the other ES2020
+    // features do not reach it.
+    [5, { bigIntLiteral: true }],
+    [5, { dynamicImport: true }],
+    [5, { dynamicImportInWorker: true }],
+    [5, { globalThis: true }],
+    [5, { optionalChaining: true }],
+    [2015, { ...ES2015, optionalChaining: true }],
+    [2020, { ...ES2017, optionalChaining: true }],
+    // Chrome 70 to 79 import dynamically but have no optional chaining.
+    [
+      2017,
+      {
+        ...ES2017,
+        bigIntLiteral: true,
+        dynamicImport: true,
+        globalThis: true,
+      },
+    ],
+    // Edge 13 has every ES2015 feature but destructuring.
+    [5, { ...ES2015, destructuring: false, module: true }],
   ])("should be %i for %o", async (expected, environment) => {
     await expect(ecmaFor(environment)).resolves.toBe(expected);
   });
+
+  // webpack 5.1 to 5.50 define only these flags; the ES2015 syntax they leave
+  // out is not a reason to fall back to ES5.
+  it.each([
+    [
+      2015,
+      {
+        arrowFunction: true,
+        bigIntLiteral: true,
+        const: true,
+        destructuring: true,
+        dynamicImport: true,
+        forOf: true,
+        module: true,
+      },
+    ],
+    [
+      5,
+      { arrowFunction: true, const: true, destructuring: false, forOf: true },
+    ],
+  ])(
+    "should be %i for %o from a webpack without newer flags",
+    (expected, environment) => {
+      expect(getEcmaVersion(environment)).toBe(expected);
+    },
+  );
 });

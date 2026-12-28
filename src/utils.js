@@ -218,42 +218,38 @@ function getDynamicImport() {
 
 /**
  * Map a webpack `output.environment` configuration to the highest
- * ECMAScript version that the target is known to support. Returns `5`
- * when no ES2015+ features are flagged.
+ * ECMAScript version whose syntax a minimizer may write that the target
+ * supports in full. Returns `5` when any ES2015 syntax is missing.
  * @param {NonNullable<NonNullable<import("webpack").Configuration["output"]>["environment"]>} environment environment
  * @returns {number} ecma version (5, 2015, 2017 or 2020)
  */
 function getEcmaVersion(environment) {
-  // ES2020 (11th edition)
+  // A minimizer handed an edition writes any of its syntax, and every older
+  // edition's, so each one needs all of it. `module` and the ES2020 features
+  // a minimizer never writes (dynamic import, `globalThis`, BigInt) do not
+  // count. Older webpack 5 releases define no `methodShorthand` or
+  // `templateLiteral`, so only an explicit `false` rules those out.
   if (
-    environment.bigIntLiteral ||
-    environment.dynamicImport ||
-    environment.dynamicImportInWorker ||
-    environment.globalThis ||
-    environment.optionalChaining
+    !environment.arrowFunction ||
+    !environment.const ||
+    !environment.destructuring ||
+    !environment.forOf ||
+    environment.methodShorthand === false ||
+    environment.templateLiteral === false
   ) {
-    return 2020;
+    return 5;
   }
 
-  // ES2017 (8th edition)
-  if (environment.asyncFunction) {
-    return 2017;
-  }
-
-  // ES2015 (6th edition)
-  if (
-    environment.arrowFunction ||
-    environment.const ||
-    environment.destructuring ||
-    environment.forOf ||
-    environment.methodShorthand ||
-    environment.module ||
-    environment.templateLiteral
-  ) {
+  if (!environment.asyncFunction) {
     return 2015;
   }
 
-  return 5;
+  // ES2020's `?.` and `??`.
+  if (!environment.optionalChaining) {
+    return 2017;
+  }
+
+  return 2020;
 }
 
 const notSettled = Symbol("not-settled");
