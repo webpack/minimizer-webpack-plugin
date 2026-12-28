@@ -222,7 +222,7 @@ module.exports = {
 Type:
 
 ```ts
-type parallel = boolean | number;
+type parallel = boolean | "auto" | number;
 ```
 
 Default: `true`
@@ -234,22 +234,6 @@ Default number of concurrent runs: `os.cpus().length - 1` or `os.availableParall
 On a webpack version with `compiler.worker()`, every minimizer runs on webpack's threads instead of `jest-worker`. Without `experiments.threads`, `parallel` sets how many threads the compiler starts for each build, as before. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number. Older webpack keeps `jest-worker`.
 
 Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMinifyHtmlFragment`, `esbuildMinifyCss`, `swcMinifyCss`; they declare `prefersMainThread()`) run in the webpack process on every webpack version, `parallel` of them at once: `swc` and `esbuild` do their work off the JavaScript thread, so a thread or a child process would only add a copy of every source and result. Synchronous ones (`minifyHtmlNode`, `lightningCssMinify`, `jsonMinify`) keep the pool, since in the webpack process they would run one asset at a time. On 2,500 assets, `swcMinify` took 2.5 s and 456 MB this way, 3.7 s and 746 MB on threads, and 4.1 s and 950 MB on `jest-worker`'s child processes.
-
-With `true`, the default, the pool starts only where it can win: two or more assets to minify, at least two free CPUs, and enough input for the minimizers in use. Threads start, load the minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
-
-| Minimizer            | Main thread up to |
-| :------------------- | ----------------: |
-| `uglifyJsMinify`     |           128 KiB |
-| `htmlMinifierTerser` |           256 KiB |
-| `terserMinify`       |           384 KiB |
-| `cssoMinify`         |             2 MiB |
-| `svgoMinify`         |             3 MiB |
-| `cssnanoMinify`      |             4 MiB |
-| `cleanCssMinify`     |             4 MiB |
-| `lightningCssMinify` |            always |
-| `minifyHtmlNode`     |            always |
-
-Each asset counts its size against the cutoff of the minimizer it goes to, so a build mixing them adds up. A minimizer that declares nothing, a custom function included, always gets the pool, and one that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) is not affected. A number starts the pool as given.
 
 > **Note**
 >
@@ -272,6 +256,41 @@ module.exports = {
     minimizer: [
       new MinimizerPlugin({
         parallel: true,
+      }),
+    ],
+  },
+};
+```
+
+#### `"auto"`
+
+Run in parallel only where it is faster than the main thread.
+
+With `"auto"`, the pool starts only where it can win: two or more assets to minify, at least two free CPUs, and enough input for the minimizers in use. Threads start, load the minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
+
+| Minimizer            | Main thread up to |
+| :------------------- | ----------------: |
+| `uglifyJsMinify`     |           128 KiB |
+| `htmlMinifierTerser` |           256 KiB |
+| `terserMinify`       |           384 KiB |
+| `cssoMinify`         |             2 MiB |
+| `svgoMinify`         |             3 MiB |
+| `cssnanoMinify`      |             4 MiB |
+| `cleanCssMinify`     |             4 MiB |
+| `lightningCssMinify` |            always |
+| `minifyHtmlNode`     |            always |
+
+Each asset counts its size against the cutoff of the minimizer it goes to, so a build mixing them adds up. A minimizer that declares nothing, a custom function included, always gets the pool, and one that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) is not affected. `true` and a number start the pool as before.
+
+**webpack.config.js**
+
+```js
+module.exports = {
+  optimization: {
+    minimize: true,
+    minimizer: [
+      new MinimizerPlugin({
+        parallel: "auto",
       }),
     ],
   },

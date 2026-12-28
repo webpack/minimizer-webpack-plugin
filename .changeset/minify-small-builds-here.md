@@ -1,5 +1,5 @@
 ---
-"minimizer-webpack-plugin": patch
+"minimizer-webpack-plugin": minor
 ---
 
-With `parallel: true`, minify on the main thread when a build has too little to minify for a worker pool to pay off, using a cutoff measured for each built-in minimizer.
+Add `parallel: "auto"`, which minifies on the main thread when a build has too little for a worker pool to pay off, using a cutoff measured for each built-in minimizer.

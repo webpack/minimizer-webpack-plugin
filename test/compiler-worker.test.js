@@ -154,7 +154,7 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin({ parallel: 2 }), compiler);
+        applyWithCores(new MinimizerPlugin(), compiler);
 
         const stats = await compile(compiler);
 
@@ -172,7 +172,7 @@ describe("compiler.worker", () => {
         );
       });
 
-      it("starts a shared pool by default for a small build", async () => {
+      it("starts a shared pool with the auto value for a small build", async () => {
         const compiler = getCompiler();
         const run = jest.fn((method, ...args) =>
           require("../src/minify")[method](...args),
@@ -182,7 +182,7 @@ describe("compiler.worker", () => {
         // set after validation: webpack without the experiment refuses it
         compiler.options.experiments.threads = { max: 2 };
 
-        applyWithCores(new MinimizerPlugin(), compiler);
+        applyWithCores(new MinimizerPlugin({ parallel: "auto" }), compiler);
 
         const stats = await compile(compiler);
 
@@ -202,10 +202,7 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(
-          new MinimizerPlugin({ parallel: 2, minify: impl }),
-          compiler,
-        );
+        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
 
         const stats = await compile(compiler);
 
@@ -317,10 +314,7 @@ describe("compiler.worker", () => {
 
           Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-          applyWithCores(
-            new MinimizerPlugin({ parallel: 2, minify: impl }),
-            compiler,
-          );
+          applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
 
           const stats = await compile(compiler);
 
@@ -344,7 +338,6 @@ describe("compiler.worker", () => {
 
           applyWithCores(
             new MinimizerPlugin({
-              parallel: 2,
               minify: [MinimizerPlugin.terserMinify, impl],
             }),
             compiler,
@@ -394,7 +387,7 @@ describe("compiler.worker", () => {
 
       Object.assign(compiler, { worker: undefined });
 
-      applyWithCores(new MinimizerPlugin({ parallel: 2 }), compiler);
+      applyWithCores(new MinimizerPlugin(), compiler);
 
       const stats = await compile(compiler);
 

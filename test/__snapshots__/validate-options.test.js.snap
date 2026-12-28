@@ -105,22 +105,24 @@ exports[`validation validate 6`] = `
 exports[`validation validate 7`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.parallel should be one of these:
-   boolean | integer
-   -> Use multi-process parallel running to improve the build speed.
+   boolean | "auto" | integer
+   -> Use multi-process parallel running to improve the build speed. "auto" starts the pool only where the measured cutoffs say it pays off.
    -> Read more at https://github.com/webpack/minimizer-webpack-plugin#parallel
    Details:
     * options.parallel should be a boolean.
+    * options.parallel should be "auto".
     * options.parallel should be an integer."
 `;
 
 exports[`validation validate 8`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.parallel should be one of these:
-   boolean | integer
-   -> Use multi-process parallel running to improve the build speed.
+   boolean | "auto" | integer
+   -> Use multi-process parallel running to improve the build speed. "auto" starts the pool only where the measured cutoffs say it pays off.
    -> Read more at https://github.com/webpack/minimizer-webpack-plugin#parallel
    Details:
     * options.parallel should be a boolean.
+    * options.parallel should be "auto".
     * options.parallel should be an integer."
 `;
 

@@ -573,7 +573,7 @@ type MinimizeFunctionHelpers = {
    */
   prefersMainThread?: (() => boolean | undefined) | undefined;
   /**
-   * how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: true` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
+   * how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: "auto"` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
    */
   getMinPoolInputSize?: (() => number | undefined) | undefined;
   /**
@@ -701,7 +701,7 @@ type ThreadsCompiler<T> = {
     run(method: "transform", options: string): Promise<MinimizedResult>;
   };
 };
-type Parallel = undefined | boolean | number;
+type Parallel = undefined | boolean | "auto" | number;
 /**
  * A generator is the function itself: nothing `require`s one in a worker, and
  * the schema takes no module path for it.

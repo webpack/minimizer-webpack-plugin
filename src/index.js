@@ -250,7 +250,7 @@ const toSourceMapSource = (
  * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
- * @property {() => number | undefined=} getMinPoolInputSize how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: true` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
+ * @property {() => number | undefined=} getMinPoolInputSize how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: "auto"` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
  * @property {(name: string, info?: AssetInfo) => boolean | undefined=} filter return true when the minimizer supports the asset, otherwise false. When an array of minimizers is configured, each asset is dispatched only to the minimizers whose `filter` accepts it. Assets rejected by every minimizer in the array are skipped entirely.
  * @property {() => string[] | undefined=} getTypes the languages this minimizer minifies, e.g. `["css"]`. Source that carries no filename — what a module embeds in another language's output — is dispatched by this rather than by `test` / `filter`, and a minimizer that declares nothing is never handed any
@@ -303,7 +303,7 @@ const toSourceMapSource = (
  */
 
 /**
- * @typedef {undefined | boolean | number} Parallel
+ * @typedef {undefined | boolean | "auto" | number} Parallel
  */
 
 /**
@@ -749,7 +749,9 @@ class MinimizerPlugin {
           { length: os.availableParallelism() }
         : os.cpus() || { length: 1 };
 
-    return parallel === true || typeof parallel === "undefined"
+    return parallel === true ||
+      parallel === "auto" ||
+      typeof parallel === "undefined"
       ? cpus.length - 1
       : Math.min(parallel || 0, cpus.length - 1);
   }
@@ -817,9 +819,9 @@ class MinimizerPlugin {
     const flagsByMinimizer = minimizerSlots.map(({ fn }) =>
       declaredFlags(fn, "minimized"),
     );
-    // Only `parallel: true` weighs the work, so only it asks.
+    // Only `parallel: "auto"` weighs the work, so only it asks.
     const minPoolInputSizes = minimizerSlots.map(({ fn }) =>
-      this.options.parallel === true &&
+      this.options.parallel === "auto" &&
       typeof fn.getMinPoolInputSize === "function"
         ? fn.getMinPoolInputSize() || 0
         : 0,
@@ -1021,13 +1023,11 @@ class MinimizerPlugin {
     const useCompilerWorker =
       typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
         "function" && workerThreadsAvailable;
-    // Left to choose (`parallel: true`, the default), the pool is started only
-    // where it can win: two workers or more, as many assets, and enough work
-    // to cover its start (`getMinPoolInputSize`). One worker only moves the
-    // work off a main thread that then waits for it. A count is used as given,
-    // and so is `experiments.threads`, whose pool is shared and stays warm.
+    // `parallel: "auto"` starts the pool only where it can win: two workers or
+    // more, as many assets, and work past `getMinPoolInputSize`. `true`, a count
+    // and `experiments.threads` (shared and warm) start it as before.
     const poolPaysOff =
-      this.options.parallel !== true ||
+      this.options.parallel !== "auto" ||
       (useCompilerWorker &&
         Boolean(
           compiler.options.experiments &&
