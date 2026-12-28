@@ -1011,9 +1011,17 @@ class MinimizerPlugin {
     // Left to choose (`parallel: true`, the default), the pool is started only
     // where it can win: two workers or more, as many assets, and enough bytes
     // to cover its start (`MIN_POOL_INPUT_SIZE`). One worker only moves the
-    // work off a main thread that then waits for it. A count is used as given.
+    // work off a main thread that then waits for it. A count is used as given,
+    // and so is `experiments.threads`, whose pool is shared and stays warm.
     const poolPaysOff =
       this.options.parallel !== true ||
+      (useCompilerWorker &&
+        Boolean(
+          compiler.options.experiments &&
+          /** @type {{ threads?: boolean | { max?: number } }} */ (
+            compiler.options.experiments
+          ).threads,
+        )) ||
       (optimizeOptions.availableNumberOfCores > 1 &&
         numberOfAssets > 1 &&
         sizeOfAssets >= MIN_POOL_INPUT_SIZE);

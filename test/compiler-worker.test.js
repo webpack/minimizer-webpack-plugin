@@ -172,6 +172,25 @@ describe("compiler.worker", () => {
         );
       });
 
+      it("starts a shared pool by default for a small build", async () => {
+        const compiler = getCompiler();
+        const run = jest.fn((method, ...args) =>
+          require("../src/minify")[method](...args),
+        );
+
+        Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
+        // set after validation: webpack without the experiment refuses it
+        compiler.options.experiments.threads = { max: 2 };
+
+        applyWithCores(new MinimizerPlugin(), compiler);
+
+        const stats = await compile(compiler);
+
+        expect(getErrors(stats)).toEqual([]);
+        expect(compiler.worker).toHaveBeenCalledTimes(1);
+        expect(run).toHaveBeenCalled();
+      });
+
       it("sends an inline minify function through transform", async () => {
         // serialized as source for `transform`, so it must not close over anything
         const impl = (input) => ({ code: Object.values(input)[0] });

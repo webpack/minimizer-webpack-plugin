@@ -89,6 +89,35 @@ describe("extractComments option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
+  it.each([
+    ["terserMinify", MinimizerPlugin.terserMinify],
+    ["uglifyJsMinify", MinimizerPlugin.uglifyJsMinify],
+  ])(
+    "should extract the same comments for a global RegExp with %s",
+    async (name, minify) => {
+      const getAssets = async (extractComments) => {
+        const instance = getCompiler({
+          entry: {
+            one: path.resolve(__dirname, "./fixtures/comments.js"),
+            two: path.resolve(__dirname, "./fixtures/comments-2.js"),
+          },
+        });
+
+        new MinimizerPlugin({ minify, extractComments, parallel: false }).apply(
+          instance,
+        );
+
+        const stats = await compile(instance);
+
+        expect(getErrors(stats)).toEqual([]);
+
+        return readsAssets(instance, stats);
+      };
+
+      expect(await getAssets(/Foo/g)).toEqual(await getAssets(/Foo/));
+    },
+  );
+
   it('should match snapshot for the "all" value', async () => {
     new MinimizerPlugin({ extractComments: "all" }).apply(compiler);
 

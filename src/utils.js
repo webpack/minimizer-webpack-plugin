@@ -417,8 +417,12 @@ async function terserMinify(
           regex = /** @type {RegExp} */ (condition[key]);
 
           condition[key] = /** @type {ExtractCommentsFunction} */ (
-            (astNode, comment) =>
-              /** @type {RegExp} */ (regex).test(comment.value)
+            (astNode, comment) => {
+              // a `g` or `y` flag keeps `lastIndex` from the last comment
+              /** @type {RegExp} */ (regex).lastIndex = 0;
+
+              return /** @type {RegExp} */ (regex).test(comment.value);
+            }
           );
       }
     }
@@ -700,8 +704,12 @@ async function uglifyJsMinify(
           regex = /** @type {RegExp} */ (condition[key]);
 
           condition[key] = /** @type {ExtractCommentsFunction} */ (
-            (astNode, comment) =>
-              /** @type {RegExp} */ (regex).test(comment.value)
+            (astNode, comment) => {
+              // a `g` or `y` flag keeps `lastIndex` from the last comment
+              /** @type {RegExp} */ (regex).lastIndex = 0;
+
+              return /** @type {RegExp} */ (regex).test(comment.value);
+            }
           );
       }
     }
