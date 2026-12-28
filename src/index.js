@@ -520,6 +520,13 @@ const VALIDATION_CONFIGURATION = {
 
 const getSerializeJavascript = memoize(() => require("./serialize-javascript"));
 
+// Below this many bytes to minify, the main thread finishes before a pool has
+// paid its fixed price: threads start, load the minimizer and run it cold, all
+// once per build. Measured on 4 CPUs: 376 kB in 10 assets took 400 ms here and
+// 850 ms on the pool with webpack's minimizer, 555 ms and 815 ms with terser;
+// at 2 MB in 27 assets terser's pool won, 3.1 s against 4.4 s.
+const MIN_POOL_INPUT_SIZE = 512 * 1024;
+
 /**
  * @template [T=import("terser").MinifyOptions]
  */
@@ -797,6 +804,7 @@ class MinimizerPlugin {
     // would throw away every warm pack for nothing a user can see.
     const cache = compilation.getCache("TerserWebpackPlugin");
     let numberOfAssets = 0;
+    let sizeOfAssets = 0;
 
     /**
      * @param {string} name asset name
@@ -935,6 +943,7 @@ class MinimizerPlugin {
 
           if (!output) {
             numberOfAssets += 1;
+            sizeOfAssets += source.size();
           }
 
           return {
@@ -999,8 +1008,18 @@ class MinimizerPlugin {
     const useCompilerWorker =
       typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
         "function" && workerThreadsAvailable;
+    // Left to choose (`parallel: true`, the default), the pool is started only
+    // where it can win: two workers or more, as many assets, and enough bytes
+    // to cover its start (`MIN_POOL_INPUT_SIZE`). One worker only moves the
+    // work off a main thread that then waits for it. A count is used as given.
+    const poolPaysOff =
+      this.options.parallel !== true ||
+      (optimizeOptions.availableNumberOfCores > 1 &&
+        numberOfAssets > 1 &&
+        sizeOfAssets >= MIN_POOL_INPUT_SIZE);
     const needCreateWorker =
       optimizeOptions.availableNumberOfCores > 0 &&
+      poolPaysOff &&
       workerCapable.includes(true);
 
     if (needCreateWorker) {

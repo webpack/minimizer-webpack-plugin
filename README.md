@@ -235,6 +235,8 @@ On a webpack version with `compiler.worker()`, every minimizer runs on webpack's
 
 Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMinifyHtmlFragment`, `esbuildMinifyCss`, `swcMinifyCss`; they declare `prefersMainThread()`) run in the webpack process on every webpack version, `parallel` of them at once: `swc` and `esbuild` do their work off the JavaScript thread, so a thread or a child process would only add a copy of every source and result. Synchronous ones (`minifyHtmlNode`, `lightningCssMinify`, `jsonMinify`) keep the pool, since in the webpack process they would run one asset at a time. On 2,500 assets, `swcMinify` took 2.5 s and 456 MB this way, 3.7 s and 746 MB on threads, and 4.1 s and 950 MB on `jest-worker`'s child processes.
 
+With `true`, the default, the pool starts only where it can win: two or more assets to minify, at least two free CPUs, and 512 KiB of input or more. Threads start, load the minimizer and run it cold once per build, and a smaller build is done on the main thread before that cost is paid back. On 4 CPUs, 376 kB in 10 assets took 400 ms on the main thread and 850 ms on the pool with webpack's own minimizer, and 555 ms against 815 ms with `terser`. A number starts the pool as given.
+
 > **Note**
 >
 > Parallelization can speedup your build significantly and is therefore **highly recommended**.

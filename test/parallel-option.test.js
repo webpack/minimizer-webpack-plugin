@@ -1,3 +1,4 @@
+import fs from "fs";
 import os from "os";
 import path from "path";
 
@@ -69,14 +70,6 @@ jest.mock("jest-worker", () => ({
 
 const workerPath = require.resolve("../src/minify");
 
-const getParallelism = () => {
-  if (typeof os.availableParallelism !== "undefined") {
-    return os.availableParallelism();
-  }
-
-  return os.cpus().length;
-};
-
 describe("parallel option", () => {
   // these cases cover the jest-worker pool
   let restoreCompilerWorker;
@@ -109,14 +102,43 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
+    // Four small assets finish here before a pool would have started.
+    expect(Worker).not.toHaveBeenCalled();
+
+    expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
+    expect(getErrors(stats)).toMatchSnapshot("errors");
+    expect(getWarnings(stats)).toMatchSnapshot("warnings");
+  });
+
+  it("should start the pool by default once there is enough to minify", async () => {
+    // Two assets of 300 kB each pass `MIN_POOL_INPUT_SIZE`; a string literal
+    // keeps them quick to minify.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-pool-"));
+    const entries = {};
+
+    for (const name of ["one", "two"]) {
+      const file = path.join(dir, `${name}.js`);
+
+      fs.writeFileSync(
+        file,
+        `module.exports = ${JSON.stringify(name.repeat(100 * 1024))};`,
+      );
+      entries[name] = file;
+    }
+
+    compiler = getCompiler({ entry: entries });
+
+    new MinimizerPlugin().apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
     expect(Worker).toHaveBeenCalledTimes(1);
     expect(Worker).toHaveBeenLastCalledWith(workerPath, {
       enableWorkerThreads: ENABLE_WORKER_THREADS,
-      numWorkers: getParallelism() - 1,
+      numWorkers: 2,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(workerMinify).toHaveBeenCalledTimes(2);
     expect(workerTransform).not.toHaveBeenCalled();
     expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
       {
@@ -126,16 +148,48 @@ describe("parallel option", () => {
     ]);
     expect(workerEnd).toHaveBeenCalledTimes(1);
 
-    expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
-    expect(getErrors(stats)).toMatchSnapshot("errors");
-    expect(getWarnings(stats)).toMatchSnapshot("warnings");
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("should keep the work here by default when only one worker is free", async () => {
+    const cores = jest
+      .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
+      .mockReturnValue(1);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-pool-"));
+    const entries = {};
+
+    for (const name of ["one", "two"]) {
+      const file = path.join(dir, `${name}.js`);
+
+      fs.writeFileSync(
+        file,
+        `module.exports = ${JSON.stringify(name.repeat(100 * 1024))};`,
+      );
+      entries[name] = file;
+    }
+
+    compiler = getCompiler({ entry: entries });
+
+    try {
+      new MinimizerPlugin().apply(compiler);
+    } finally {
+      cores.mockRestore();
+    }
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    // One worker would only move the work off a main thread that then waits.
+    expect(Worker).not.toHaveBeenCalled();
+
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it("should use transform when implementation is an inline function", async () => {
     const impl = async (input, map, options, extractComments) =>
       terserMinify(input, map, options, extractComments);
 
-    new MinimizerPlugin({ parallel: true, minify: impl }).apply(compiler);
+    new MinimizerPlugin({ parallel: 3, minify: impl }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -149,7 +203,7 @@ describe("parallel option", () => {
 
   it("should minify by path when implementation is a module path string", async () => {
     new MinimizerPlugin({
-      parallel: true,
+      parallel: 3,
       minify: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
     }).apply(compiler);
 
@@ -164,7 +218,7 @@ describe("parallel option", () => {
 
   it("should use transform where one of several is an inline function", async () => {
     new MinimizerPlugin({
-      parallel: true,
+      parallel: 3,
       minify: [
         path.resolve(__dirname, "./fixtures/minify-default-export.js"),
         async (input, map, options, extractComments) =>
@@ -219,7 +273,7 @@ describe("parallel option", () => {
 
   it("should use transform when `extractComments` is a function", async () => {
     new MinimizerPlugin({
-      parallel: true,
+      parallel: 3,
       extractComments: (astNode, comment) => comment.value.includes("@license"),
     }).apply(compiler);
 
@@ -234,7 +288,7 @@ describe("parallel option", () => {
 
   it("should use transform when a minimizer's own options hold a function", async () => {
     new MinimizerPlugin({
-      parallel: true,
+      parallel: 3,
       minimizerOptions: {
         format: { comments: (astNode, comment) => comment.value.length > 0 },
       },
@@ -249,7 +303,7 @@ describe("parallel option", () => {
 
   it("should minify by path when extractComments is a RegExp", async () => {
     new MinimizerPlugin({
-      parallel: true,
+      parallel: 3,
       extractComments: /license/i,
     }).apply(compiler);
 
@@ -281,15 +335,8 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
-      numWorkers: getParallelism() - 1,
-    });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    // Four small assets finish here before a pool would have started.
+    expect(Worker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -301,15 +348,8 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
-      numWorkers: getParallelism() - 1,
-    });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    // Four small assets finish here before a pool would have started.
+    expect(Worker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -345,22 +385,16 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
-      numWorkers: Math.min(1, os.cpus().length - 1),
-    });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    // One asset has nothing to run beside it, so a pool would only add a
+    // cold thread and a copy of the source and the result.
+    expect(Worker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it('should match snapshot for the "true" value and the number of files is less than the number of cores', async () => {
+  it('should match snapshot for the "3" value and the number of files is less than the number of cores', async () => {
     const entries = {};
 
     for (let i = 0; i < os.cpus().length / 2; i++) {
@@ -369,7 +403,7 @@ describe("parallel option", () => {
 
     compiler = getCompiler({ entry: entries });
 
-    new MinimizerPlugin({ parallel: true }).apply(compiler);
+    new MinimizerPlugin({ parallel: 3 }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -388,7 +422,7 @@ describe("parallel option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it('should match snapshot for the "true" value and the number of files is same than the number of cores', async () => {
+  it('should match snapshot for the "3" value and the number of files is same than the number of cores', async () => {
     const entries = {};
 
     for (let i = 0; i < os.cpus().length; i++) {
@@ -397,7 +431,7 @@ describe("parallel option", () => {
 
     compiler = getCompiler({ entry: entries });
 
-    new MinimizerPlugin({ parallel: true }).apply(compiler);
+    new MinimizerPlugin({ parallel: 3 }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -416,7 +450,7 @@ describe("parallel option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it('should match snapshot for the "true" value and the number of files is more than the number of cores', async () => {
+  it('should match snapshot for the "3" value and the number of files is more than the number of cores', async () => {
     const entries = {};
 
     for (let i = 0; i < os.cpus().length * 2; i++) {
@@ -436,7 +470,7 @@ describe("parallel option", () => {
       },
     });
 
-    new MinimizerPlugin({ parallel: true }).apply(compiler);
+    new MinimizerPlugin({ parallel: 3 }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -457,7 +491,7 @@ describe("parallel option", () => {
 
   it("should end the worker pool when an asset fails after the worker ran", async () => {
     new MinimizerPlugin({
-      parallel: true,
+      parallel: 3,
       extractComments: {
         condition: "all",
         banner: () => {

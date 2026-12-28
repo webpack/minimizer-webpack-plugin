@@ -13,31 +13,18 @@ exports[`parallel option should match snapshot for the "2" value: errors 1`] = `
 
 exports[`parallel option should match snapshot for the "2" value: warnings 1`] = `[]`;
 
-exports[`parallel option should match snapshot for the "false" value: assets 1`] = `
-{
-  "four.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
-  "one.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
-  "three.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
-  "two.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
-}
-`;
-
-exports[`parallel option should match snapshot for the "false" value: errors 1`] = `[]`;
-
-exports[`parallel option should match snapshot for the "false" value: warnings 1`] = `[]`;
-
-exports[`parallel option should match snapshot for the "true" value and the number of files is less than the number of cores: assets 1`] = `
+exports[`parallel option should match snapshot for the "3" value and the number of files is less than the number of cores: assets 1`] = `
 {
   "entry-0.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
   "entry-1.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
 }
 `;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is less than the number of cores: errors 1`] = `[]`;
+exports[`parallel option should match snapshot for the "3" value and the number of files is less than the number of cores: errors 1`] = `[]`;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is less than the number of cores: warnings 1`] = `[]`;
+exports[`parallel option should match snapshot for the "3" value and the number of files is less than the number of cores: warnings 1`] = `[]`;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is more than the number of cores: assets 1`] = `
+exports[`parallel option should match snapshot for the "3" value and the number of files is more than the number of cores: assets 1`] = `
 {
   "eight.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
   "five.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
@@ -50,11 +37,11 @@ exports[`parallel option should match snapshot for the "true" value and the numb
 }
 `;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is more than the number of cores: errors 1`] = `[]`;
+exports[`parallel option should match snapshot for the "3" value and the number of files is more than the number of cores: errors 1`] = `[]`;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is more than the number of cores: warnings 1`] = `[]`;
+exports[`parallel option should match snapshot for the "3" value and the number of files is more than the number of cores: warnings 1`] = `[]`;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is same than the number of cores: assets 1`] = `
+exports[`parallel option should match snapshot for the "3" value and the number of files is same than the number of cores: assets 1`] = `
 {
   "entry-0.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
   "entry-1.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
@@ -63,9 +50,22 @@ exports[`parallel option should match snapshot for the "true" value and the numb
 }
 `;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is same than the number of cores: errors 1`] = `[]`;
+exports[`parallel option should match snapshot for the "3" value and the number of files is same than the number of cores: errors 1`] = `[]`;
 
-exports[`parallel option should match snapshot for the "true" value and the number of files is same than the number of cores: warnings 1`] = `[]`;
+exports[`parallel option should match snapshot for the "3" value and the number of files is same than the number of cores: warnings 1`] = `[]`;
+
+exports[`parallel option should match snapshot for the "false" value: assets 1`] = `
+{
+  "four.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "one.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "three.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "two.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+}
+`;
+
+exports[`parallel option should match snapshot for the "false" value: errors 1`] = `[]`;
+
+exports[`parallel option should match snapshot for the "false" value: warnings 1`] = `[]`;
 
 exports[`parallel option should match snapshot for the "true" value when only one file passed: assets 1`] = `
 {

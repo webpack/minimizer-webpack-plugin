@@ -154,7 +154,7 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin(), compiler);
+        applyWithCores(new MinimizerPlugin({ parallel: 2 }), compiler);
 
         const stats = await compile(compiler);
 
@@ -183,7 +183,10 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+        applyWithCores(
+          new MinimizerPlugin({ parallel: 2, minify: impl }),
+          compiler,
+        );
 
         const stats = await compile(compiler);
 
@@ -295,7 +298,10 @@ describe("compiler.worker", () => {
 
           Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-          applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+          applyWithCores(
+            new MinimizerPlugin({ parallel: 2, minify: impl }),
+            compiler,
+          );
 
           const stats = await compile(compiler);
 
@@ -319,6 +325,7 @@ describe("compiler.worker", () => {
 
           applyWithCores(
             new MinimizerPlugin({
+              parallel: 2,
               minify: [MinimizerPlugin.terserMinify, impl],
             }),
             compiler,
@@ -368,7 +375,7 @@ describe("compiler.worker", () => {
 
       Object.assign(compiler, { worker: undefined });
 
-      applyWithCores(new MinimizerPlugin(), compiler);
+      applyWithCores(new MinimizerPlugin({ parallel: 2 }), compiler);
 
       const stats = await compile(compiler);
 
