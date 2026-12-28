@@ -597,6 +597,28 @@ describe("parallel option", () => {
     removeEntries(dir, entries);
   });
 
+  it("should not count an asset for a minimizer preferring the main thread toward the auto value", async () => {
+    const mainThread = (input) => ({ code: Object.values(input)[0] });
+
+    mainThread.prefersMainThread = () => true;
+
+    compiler = getCompiler({
+      entry: {
+        one: path.resolve(__dirname, "./fixtures/entry.js"),
+        two: path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({ minify: mainThread, parallel: "auto" }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
+  });
+
   it("should not count an asset that stays here toward the auto value", async () => {
     const inlineOnly = (input) => ({ code: Object.values(input)[0] });
 
