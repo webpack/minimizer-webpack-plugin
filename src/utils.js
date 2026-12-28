@@ -419,7 +419,12 @@ async function terserMinify(
           condition[key] = /** @type {ExtractCommentsFunction} */ (
             (astNode, comment) => {
               // a `g` or `y` flag keeps `lastIndex` from the last comment
-              /** @type {RegExp} */ (regex).lastIndex = 0;
+              if (
+                /** @type {RegExp} */ (regex).global ||
+                /** @type {RegExp} */ (regex).sticky
+              ) {
+                /** @type {RegExp} */ (regex).lastIndex = 0;
+              }
 
               return /** @type {RegExp} */ (regex).test(comment.value);
             }
@@ -713,7 +718,12 @@ async function uglifyJsMinify(
           condition[key] = /** @type {ExtractCommentsFunction} */ (
             (astNode, comment) => {
               // a `g` or `y` flag keeps `lastIndex` from the last comment
-              /** @type {RegExp} */ (regex).lastIndex = 0;
+              if (
+                /** @type {RegExp} */ (regex).global ||
+                /** @type {RegExp} */ (regex).sticky
+              ) {
+                /** @type {RegExp} */ (regex).lastIndex = 0;
+              }
 
               return /** @type {RegExp} */ (regex).test(comment.value);
             }

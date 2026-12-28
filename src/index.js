@@ -817,7 +817,9 @@ class MinimizerPlugin {
     const flagsByMinimizer = minimizerSlots.map(({ fn }) =>
       declaredFlags(fn, "minimized"),
     );
+    // Only `parallel: true` weighs the work, so only it asks.
     const minPoolInputSizes = minimizerSlots.map(({ fn }) =>
+      this.options.parallel === true &&
       typeof fn.getMinPoolInputSize === "function"
         ? fn.getMinPoolInputSize() || 0
         : 0,

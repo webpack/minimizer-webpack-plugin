@@ -118,6 +118,21 @@ describe("extractComments option", () => {
     },
   );
 
+  it("should extract comments for a frozen RegExp without a global flag", async () => {
+    const instance = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/comments.js"),
+    });
+
+    new MinimizerPlugin({
+      extractComments: Object.freeze(/Foo/),
+      parallel: false,
+    }).apply(instance);
+
+    const stats = await compile(instance);
+
+    expect(getErrors(stats)).toEqual([]);
+  });
+
   it('should match snapshot for the "all" value', async () => {
     new MinimizerPlugin({ extractComments: "all" }).apply(compiler);
 
