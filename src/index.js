@@ -803,6 +803,8 @@ class MinimizerPlugin {
     // Each asset adds its size over its minimizer's `getMinPoolInputSize`, so
     // the pool starts once the work passes 1 in all.
     let poolWork = 0;
+    // Assets every minimizer of which can run on a worker; the rest stay here.
+    let numberOfPoolAssets = 0;
 
     /**
      * @param {string} name asset name
@@ -818,6 +820,12 @@ class MinimizerPlugin {
     // again for every asset it is offered.
     const flagsByMinimizer = minimizerSlots.map(({ fn }) =>
       declaredFlags(fn, "minimized"),
+    );
+    const workerCapable = minimizerSlots.map(
+      ({ fn }) =>
+        (typeof fn.supportsWorker === "undefined" ||
+          (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
+        !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
     );
     // Only `parallel: "auto"` weighs the work, so only it asks.
     const minPoolInputSizes = minimizerSlots.map(({ fn }) =>
@@ -946,13 +954,17 @@ class MinimizerPlugin {
           );
           const output = await cacheItem.getPromise();
 
+          const matched = /** @type {number[]} */ (matchedByName.get(name));
+
           if (!output) {
             numberOfAssets += 1;
+          }
+
+          if (!output && matched.every((i) => workerCapable[i])) {
+            numberOfPoolAssets += 1;
 
             const minPoolInputSize = Math.min(
-              .../** @type {number[]} */ (matchedByName.get(name)).map(
-                (i) => minPoolInputSizes[i],
-              ),
+              ...matched.map((i) => minPoolInputSizes[i]),
             );
 
             poolWork +=
@@ -967,7 +979,7 @@ class MinimizerPlugin {
             inputSource: source,
             output,
             cacheItem,
-            matched: /** @type {number[]} */ (matchedByName.get(name)),
+            matched,
           };
         }),
     );
@@ -1000,12 +1012,6 @@ class MinimizerPlugin {
       ({ fn }) =>
         typeof fn.prefersMainThread === "function" && fn.prefersMainThread(),
     );
-    const workerCapable = minimizerSlots.map(
-      ({ fn }) =>
-        (typeof fn.supportsWorker === "undefined" ||
-          (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
-        !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
-    );
     const binaryCapable = minimizerSlots.map(
       ({ fn }) =>
         typeof fn.supportsBinary === "function" && fn.supportsBinary(),
@@ -1036,7 +1042,7 @@ class MinimizerPlugin {
           ).threads,
         )) ||
       (optimizeOptions.availableNumberOfCores > 1 &&
-        numberOfAssets > 1 &&
+        numberOfPoolAssets > 1 &&
         poolWork >= 1);
     const needCreateWorker =
       optimizeOptions.availableNumberOfCores > 0 &&

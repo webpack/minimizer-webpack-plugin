@@ -280,7 +280,7 @@ With `"auto"`, the pool starts only where it can win: two or more assets to mini
 | `lightningCssMinify` |            always |
 | `minifyHtmlNode`     |            always |
 
-Each asset counts its size against the cutoff of the minimizer it goes to, so a build mixing them adds up. A minimizer that declares nothing, a custom function included, always gets the pool, and one that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) is not affected. `true` and a number start the pool as before.
+Each asset counts its size against the cutoff of the minimizer it goes to, so a build mixing them adds up. A minimizer that declares nothing, a custom function included, gets the pool whenever there are 2+ assets for it and 2+ free CPUs. An asset for a minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays here and does not count. `true` and a number start the pool as before.
 
 **webpack.config.js**
 

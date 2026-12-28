@@ -597,6 +597,30 @@ describe("parallel option", () => {
     removeEntries(dir, entries);
   });
 
+  it("should not count an asset that stays here toward the auto value", async () => {
+    const inlineOnly = (input) => ({ code: Object.values(input)[0] });
+
+    inlineOnly.supportsWorker = () => false;
+    inlineOnly.filter = (name) => name.startsWith("two");
+
+    compiler = getCompiler({
+      entry: {
+        one: path.resolve(__dirname, "./fixtures/entry.js"),
+        two: path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({
+      minify: [MinimizerPlugin.terserMinify, inlineOnly],
+      parallel: "auto",
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
+  });
+
   it("should keep the work here with the auto value when only one worker is free", async () => {
     const cores = jest
       .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
