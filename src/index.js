@@ -821,19 +821,23 @@ class MinimizerPlugin {
     const flagsByMinimizer = minimizerSlots.map(({ fn }) =>
       declaredFlags(fn, "minimized"),
     );
-    const workerCapable = minimizerSlots.map(
-      ({ fn }) =>
-        (typeof fn.supportsWorker === "undefined" ||
-          (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
-        !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
-    );
-    // Only `parallel: "auto"` weighs the work, so only it asks.
-    const minPoolInputSizes = minimizerSlots.map(({ fn }) =>
-      this.options.parallel === "auto" &&
-      typeof fn.getMinPoolInputSize === "function"
-        ? fn.getMinPoolInputSize() || 0
-        : 0,
-    );
+    // Only `parallel: "auto"` weighs the work, so only it asks; -1 marks a
+    // minimizer that never runs on a worker, whose assets stay here.
+    const minPoolInputSizes =
+      this.options.parallel === "auto"
+        ? minimizerSlots.map(({ fn }) =>
+            (typeof fn.supportsWorker !== "undefined" &&
+              !(
+                typeof fn.supportsWorker === "function" && fn.supportsWorker()
+              )) ||
+            (typeof fn.prefersMainThread === "function" &&
+              fn.prefersMainThread())
+              ? -1
+              : (typeof fn.getMinPoolInputSize === "function" &&
+                  fn.getMinPoolInputSize()) ||
+                0,
+          )
+        : [];
 
     // `additionalAssets` hands this pass whatever was emitted after it ran,
     // this plugin's own generated files included, and those are not to minify.
@@ -960,7 +964,7 @@ class MinimizerPlugin {
             numberOfAssets += 1;
           }
 
-          if (!output && matched.every((i) => workerCapable[i])) {
+          if (!output && matched.every((i) => minPoolInputSizes[i] >= 0)) {
             numberOfPoolAssets += 1;
 
             const minPoolInputSize = Math.min(
@@ -1008,6 +1012,12 @@ class MinimizerPlugin {
     // 456 MB here, 3.7 s and 746 MB on threads, 4.1 s and 950 MB on
     // jest-worker's processes. A synchronous one (`minify-html`,
     // `lightningcss`) keeps the pool: here it would run one asset at a time.
+    const workerCapable = minimizerSlots.map(
+      ({ fn }) =>
+        (typeof fn.supportsWorker === "undefined" ||
+          (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
+        !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
+    );
     const prefersMainThread = minimizerSlots.some(
       ({ fn }) =>
         typeof fn.prefersMainThread === "function" && fn.prefersMainThread(),
