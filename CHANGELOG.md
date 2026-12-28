@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.16.3
+
+### Patch Changes
+
+- Hand minimizers an `ecma` only where `output.environment` supports all of its syntax, so a target missing one feature, such as optional chaining or destructuring, gets the edition below. (by [@alexander-akait](https://github.com/alexander-akait) in [#788](https://github.com/webpack/minimizer-webpack-plugin/pull/788))
+
 ## 5.16.2
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "minimizer-webpack-plugin",
-  "version": "5.16.2",
+  "version": "5.16.3",
   "description": "Minimizer plugin for webpack",
   "keywords": [
     "avif",
