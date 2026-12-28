@@ -70,6 +70,41 @@ jest.mock("jest-worker", () => ({
 
 const workerPath = require.resolve("../src/minify");
 
+/**
+ * Two entries of 300 kB each, past `MIN_POOL_INPUT_SIZE` together; a string
+ * literal keeps them quick to minify.
+ * @returns {{ dir: string, entries: Record<string, string> }} where they are
+ */
+const writeLargeEntries = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-pool-"));
+  const entries = {};
+
+  for (const name of ["one", "two"]) {
+    const file = path.join(dir, `${name}.js`);
+
+    fs.writeFileSync(
+      file,
+      `module.exports = ${JSON.stringify(name.repeat(100 * 1024))};`,
+    );
+    entries[name] = file;
+  }
+
+  return { dir, entries };
+};
+
+/**
+ * Removes what `writeLargeEntries` wrote, without `fs.rmSync` (Node 14.14+).
+ * @param {string} dir the directory
+ * @param {Record<string, string>} entries the files in it
+ */
+const removeEntries = (dir, entries) => {
+  for (const file of Object.values(entries)) {
+    fs.unlinkSync(file);
+  }
+
+  fs.rmdirSync(dir);
+};
+
 describe("parallel option", () => {
   // these cases cover the jest-worker pool
   let restoreCompilerWorker;
@@ -111,20 +146,7 @@ describe("parallel option", () => {
   });
 
   it("should start the pool by default once there is enough to minify", async () => {
-    // Two assets of 300 kB each pass `MIN_POOL_INPUT_SIZE`; a string literal
-    // keeps them quick to minify.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-pool-"));
-    const entries = {};
-
-    for (const name of ["one", "two"]) {
-      const file = path.join(dir, `${name}.js`);
-
-      fs.writeFileSync(
-        file,
-        `module.exports = ${JSON.stringify(name.repeat(100 * 1024))};`,
-      );
-      entries[name] = file;
-    }
+    const { dir, entries } = writeLargeEntries();
 
     compiler = getCompiler({ entry: entries });
 
@@ -148,25 +170,14 @@ describe("parallel option", () => {
     ]);
     expect(workerEnd).toHaveBeenCalledTimes(1);
 
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeEntries(dir, entries);
   });
 
   it("should keep the work here by default when only one worker is free", async () => {
     const cores = jest
       .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
       .mockReturnValue(1);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-pool-"));
-    const entries = {};
-
-    for (const name of ["one", "two"]) {
-      const file = path.join(dir, `${name}.js`);
-
-      fs.writeFileSync(
-        file,
-        `module.exports = ${JSON.stringify(name.repeat(100 * 1024))};`,
-      );
-      entries[name] = file;
-    }
+    const { dir, entries } = writeLargeEntries();
 
     compiler = getCompiler({ entry: entries });
 
@@ -182,7 +193,7 @@ describe("parallel option", () => {
     // One worker would only move the work off a main thread that then waits.
     expect(Worker).not.toHaveBeenCalled();
 
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeEntries(dir, entries);
   });
 
   it("should use transform when implementation is an inline function", async () => {
