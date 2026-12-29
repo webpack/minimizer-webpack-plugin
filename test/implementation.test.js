@@ -159,9 +159,42 @@ describe("loadImplementation", () => {
   });
 
   it("should load a module of webpack", () => {
-    expect(
-      typeof loadImplementation(require.resolve("webpack/lib/Compiler.js")),
-    ).toBe("function");
+    const file = require.resolve("webpack/lib/Compiler.js");
+
+    const Compiler = require(file);
+
+    // Loaded without a link, it comes from node's registry and not from jest's,
+    // so only a linked one is the very same class here
+    for (const unlinked of [
+      loadImplementation(file),
+      loadImplementation(file, Compiler),
+    ]) {
+      expect(unlinked.name).toBe("Compiler");
+      expect(unlinked).not.toBe(Compiler);
+    }
+
+    // Another webpack is the one that builds
+    expect(loadImplementation(file, class Other {})).toBe(Compiler);
+  });
+
+  it("should load a module from the `lib` of another package", async () => {
+    const dir = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-other-lib-")),
+    );
+    const file = path.join(dir, "lib", "minimize.js");
+
+    try {
+      fs.mkdirSync(path.dirname(file));
+      fs.writeFileSync(
+        path.join(dir, "package.json"),
+        JSON.stringify({ name: "not-webpack", version: "1.0.0" }),
+      );
+      fs.writeFileSync(file, "module.exports = function minimize() {};");
+
+      expect(loadImplementation(file).name).toBe("minimize");
+    } finally {
+      await del(dir, { force: true });
+    }
   });
 
   it("should return a function implementation as-is", () => {
