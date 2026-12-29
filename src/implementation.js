@@ -1,5 +1,6 @@
 const fs = require("fs");
 const Module = require("module");
+const path = require("path");
 
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 /** @typedef {import("./index.js").MinimizedResult} MinimizedResult */
@@ -37,14 +38,14 @@ function getImplementationModuleRef(implementation) {
 
 const WEBPACK_LIB_REGEXP = /^(.*[\\/])lib[\\/]/;
 
-/** @type {Map<string, boolean>} */
+/** @type {Map<string, string | false>} */
 const webpackFiles = new Map();
 
 /**
  * @param {string} file absolute path of a module
- * @returns {boolean} true when webpack's own `lib` holds it
+ * @returns {string | false} the webpack Compiler module path when webpack's `lib` holds it
  */
-function isWebpackFile(file) {
+function webpackCompilerFile(file) {
   let result = webpackFiles.get(file);
 
   if (typeof result === "undefined") {
@@ -56,7 +57,9 @@ function isWebpackFile(file) {
       try {
         result =
           JSON.parse(fs.readFileSync(`${match[1]}package.json`, "utf8"))
-            .name === "webpack";
+            .name === "webpack"
+            ? path.join(match[1], "lib", "Compiler.js")
+            : false;
       } catch (_err) {
         // No package there, so not webpack's
       }
@@ -74,19 +77,28 @@ function isWebpackFile(file) {
  * its own minimizers are loaded without that link: each reaches `webpack`, and
  * the walk would go through every file of it.
  * @param {string} request a module path
+ * @param {typeof import("webpack").Compiler=} activeCompiler the compiler whose persistent cache will track its own files
  * @returns {EXPECTED_ANY} its exports
  */
-function requireModule(request) {
+function requireModule(request, activeCompiler) {
   const file = require.resolve(request);
+  const compilerFile = webpackCompilerFile(file);
 
-  return isWebpackFile(file) ? new Module(file).require(file) : require(file);
+  // A different webpack installation is not tracked by the active compiler.
+  // Link it when collecting the minimizer identity, even if a prior load
+  // already put it in require.cache.
+  return compilerFile &&
+    (!activeCompiler || require.cache[compilerFile]?.exports === activeCompiler)
+    ? new Module(file).require(file)
+    : require(file);
 }
 
 /**
  * @param {unknown} implementation a minify function, module path, or path ref
+ * @param {typeof import("webpack").Compiler=} activeCompiler the compiler whose cache tracks its own files
  * @returns {MinimizerFn} the minify function
  */
-function loadImplementation(implementation) {
+function loadImplementation(implementation, activeCompiler) {
   if (typeof implementation === "function") {
     return /** @type {MinimizerFn} */ (implementation);
   }
@@ -99,7 +111,7 @@ function loadImplementation(implementation) {
     );
   }
 
-  const mod = requireModule(ref.path);
+  const mod = requireModule(ref.path, activeCompiler);
 
   const loaded =
     typeof ref.export === "string"

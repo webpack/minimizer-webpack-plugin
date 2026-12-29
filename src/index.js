@@ -2688,7 +2688,7 @@ class MinimizerPlugin {
           typeof impl === "function"
             ? impl
             : ref
-              ? loadImplementation(impl)
+              ? loadImplementation(impl, compiler.webpack.Compiler)
               : undefined;
         const version =
           fn && typeof fn.getMinimizerVersion !== "undefined"

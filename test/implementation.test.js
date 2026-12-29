@@ -1,5 +1,9 @@
 import { execFileSync } from "child_process";
+import fs from "fs";
+import os from "os";
 import path from "path";
+
+import del from "del";
 
 import {
   canMinifyByPath,
@@ -52,7 +56,8 @@ describe("loadImplementation", () => {
       const implementation = require.resolve("../src/implementation.js");
       const code = `
         const { loadImplementation } = require(${JSON.stringify(implementation)});
-        const loaded = loadImplementation(${JSON.stringify(file)});
+        const activeCompiler = require(${JSON.stringify(require.resolve("webpack/lib/Compiler.js"))});
+        const loaded = loadImplementation(${JSON.stringify(file)}, activeCompiler);
         const { children } = require.cache[${JSON.stringify(implementation)}];
 
         console.log(JSON.stringify({
@@ -74,6 +79,83 @@ describe("loadImplementation", () => {
     expect(
       load(require.resolve("./fixtures/minify-default-export.js")),
     ).toEqual({ same: true, linked: true });
+  });
+
+  it("should invalidate the filesystem cache for a minimizer in another webpack", async () => {
+    const context = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-foreign-webpack-")),
+    );
+    const foreign = path.join(context, "foreign", "webpack");
+    const minimizer = path.join(foreign, "lib", "minimize.js");
+    const config = path.join(context, "webpack.config.js");
+    const output = path.join(context, "dist");
+    const webpack = require.resolve("webpack");
+    const plugin = require.resolve("../src");
+
+    try {
+      fs.mkdirSync(path.dirname(minimizer), { recursive: true });
+      fs.writeFileSync(
+        path.join(foreign, "package.json"),
+        JSON.stringify({ name: "webpack", version: "5.0.0" }),
+      );
+      fs.writeFileSync(path.join(context, "index.js"), 'console.log("input");');
+      // The config names the minimizer by path, so it does not create a
+      // require link to the second webpack installation of its own.
+      fs.writeFileSync(
+        config,
+        `const Plugin = require(${JSON.stringify(plugin)});
+        module.exports = {
+          context: __dirname,
+          mode: "production",
+          target: "node",
+          entry: "./index.js",
+          output: { path: ${JSON.stringify(output)}, filename: "main.js" },
+          cache: {
+            type: "filesystem",
+            cacheDirectory: ${JSON.stringify(path.join(context, "cache"))},
+            buildDependencies: { config: [__filename] },
+          },
+          optimization: {
+            minimizer: [new Plugin({
+              parallel: false,
+              extractComments: false,
+              minify: ${JSON.stringify(minimizer)},
+            })],
+          },
+        };`,
+      );
+
+      const build = (marker) => {
+        fs.writeFileSync(
+          minimizer,
+          `module.exports = async () => ({ code: ${JSON.stringify(`console.log("${marker}");`)} });`,
+        );
+        // Use separate Node processes and close each compiler so the second
+        // build restores the persistent pack, not the first module registry.
+        execFileSync(
+          process.execPath,
+          [
+            "-e",
+            `const compiler = require(${JSON.stringify(webpack)})(require(${JSON.stringify(config)}));
+              compiler.run((error, stats) => {
+                compiler.close((closeError) => {
+                  if (error || closeError || stats.hasErrors()) {
+                    throw error || closeError || new Error(stats.toString({ all: false, errors: true }));
+                  }
+                });
+              });`,
+          ],
+          { encoding: "utf8" },
+        );
+
+        return fs.readFileSync(path.join(output, "main.js"), "utf8");
+      };
+
+      expect(build("first-marker")).toContain("first-marker");
+      expect(build("changed-marker")).toContain("changed-marker");
+    } finally {
+      await del(context, { force: true });
+    }
   });
 
   it("should load a module of webpack", () => {
