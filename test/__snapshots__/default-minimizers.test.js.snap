@@ -1,0 +1,45 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`default minimizers should minify js, css, html, json and xml with \`parallel: false\`: assets 1`] = `
+{
+  "a.css": ".a{color:red;top:0;right:0;bottom:0;left:0}@media (max-width:200px){.a{color:blue}}/*! For license information please see a.css.LICENSE.txt */",
+  "a.css.LICENSE.txt": "/*! license */
+",
+  "a.html": "<!doctype html><p>  text  </p>
+",
+  "a.json": "{"id":9007199254740993,"text":"a  \\" b"}",
+  "a.svg": "<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M.5 1" fill="red"/></svg>",
+  "a.txt": "a   b
+",
+  "a.webmanifest": "{"name":"app"}",
+  "a.xml": "<a>
+  <b>text</b>
+</a>",
+  "main.js": "/*! For license information please see main.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "main.js.LICENSE.txt": "/* @preserve*/
+",
+}
+`;
+
+exports[`default minimizers should minify js, css, html, json and xml with \`parallel: true\`: assets 1`] = `
+{
+  "a.css": ".a{color:red;top:0;right:0;bottom:0;left:0}@media (max-width:200px){.a{color:blue}}/*! For license information please see a.css.LICENSE.txt */",
+  "a.css.LICENSE.txt": "/*! license */
+",
+  "a.html": "<!doctype html><p>  text  </p>
+",
+  "a.json": "{"id":9007199254740993,"text":"a  \\" b"}",
+  "a.svg": "<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M.5 1" fill="red"/></svg>",
+  "a.txt": "a   b
+",
+  "a.webmanifest": "{"name":"app"}",
+  "a.xml": "<a>
+  <b>text</b>
+</a>",
+  "main.js": "/*! For license information please see main.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "main.js.LICENSE.txt": "/* @preserve*/
+",
+}
+`;

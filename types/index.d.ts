@@ -42,6 +42,13 @@ declare class MinimizerPlugin<T = CustomOptions> {
    */
   private rawOptions;
   /**
+   * What the default minimizers resolved to, by compiler: they come from its
+   * webpack and are set up for its `target`, and compilers share an instance.
+   * @private
+   * @type {WeakMap<Compiler, InternalPluginOptions<T>["minimizer"]>}
+   */
+  private defaultMinimizers;
+  /**
    * @private
    * @type {InternalPluginOptions<T>}
    */
@@ -70,9 +77,17 @@ declare class MinimizerPlugin<T = CustomOptions> {
    */
   private optimize;
   /**
+   * The minimizers and their options, the default ones where none were set.
+   * @private
+   * @param {Compiler} compiler compiler
+   * @returns {InternalPluginOptions<T>["minimizer"]} them
+   */
+  private getMinimizer;
+  /**
    * One slot per configured minimizer: the option value for workers (path /
    * function) and the loaded function for helpers (`getTypes`, `filter`, …).
    * @private
+   * @param {Compiler} compiler compiler
    * @returns {{ implementation: MinimizerImplementationValue<EXPECTED_ANY>, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} loaded slots
    */
   private getMinimizerSlots;
@@ -80,6 +95,7 @@ declare class MinimizerPlugin<T = CustomOptions> {
    * Build the embedded minimizer payload from already-loaded slots (path or
    * function kept as configured; `fn` supplies claims / offers).
    * @private
+   * @param {Compiler} compiler compiler
    * @param {number[]} matched indices of the minimizers this input's own entry holds
    * @param {{ implementation: unknown, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} slots loaded minimizer slots
    * @returns {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] } | undefined} every configured minimizer, or undefined when nothing nested could be reached
@@ -123,6 +139,7 @@ declare class MinimizerPlugin<T = CustomOptions> {
    * Every name the functions this plugin runs mark an asset with, which is
    * what stats have to know how to print.
    * @private
+   * @param {Compiler} compiler compiler
    * @returns {Set<string>} the names
    */
   private assetFlags;

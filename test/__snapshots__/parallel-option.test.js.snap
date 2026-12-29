@@ -2,10 +2,22 @@
 
 exports[`parallel option should match snapshot for the "2" value: assets 1`] = `
 {
-  "four.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "one.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "three.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "two.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "four.js": "/*! For license information please see four.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "four.js.LICENSE.txt": "/* @preserve*/
+",
+  "one.js": "/*! For license information please see one.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "one.js.LICENSE.txt": "/* @preserve*/
+",
+  "three.js": "/*! For license information please see three.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "three.js.LICENSE.txt": "/* @preserve*/
+",
+  "two.js": "/*! For license information please see two.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "two.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -15,10 +27,22 @@ exports[`parallel option should match snapshot for the "2" value: warnings 1`] =
 
 exports[`parallel option should match snapshot for the "false" value: assets 1`] = `
 {
-  "four.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "one.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "three.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "two.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "four.js": "/*! For license information please see four.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "four.js.LICENSE.txt": "/* @preserve*/
+",
+  "one.js": "/*! For license information please see one.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "one.js.LICENSE.txt": "/* @preserve*/
+",
+  "three.js": "/*! For license information please see three.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "three.js.LICENSE.txt": "/* @preserve*/
+",
+  "two.js": "/*! For license information please see two.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "two.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -28,8 +52,14 @@ exports[`parallel option should match snapshot for the "false" value: warnings 1
 
 exports[`parallel option should match snapshot for the "true" value and the number of files is less than the number of cores: assets 1`] = `
 {
-  "entry-0.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "entry-1.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "entry-0.js": "/*! For license information please see entry-0.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry-0.js.LICENSE.txt": "/* @preserve*/
+",
+  "entry-1.js": "/*! For license information please see entry-1.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry-1.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -39,14 +69,38 @@ exports[`parallel option should match snapshot for the "true" value and the numb
 
 exports[`parallel option should match snapshot for the "true" value and the number of files is more than the number of cores: assets 1`] = `
 {
-  "eight.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "five.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "four.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "one.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "seven.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "six.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "three.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "two.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "eight.js": "/*! For license information please see eight.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "eight.js.LICENSE.txt": "/* @preserve*/
+",
+  "five.js": "/*! For license information please see five.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "five.js.LICENSE.txt": "/* @preserve*/
+",
+  "four.js": "/*! For license information please see four.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "four.js.LICENSE.txt": "/* @preserve*/
+",
+  "one.js": "/*! For license information please see one.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "one.js.LICENSE.txt": "/* @preserve*/
+",
+  "seven.js": "/*! For license information please see seven.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "seven.js.LICENSE.txt": "/* @preserve*/
+",
+  "six.js": "/*! For license information please see six.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "six.js.LICENSE.txt": "/* @preserve*/
+",
+  "three.js": "/*! For license information please see three.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "three.js.LICENSE.txt": "/* @preserve*/
+",
+  "two.js": "/*! For license information please see two.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "two.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -56,10 +110,22 @@ exports[`parallel option should match snapshot for the "true" value and the numb
 
 exports[`parallel option should match snapshot for the "true" value and the number of files is same than the number of cores: assets 1`] = `
 {
-  "entry-0.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "entry-1.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "entry-2.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "entry-3.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "entry-0.js": "/*! For license information please see entry-0.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry-0.js.LICENSE.txt": "/* @preserve*/
+",
+  "entry-1.js": "/*! For license information please see entry-1.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry-1.js.LICENSE.txt": "/* @preserve*/
+",
+  "entry-2.js": "/*! For license information please see entry-2.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry-2.js.LICENSE.txt": "/* @preserve*/
+",
+  "entry-3.js": "/*! For license information please see entry-3.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry-3.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -69,7 +135,10 @@ exports[`parallel option should match snapshot for the "true" value and the numb
 
 exports[`parallel option should match snapshot for the "true" value when only one file passed: assets 1`] = `
 {
-  "main.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "main.js": "/*! For license information please see main.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "main.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -79,10 +148,22 @@ exports[`parallel option should match snapshot for the "true" value when only on
 
 exports[`parallel option should match snapshot for the "true" value: assets 1`] = `
 {
-  "four.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "one.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "three.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "two.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "four.js": "/*! For license information please see four.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "four.js.LICENSE.txt": "/* @preserve*/
+",
+  "one.js": "/*! For license information please see one.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "one.js.LICENSE.txt": "/* @preserve*/
+",
+  "three.js": "/*! For license information please see three.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "three.js.LICENSE.txt": "/* @preserve*/
+",
+  "two.js": "/*! For license information please see two.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "two.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -92,10 +173,22 @@ exports[`parallel option should match snapshot for the "true" value: warnings 1`
 
 exports[`parallel option should match snapshot for the "undefined" value: assets 1`] = `
 {
-  "four.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "one.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "three.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "two.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "four.js": "/*! For license information please see four.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "four.js.LICENSE.txt": "/* @preserve*/
+",
+  "one.js": "/*! For license information please see one.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "one.js.LICENSE.txt": "/* @preserve*/
+",
+  "three.js": "/*! For license information please see three.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "three.js.LICENSE.txt": "/* @preserve*/
+",
+  "two.js": "/*! For license information please see two.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "two.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
@@ -105,10 +198,22 @@ exports[`parallel option should match snapshot for the "undefined" value: warnin
 
 exports[`parallel option should match snapshot when a value is not specify: assets 1`] = `
 {
-  "four.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "one.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "three.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
-  "two.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "four.js": "/*! For license information please see four.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "four.js.LICENSE.txt": "/* @preserve*/
+",
+  "one.js": "/*! For license information please see one.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "one.js.LICENSE.txt": "/* @preserve*/
+",
+  "three.js": "/*! For license information please see three.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "three.js.LICENSE.txt": "/* @preserve*/
+",
+  "two.js": "/*! For license information please see two.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "two.js.LICENSE.txt": "/* @preserve*/
+",
 }
 `;
 
