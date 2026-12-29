@@ -510,9 +510,6 @@ describe("imageminGenerate", () => {
       expect(MinimizerPlugin.imageminGenerate.supportsBinary()).toBe(true);
       // Its plugins shell out to native binaries, so it cannot leave the process.
       expect(MinimizerPlugin.imageminGenerate.supportsWorker()).toBe(false);
-      expect(MinimizerPlugin.imageminGenerate.supportsWorkerThreads()).toBe(
-        false,
-      );
       expect(MinimizerPlugin.imageminGenerate.filter("photo.png")).toBe(true);
       expect(MinimizerPlugin.imageminGenerate.filter("main.js")).toBe(false);
     });

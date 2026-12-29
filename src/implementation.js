@@ -97,7 +97,7 @@ function nameImplementation(implementation) {
   );
 }
 
-// What a structured clone, which a worker thread is handed, keeps as it is.
+// What a structured clone, which a worker is handed, keeps as it is.
 const CLONED = new Set([
   "[object RegExp]",
   "[object Date]",
@@ -109,21 +109,16 @@ const CLONED = new Set([
 
 /**
  * Whether a value reaches a worker as it is. One reached by module path is
- * handed the payload itself: a thread through a structured clone, which throws
- * on a function or a `URL`, and a child process through JSON, which also turns
- * a `RegExp` or a `Map` into an empty object. Anything not known to survive is
- * left to `transform`, whose serializer writes it as source.
+ * handed the payload itself through a structured clone, which throws on a
+ * function or a `URL`. Anything not known to survive is left to `transform`,
+ * whose serializer writes it as source.
  * @param {unknown} value what a worker would be handed
- * @param {boolean} threads whether the worker is a thread
  * @param {Set<unknown>=} seen values already walked
  * @returns {boolean} true when nothing in there is lost
  */
-function reachesWorker(value, threads, seen = new Set()) {
+function reachesWorker(value, seen = new Set()) {
   if (value === null || typeof value !== "object") {
-    return typeof value === "bigint" ||
-      (typeof value === "number" && !Number.isFinite(value))
-      ? threads
-      : typeof value !== "function" && typeof value !== "symbol";
+    return typeof value !== "function" && typeof value !== "symbol";
   }
 
   if (seen.has(value)) {
@@ -137,18 +132,17 @@ function reachesWorker(value, threads, seen = new Set()) {
 
   if (CLONED.has(tag) || ArrayBuffer.isView(value)) {
     return (
-      threads &&
-      (!(tag === "[object Map]" || tag === "[object Set]") ||
-        [.../** @type {Iterable<unknown>} */ (value)].every((one) =>
-          reachesWorker(one, threads, seen),
-        ))
+      !(tag === "[object Map]" || tag === "[object Set]") ||
+      [.../** @type {Iterable<unknown>} */ (value)].every((one) =>
+        reachesWorker(one, seen),
+      )
     );
   }
 
   return (
     (tag === "[object Object]" || tag === "[object Array]") &&
     Object.values(/** @type {Record<string, unknown>} */ (value)).every((one) =>
-      reachesWorker(one, threads, seen),
+      reachesWorker(one, seen),
     )
   );
 }
@@ -161,10 +155,9 @@ function reachesWorker(value, threads, seen = new Set()) {
  * whole asset task, even if that asset's own matched minimizers are paths.
  * @template T
  * @param {import("./index.js").InternalOptions<T>} options options
- * @param {{ enableWorkerThreads?: boolean }=} capabilities worker capabilities
  * @returns {boolean} whether `worker.minify` can run without `transform`
  */
-function canMinifyByPath(options, capabilities = {}) {
+function canMinifyByPath(options) {
   /**
    * @param {unknown} implementation implementation
    * @returns {boolean} true when a module path is known
@@ -180,14 +173,12 @@ function canMinifyByPath(options, capabilities = {}) {
     return false;
   }
 
-  const threads = capabilities.enableWorkerThreads !== false;
-
   // `extractComments` and a minimizer's own options both take functions, and
   // those only ever reached a worker as source.
   if (
-    !reachesWorker(options.extractComments, threads) ||
-    !reachesWorker(options.minimizer.options, threads) ||
-    !reachesWorker(options.info, threads)
+    !reachesWorker(options.extractComments) ||
+    !reachesWorker(options.minimizer.options) ||
+    !reachesWorker(options.info)
   ) {
     return false;
   }
@@ -196,7 +187,7 @@ function canMinifyByPath(options, capabilities = {}) {
     return true;
   }
 
-  if (!reachesWorker(options.embedded.options, threads)) {
+  if (!reachesWorker(options.embedded.options)) {
     return false;
   }
 

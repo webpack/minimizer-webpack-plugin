@@ -673,11 +673,6 @@ async function terserMinify(
 terserMinify.getMinimizerVersion = () => packageVersion("terser");
 
 /**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-terserMinify.supportsWorkerThreads = () => true;
-
-/**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
  * @param {number} workers how many workers the pool may run
  * @returns {number} the size
@@ -967,11 +962,6 @@ async function uglifyJsMinify(
 uglifyJsMinify.getMinimizerVersion = () => packageVersion("uglify-js");
 
 /**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-uglifyJsMinify.supportsWorkerThreads = () => true;
-
-/**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
  * @returns {number} the size
  */
@@ -1236,11 +1226,6 @@ async function swcMinify(input, sourceMap, minimizerOptions, extractComments) {
 swcMinify.getMinimizerVersion = () => packageVersion("@swc/core");
 
 /**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-swcMinify.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 swcMinify.prefersMainThread = () => true;
@@ -1386,11 +1371,6 @@ async function esbuildMinify(input, sourceMap, minimizerOptions) {
 esbuildMinify.getMinimizerVersion = () => packageVersion("esbuild");
 
 /**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-esbuildMinify.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 esbuildMinify.prefersMainThread = () => true;
@@ -1433,7 +1413,6 @@ async function jsonMinify(input, sourceMap, minimizerOptions) {
 
 jsonMinify.getMinimizerVersion = () => "1.0.0";
 jsonMinify.supportsWorker = () => false;
-jsonMinify.supportsWorkerThreads = () => false;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1507,11 +1486,6 @@ htmlMinifierTerser.getMinimizerVersion = () =>
   packageVersion("html-minifier-terser");
 
 /**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-htmlMinifierTerser.supportsWorkerThreads = () => true;
-
-/**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
  * @param {number} workers how many workers the pool may run
  * @returns {number} the size
@@ -1567,11 +1541,6 @@ async function minifyHtmlNode(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 minifyHtmlNode.getMinimizerVersion = () => packageVersion("@minify-html/node");
-
-/**
- * @returns {boolean | undefined} false because `@minify-html/node` is a native binding
- */
-minifyHtmlNode.supportsWorkerThreads = () => false;
 
 /**
  * Bytes below which this runs faster here than on a pool it starts cold. Measured
@@ -1653,11 +1622,6 @@ async function swcMinifyHtml(input, sourceMap, minimizerOptions) {
 swcMinifyHtml.getMinimizerVersion = () => packageVersion("@swc/html");
 
 /**
- * @returns {boolean | undefined} false because `@swc/html` is a native binding
- */
-swcMinifyHtml.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 swcMinifyHtml.prefersMainThread = () => true;
@@ -1717,11 +1681,6 @@ async function swcMinifyHtmlFragment(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 swcMinifyHtmlFragment.getMinimizerVersion = () => packageVersion("@swc/html");
-
-/**
- * @returns {boolean | undefined} false because `@swc/html` is a native binding
- */
-swcMinifyHtmlFragment.supportsWorkerThreads = () => false;
 
 /**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
@@ -1915,11 +1874,6 @@ async function cssnanoMinify(
 cssnanoMinify.getMinimizerVersion = () => packageVersion("cssnano");
 
 /**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-cssnanoMinify.supportsWorkerThreads = () => true;
-
-/**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
  * @param {number} workers how many workers the pool may run
  * @returns {number} the size
@@ -1997,11 +1951,6 @@ async function cssoMinify(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 cssoMinify.getMinimizerVersion = () => packageVersion("csso");
-
-/**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-cssoMinify.supportsWorkerThreads = () => true;
 
 /**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
@@ -2103,11 +2052,6 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 cleanCssMinify.getMinimizerVersion = () => packageVersion("clean-css");
-
-/**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-cleanCssMinify.supportsWorkerThreads = () => true;
 
 /**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
@@ -2248,11 +2192,6 @@ async function esbuildMinifyCss(input, sourceMap, minimizerOptions) {
 esbuildMinifyCss.getMinimizerVersion = () => packageVersion("esbuild");
 
 /**
- * @returns {boolean | undefined} false because `esbuild` is a native binding
- */
-esbuildMinifyCss.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 esbuildMinifyCss.prefersMainThread = () => true;
@@ -2347,11 +2286,6 @@ async function lightningCssMinify(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 lightningCssMinify.getMinimizerVersion = () => packageVersion("lightningcss");
-
-/**
- * @returns {boolean | undefined} false because `lightningcss` is a native binding
- */
-lightningCssMinify.supportsWorkerThreads = () => false;
 
 /**
  * Never: a pool it starts cold is slower up to 4 MiB, and at 16 MiB saves 0.2 s
@@ -2471,11 +2405,6 @@ async function swcMinifyCss(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 swcMinifyCss.getMinimizerVersion = () => packageVersion("@swc/css");
-
-/**
- * @returns {boolean | undefined} false because `@swc/css` is a native binding
- */
-swcMinifyCss.supportsWorkerThreads = () => false;
 
 /**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
@@ -3262,11 +3191,6 @@ sharpGenerate.supportsBinary = () => true;
 sharpGenerate.supportsWorker = () => false;
 
 /**
- * @returns {boolean} false
- */
-sharpGenerate.supportsWorkerThreads = () => false;
-
-/**
  * @param {string} name asset name
  * @returns {boolean} true if sharp can read `name`
  */
@@ -3289,11 +3213,6 @@ sharpMinify.supportsBinary = () => true;
  * @returns {boolean} false
  */
 sharpMinify.supportsWorker = () => false;
-
-/**
- * @returns {boolean} false
- */
-sharpMinify.supportsWorkerThreads = () => false;
 
 /**
  * @param {string} name asset name
@@ -3729,11 +3648,6 @@ napiRsImageMinify.supportsBinary = () => true;
 napiRsImageMinify.supportsWorker = () => false;
 
 /**
- * @returns {boolean} false
- */
-napiRsImageMinify.supportsWorkerThreads = () => false;
-
-/**
  * @param {string} name asset name
  * @returns {boolean} true if `@napi-rs/image` can re-encode `name` as its own format
  */
@@ -3896,11 +3810,6 @@ imageminGenerate.supportsBinary = () => true;
 imageminGenerate.supportsWorker = () => false;
 
 /**
- * @returns {boolean} false
- */
-imageminGenerate.supportsWorkerThreads = () => false;
-
-/**
  * @param {string} name asset name
  * @returns {boolean} true if `name` looks like an image
  */
@@ -3923,11 +3832,6 @@ imageminMinify.supportsBinary = () => true;
  * @returns {boolean} false
  */
 imageminMinify.supportsWorker = () => false;
-
-/**
- * @returns {boolean} false
- */
-imageminMinify.supportsWorkerThreads = () => false;
 
 /**
  * @param {string} name asset name
@@ -4042,11 +3946,6 @@ async function svgoMinify(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 svgoMinify.getMinimizerVersion = () => packageVersion("svgo");
-
-/**
- * @returns {boolean} true
- */
-svgoMinify.supportsWorkerThreads = () => true;
 
 /**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
@@ -4213,11 +4112,6 @@ compress.supportsBinary = () => true;
  * @returns {boolean} false, the bytes have no way across to a worker
  */
 compress.supportsWorker = () => false;
-
-/**
- * @returns {boolean} false
- */
-compress.supportsWorkerThreads = () => false;
 
 module.exports = {
   BLOCK_CONTENTS,

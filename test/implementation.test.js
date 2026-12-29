@@ -198,34 +198,6 @@ describe("canMinifyByPath", () => {
   });
 
   it.each([
-    ["RegExp", /license/i],
-    ["Map", new Map([["one", "two"]])],
-    ["Set", new Set(["one"])],
-    ["Date", new Date(0)],
-    ["Buffer", Buffer.from("one")],
-    ["Uint16Array", new Uint16Array([1, 2])],
-    ["ArrayBuffer", new ArrayBuffer(2)],
-    ["URL", new URL("https://example.com")],
-    ["bigint", BigInt(1)],
-    ["Infinity", Infinity],
-  ])(
-    "should reject a %s option when the worker cannot transfer it",
-    (name, value) => {
-      expect(
-        canMinifyByPath(
-          {
-            minimizer: {
-              implementation: pathImpl,
-              options: { nested: [value] },
-            },
-          },
-          { enableWorkerThreads: false },
-        ),
-      ).toBe(false);
-    },
-  );
-
-  it.each([
     ["URL", new URL("https://example.com")],
     ["symbol", Symbol("one")],
     ["function in a Set", new Set([() => true])],
@@ -245,11 +217,7 @@ describe("canMinifyByPath", () => {
 
     expect(canMinifyByPath(withOptions({ passes: 2 }))).toBe(true);
     expect(canMinifyByPath(withOptions({ keep: () => true }))).toBe(false);
-    expect(
-      canMinifyByPath(withOptions({ keep: /a/ }), {
-        enableWorkerThreads: false,
-      }),
-    ).toBe(false);
+    expect(canMinifyByPath(withOptions({ keep: /a/ }))).toBe(true);
   });
 
   it("should reject an Error, whose cause a worker thread may not take", () => {
@@ -283,17 +251,14 @@ describe("canMinifyByPath", () => {
     ).toBe(true);
   });
 
-  it("should allow a RegExp option when the worker can transfer it", () => {
+  it("should allow a RegExp option", () => {
     expect(
-      canMinifyByPath(
-        {
-          minimizer: {
-            implementation: pathImpl,
-            options: { comments: /license/i },
-          },
+      canMinifyByPath({
+        minimizer: {
+          implementation: pathImpl,
+          options: { comments: /license/i },
         },
-        { enableWorkerThreads: true },
-      ),
+      }),
     ).toBe(true);
   });
 

@@ -203,7 +203,7 @@
       ]
     },
     "parallel": {
-      "description": "Use multi-process parallel running to improve the build speed. \"auto\" starts the pool only where the measured cutoffs say it pays off.",
+      "description": "Use worker threads to improve the build speed. \"auto\" starts them only where the measured cutoffs say it pays off.",
       "link": "https://github.com/webpack/minimizer-webpack-plugin#parallel",
       "anyOf": [
         {

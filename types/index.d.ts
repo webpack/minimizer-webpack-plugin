@@ -282,7 +282,6 @@ declare namespace MinimizerPlugin {
     Asset,
     AssetInfo,
     TemplatePath,
-    JestWorker,
     RawSourceMap,
     Rule,
     Rules,
@@ -309,7 +308,6 @@ declare namespace MinimizerPlugin {
     MinimizerImplementation,
     InternalOptions,
     MinimizerWorker,
-    ThreadsCompiler,
     Parallel,
     GeneratorImplementation,
     GeneratorDescriptor,
@@ -350,7 +348,6 @@ type Compilation = import("webpack").Compilation;
 type Asset = import("webpack").Asset;
 type AssetInfo = import("webpack").AssetInfo;
 type TemplatePath = import("webpack").TemplatePath;
-type JestWorker = import("jest-worker").Worker;
 type RawSourceMap = Exclude<
   ReturnType<import("webpack").sources.Source["map"]>,
   null
@@ -511,15 +508,11 @@ type MinimizeFunctionHelpers = {
    */
   export?: string | undefined;
   /**
-   * true when minimizer support worker threads, otherwise false
-   */
-  supportsWorkerThreads?: (() => boolean | undefined) | undefined;
-  /**
    * true when minimizer support worker, otherwise false
    */
   supportsWorker?: (() => boolean | undefined) | undefined;
   /**
-   * true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
+   * true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
    */
   prefersMainThread?: (() => boolean | undefined) | undefined;
   /**
@@ -632,24 +625,6 @@ type InternalOptions<T> = {
 type MinimizerWorker<T> = {
   transform: (options: string) => Promise<MinimizedResult>;
   minify: (options: InternalOptions<T>) => Promise<MinimizedResult>;
-  end: () => Promise<void>;
-};
-/**
- * What the plugin reads of webpack's shared thread pool, `compiler.worker()`; older webpack has none, so it is optional.
- */
-type ThreadsCompiler<T> = {
-  worker?: (
-    workerPath: string,
-    options?: {
-      numWorkers?: number;
-    },
-  ) => {
-    run(
-      method: "minify",
-      options: InternalOptions<T>,
-    ): Promise<MinimizedResult>;
-    run(method: "transform", options: string): Promise<MinimizedResult>;
-  };
 };
 type Parallel = undefined | boolean | "auto" | number;
 /**
