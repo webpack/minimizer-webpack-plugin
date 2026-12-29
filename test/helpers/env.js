@@ -14,32 +14,13 @@ const IS_WINDOWS = process.platform === "win32";
 // bundled CSS minimizers also do not reliably install on the Windows agents.
 const RUN_CSS_TESTS = NODE_MAJOR >= 22 && !IS_WINDOWS;
 
-// The `@swc/html` minimizers require Node >= 14.
-const RUN_SWC_HTML_TESTS = NODE_MAJOR >= 14;
-
-// `renderEmbeddedSource` and the `collectEmbeddedSource` / `embeddedSources`
-// passes landed in webpack 5.110; the plugin degrades to doing nothing without
-// them. Deep path, resolved at call time: it ships from 5.110, and an older
-// webpack has no such file for a static import to resolve.
-const WEBPACK_CSS_MINIFY = "webpack/lib/css/cssMinify";
-const RUN_EMBEDDED_TESTS = (() => {
-  try {
-    return typeof require(WEBPACK_CSS_MINIFY).getEmbeddedTypes === "function";
-  } catch (_err) {
-    return false;
-  }
-})();
-
 // `imagemin` is ESM-only, so anything reaching it goes through an `import()`
-// inside a jest VM context. On Node 14 that takes the worker process down with
-// a SIGSEGV instead of throwing — with the flag or without it — so the suites
-// that reach it run only where `scripts/jest.js` turns VM modules on, which is
-// also the first Node `imagemin` itself supports.
+// inside a jest VM context, which `scripts/jest.js` turns on.
 const RUN_ESM_IMPORT_TESTS = process.execArgv.includes(
   "--experimental-vm-modules",
 );
 
-// The image minimizers reach for packages the legacy rows never get: `sharp`
+// The image minimizers need optional packages: `sharp`
 // ships a native binary that the `--ignore-scripts` installs skip, and
 // `imagemin` is ESM-only.
 const IMAGE_MINIMIZER_PACKAGES = ["@napi-rs/image", "sharp", "svgo"];
@@ -48,7 +29,7 @@ const HAS_IMAGE_MINIMIZER_PACKAGES = IMAGE_MINIMIZER_PACKAGES.every((name) => {
     require(name);
 
     return true;
-  } catch (_err) {
+  } catch {
     return false;
   }
 });
@@ -56,8 +37,6 @@ const RUN_IMAGE_TESTS = HAS_IMAGE_MINIMIZER_PACKAGES && RUN_ESM_IMPORT_TESTS;
 
 module.exports = {
   RUN_CSS_TESTS,
-  RUN_EMBEDDED_TESTS,
   RUN_ESM_IMPORT_TESTS,
   RUN_IMAGE_TESTS,
-  RUN_SWC_HTML_TESTS,
 };

@@ -1,6 +1,6 @@
-import fs from "fs";
-import os from "os";
-import path from "path";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import MinimizerPlugin from "../src";
 import { readPreset, replaceExtension } from "../src/utils";
@@ -21,17 +21,6 @@ import { RUN_IMAGE_TESTS } from "./helpers/env";
  * @returns {jest.Describe} describe, or describe.skip
  */
 const describeIf = (condition) => (condition ? describe : describe.skip);
-// Renaming an asset needs `NormalModule`'s `processResult` hook to be able to
-// await. Read off what the build did rather than off a version number: the
-// release carrying it is not out yet, so a version test would claim the
-// capability on every webpack released before it.
-/**
- * @param {import("webpack").Stats} stats stats
- * @returns {boolean} true when the plugin reported that it cannot await
- */
-function reportedNoAwait(stats) {
-  return getErrors(stats).join("\n").includes("hook can await");
-}
 
 const IMAGE_RULES = [
   {
@@ -207,10 +196,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -248,10 +233,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -270,10 +251,6 @@ describe("generate option", () => {
     );
 
     const stats = await compile(compiler);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     const names = Object.keys(stats.compilation.assets);
 
@@ -302,10 +279,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -332,10 +305,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     expect(getErrors(stats)).toEqual([]);
 
     // Nothing is emitted for an inlined asset, so the rename shows up as the
@@ -360,10 +329,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -372,7 +337,7 @@ describe("generate option", () => {
   });
 });
 
-describe("generatorOptions", () => {
+describe("generator options", () => {
   /**
    * Records the options it was handed and rewrites nothing, so a test can read
    * back what reached it.
@@ -415,14 +380,13 @@ describe("generatorOptions", () => {
   }
 
   it("should hand one object to the generator", async () => {
-    const stats = await build(
-      { generatorOptions: { encodeOptions: { webp: { quality: 90 } } } },
-      records,
+    await build(
+      {},
+      {
+        implementation: records,
+        options: { encodeOptions: { webp: { quality: 90 } } },
+      },
     );
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(records.seen).toHaveLength(1);
     expect(records.seen[0]).toMatchObject({
@@ -431,47 +395,24 @@ describe("generatorOptions", () => {
   });
 
   it("should default to an empty object", async () => {
-    const stats = await build({}, records);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
+    await build({}, records);
 
     expect(records.seen).toHaveLength(1);
     // `module` and `ecma` are overlaid onto a generator's options the same way
-    // they are onto a minimizer's, so an absent `generatorOptions` is not bare.
-    expect(Object.keys(records.seen[0]).sort()).toEqual(["ecma", "module"]);
+    // they are onto a minimizer's, so an absent `options` is not bare.
+    expect(Object.keys(records.seen[0]).toSorted()).toEqual(["ecma", "module"]);
   });
 
-  it("should match an array of options to an array of generators", async () => {
-    const stats = await build(
-      { generatorOptions: [{ first: true }, { second: true }] },
-      [records, records],
-    );
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
+  it("should hand each generator of a list its own options", async () => {
+    await build({}, [
+      { implementation: records, options: { first: true } },
+      { implementation: records, options: { second: true } },
+    ]);
 
     expect(records.seen).toHaveLength(2);
     expect(records.seen[0]).toMatchObject({ first: true });
     expect(records.seen[1]).toMatchObject({ second: true });
     expect(records.seen[0]).not.toHaveProperty("second");
-  });
-
-  it("should share one object across an array of generators", async () => {
-    const stats = await build({ generatorOptions: { shared: true } }, [
-      records,
-      records,
-    ]);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
-    expect(records.seen).toHaveLength(2);
-    expect(records.seen[0]).toMatchObject({ shared: true });
-    expect(records.seen[1]).toMatchObject({ shared: true });
   });
 });
 
@@ -560,9 +501,6 @@ describe("imageminGenerate", () => {
       expect(MinimizerPlugin.imageminGenerate.supportsBinary()).toBe(true);
       // Its plugins shell out to native binaries, so it cannot leave the process.
       expect(MinimizerPlugin.imageminGenerate.supportsWorker()).toBe(false);
-      expect(MinimizerPlugin.imageminGenerate.supportsWorkerThreads()).toBe(
-        false,
-      );
       expect(MinimizerPlugin.imageminGenerate.filter("photo.png")).toBe(true);
       expect(MinimizerPlugin.imageminGenerate.filter("main.js")).toBe(false);
     });
@@ -631,10 +569,6 @@ describe("generate presets", () => {
       generate: { webp, avif },
     });
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     expect(getErrors(stats)).toEqual([]);
     // `query-image.js` imports `./image.jpg?w=100#frag`, which names no preset.
     expect(webp.calls).toBe(0);
@@ -648,10 +582,6 @@ describe("generate presets", () => {
     const { stats, assets } = await build("./fixtures/preset-image.js", {
       generate: { webp, avif },
     });
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(getErrors(stats)).toEqual([]);
     expect(webp.calls).toBe(1);
@@ -682,17 +612,12 @@ describe("generate presets", () => {
     records.supportsWorker = () => false;
     records.seen = [];
 
-    const { stats } = await build("./fixtures/preset-image.js", {
-      generate: { webp: records, avif: records },
-      generatorOptions: {
-        webp: { tag: "for-webp" },
-        avif: { tag: "for-avif" },
+    await build("./fixtures/preset-image.js", {
+      generate: {
+        webp: { implementation: records, options: { tag: "for-webp" } },
+        avif: { implementation: records, options: { tag: "for-avif" } },
       },
     });
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(records.seen).toEqual(["for-webp"]);
   });
@@ -702,10 +627,6 @@ describe("generate presets", () => {
     const { stats, assets } = await build("./fixtures/unknown-preset.js", {
       generate: { webp },
     });
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(getErrors(stats).join("\n")).toContain(
       "no 'jxl' preset in `generate`, which defines 'webp'",
@@ -717,8 +638,6 @@ describe("generate presets", () => {
 });
 
 describe("preset resolution", () => {
-  // `generate` in module mode needs a webpack that can await `processResult`,
-  // so these branches are unreachable from a build on any released one.
   it("should read the preset an asset's own name asks for", () => {
     expect(readPreset("image.jpg?as=webp")).toBe("webp");
     expect(readPreset("image.jpg?as=webp#fragment")).toBe("webp");
@@ -1226,17 +1145,6 @@ describe("generate options", () => {
     expect(webp.saw.tag).toBe("from-generate");
   });
 
-  it("should still take them from the deprecated `generatorOptions`", async () => {
-    const webp = encoderNamed("WEBP");
-    const stats = await build({
-      generate: { webp: { implementation: webp, type: "asset" } },
-      generatorOptions: { webp: { tag: "from-generator-options" } },
-    });
-
-    expect(getErrors(stats)).toEqual([]);
-    expect(webp.saw.tag).toBe("from-generator-options");
-  });
-
   it("should take them from an unnamed generator's own `options`", async () => {
     const webp = encoderNamed("WEBP");
     const stats = await build({
@@ -1306,28 +1214,6 @@ describe("generate options", () => {
     ).toThrow(
       /`threshold` and `minRatio` and `relatedName` in `generate`'s 'webp'/,
     );
-  });
-
-  it("should reject options given in both places for one generator", () => {
-    const webp = encoderNamed("WEBP");
-
-    expect(() =>
-      construct({
-        generate: { webp: { implementation: webp, options: { tag: "a" } } },
-        generatorOptions: { webp: { tag: "b" } },
-      }),
-    ).toThrow(/'webp' generator in `generate` sets its own `options`/);
-  });
-
-  it("should reject a `generatorOptions` key naming no generator", () => {
-    const webp = encoderNamed("WEBP");
-
-    expect(() =>
-      construct({
-        generate: { webp: { implementation: webp, type: "asset" } },
-        generatorOptions: { webp2: { tag: "typo" } },
-      }),
-    ).toThrow(/`generatorOptions.webp2` names no generator/);
   });
 });
 
@@ -1407,10 +1293,6 @@ describe("generate option in watch mode", () => {
 
     const first = await watcher.next();
 
-    if (reportedNoAwait(first)) {
-      return;
-    }
-
     expect(getErrors(first)).toEqual([]);
     expect(Object.keys(first.compilation.assets)).toContain("image.webp");
     expect(readBytes(compiler, first, "image.webp").toString()).toBe(
@@ -1441,10 +1323,6 @@ describe("generate option in watch mode", () => {
     watcher = new Watcher(compiler);
 
     const first = await watcher.next();
-
-    if (reportedNoAwait(first)) {
-      return;
-    }
 
     expect(Object.keys(first.compilation.assets)).toContain("image.webp");
 
@@ -1658,10 +1536,6 @@ describe("generate option with the filesystem cache", () => {
   it("should keep the rename when the module is restored from the pack", async () => {
     const first = await run();
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
     expect(getErrors(first.stats)).toEqual([]);
     expect(first.assets).toContain("image.webp");
     expect(toWebp.calls).toBe(1);
@@ -1690,10 +1564,6 @@ describe("generate option with the filesystem cache", () => {
   it("should re-encode when the image changed between runs", async () => {
     const first = await run();
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
     expect(first.assets).toContain("image.webp");
 
     fs.writeFileSync(path.join(context, "image.jpg"), Buffer.from("second"));
@@ -1712,10 +1582,6 @@ describe("generate option with the filesystem cache", () => {
   it("should re-run a changed generator against a warm pack", async () => {
     const first = await run();
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
     expect(first.assets).toContain("image.webp");
 
     const second = await run({ generate: toAvif });
@@ -1731,15 +1597,15 @@ describe("generate option with the filesystem cache", () => {
   });
 
   it("should re-run the generator when only its options changed", async () => {
-    const first = await run({ generatorOptions: { quality: 50 } });
-
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
+    await run({
+      generate: { implementation: toWebp, options: { quality: 50 } },
+    });
 
     expect(toWebp.calls).toBe(1);
 
-    const second = await run({ generatorOptions: { quality: 90 } });
+    const second = await run({
+      generate: { implementation: toWebp, options: { quality: 90 } },
+    });
 
     expect(getErrors(second.stats)).toEqual([]);
     expect(toWebp.calls).toBe(2);
@@ -1775,10 +1641,6 @@ describe("generate option with the filesystem cache", () => {
 
   it("should read an array of generators for the identity too", async () => {
     const first = await run({ generate: [toWebp] });
-
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
 
     expect(first.assets).toContain("image.webp");
     expect(toWebp.calls).toBe(1);
@@ -1889,7 +1751,7 @@ describe("generate beside the minifier", () => {
     return copy;
   };
 
-  it("should read the `.js` default where no `test` was set", async () => {
+  it("should read the default `test` where none was set", async () => {
     const copy = copier();
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
@@ -1906,9 +1768,9 @@ describe("generate beside the minifier", () => {
 
     const stats = await compile(compiler);
 
-    // The default is the plugin's, not the minifier's, so a generator written
+    // The default is the plugin's, not the minimizer's, so a generator written
     // for images is given a `test` that names them.
-    expect(copy.saw).toEqual(["main.js"]);
+    expect(copy.saw).toEqual(["main.js", "image.svg"]);
     expect(getErrors(stats)).toEqual([]);
   });
 
@@ -1954,7 +1816,7 @@ describe("generate beside the minifier", () => {
     const stats = await compile(compiler);
 
     // Both jobs run: the default minifier over the bundle, the generator over
-    // what `test` named — and `terserMinify` declines the image itself.
+    // what `test` named — and `terserMinimize` declines the image itself.
     expect(readAsset("main.js", compiler, stats)).not.toContain("\n");
     expect(
       /** @type {import("webpack").Asset} */ (
@@ -1970,7 +1832,7 @@ describe("generate beside the minifier", () => {
     expect(getErrors(stats)).toEqual([]);
   });
 
-  it("should not rename a bundle where `minify` is an empty list", async () => {
+  it("should not rename a bundle where `minimizer` is an empty list", async () => {
     /**
      * @param {boolean} withPlugin whether to apply the plugin
      * @returns {Promise<string[]>} the emitted JavaScript names
@@ -1988,7 +1850,7 @@ describe("generate beside the minifier", () => {
       if (withPlugin) {
         new MinimizerPlugin({
           test: /.*/,
-          minify: [],
+          minimizer: [],
           generate: {
             implementation: (input) => ({
               code: Buffer.from(Object.values(input)[0]),
@@ -2003,7 +1865,7 @@ describe("generate beside the minifier", () => {
 
       return Object.keys(stats.compilation.assets)
         .filter((name) => name.endsWith(".js") && !name.includes(".copy."))
-        .sort();
+        .toSorted();
     };
 
     // Nothing minifies, so nothing rewrites the bundle, so its name is the one
@@ -2011,7 +1873,7 @@ describe("generate beside the minifier", () => {
     expect(await namesFrom(true)).toEqual(await namesFrom(false));
   });
 
-  it("should minify nothing where `minify` is an empty list", async () => {
+  it("should minify nothing where `minimizer` is an empty list", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
       module: { rules: IMAGE_RULES },
@@ -2019,7 +1881,7 @@ describe("generate beside the minifier", () => {
 
     new MinimizerPlugin({
       test: /.*/,
-      minify: [],
+      minimizer: [],
       generate: {
         implementation: (input) => ({
           code: Buffer.from(Object.values(input)[0]),
@@ -2075,7 +1937,7 @@ describe("generate beside the minifier", () => {
 
       return Object.keys(stats.compilation.assets)
         .filter((name) => name.endsWith(".js"))
-        .sort();
+        .toSorted();
     };
 
     // `test` names images, so no minimizer here is ever handed the bundle:
@@ -2099,7 +1961,10 @@ describe("generate beside the minifier", () => {
       });
 
       new MinimizerPlugin({
-        minimizerOptions,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: minimizerOptions,
+        },
         generate: {
           implementation: (input) => ({
             code: Buffer.from(Object.values(input)[0]),
@@ -2113,7 +1978,7 @@ describe("generate beside the minifier", () => {
 
       return Object.keys(stats.compilation.assets)
         .filter((name) => name.endsWith(".js"))
-        .sort();
+        .toSorted();
     };
 
     // The guard above must not cost the salt its job: what terser is run with
@@ -2155,7 +2020,7 @@ describe("generate beside the minifier", () => {
 
       return Object.keys(stats.compilation.assets)
         .filter((name) => name.endsWith(".js"))
-        .sort();
+        .toSorted();
     };
 
     // Nothing can be read off a function before it is called, so the salt
@@ -2457,7 +2322,8 @@ describe("deleting the asset a file was written beside", () => {
     // The map is `related` to the asset that went, and webpack deletes what an
     // asset's `related` names: the code it maps is served compressed, not gone.
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
+      "one.js.LICENSE.txt",
       "one.js.gz",
       "one.js.map",
     ]);
@@ -2496,7 +2362,8 @@ describe("deleting the asset a file was written beside", () => {
     // The one deleting reads an original that names the other's file in its
     // `related`, and that file is nothing to do with the deletion.
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
+      "one.js.LICENSE.txt",
       "one.js.br",
       "one.js.gz",
     ]);
@@ -2526,9 +2393,11 @@ describe("deleting the asset a file was written beside", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
+      "one.js.LICENSE.txt",
       "one.js.gz",
       "two.js",
+      "two.js.LICENSE.txt",
       "two.js.gz",
     ]);
   });
@@ -2541,7 +2410,7 @@ describe("deleting the asset a file was written beside", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /\.js$/i,
-      minify: [],
+      minimizer: [],
       generate: {
         implementation: (input) => ({ code: Object.values(input)[0] }),
         type: "asset",
@@ -2552,7 +2421,7 @@ describe("deleting the asset a file was written beside", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "one.js",
       "one.js.gz",
     ]);
@@ -2566,7 +2435,7 @@ describe("deleting the asset a file was written beside", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /\.js$/i,
-      minify: [],
+      minimizer: [],
       generate: {
         implementation: (input) => ({
           code: `/* generated */${Object.values(input)[0]}`,
@@ -2612,7 +2481,7 @@ describe("deleting the asset a file was written beside", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /\.js$/i,
-      minify: [],
+      minimizer: [],
       generate: {
         inPlace: marking("in place", { filename: "[path][base]" }),
         beside: marking("beside", {
@@ -2627,7 +2496,7 @@ describe("deleting the asset a file was written beside", () => {
     // The generators run together, so the one deleting may reach the original
     // after another has written over it — and what it holds is not what it read.
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "one.js",
       "one.js.gz",
     ]);
@@ -2657,7 +2526,10 @@ describe("deleting the asset a file was written beside", () => {
     // Re-encoding a file in place names it what it was called, so there is no
     // original left beside it to delete — only the file just written.
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets)).toEqual(["one.js"]);
+    expect(Object.keys(stats.compilation.assets)).toEqual([
+      "one.js",
+      "one.js.LICENSE.txt",
+    ]);
     expect(readAsset("one.js", compiler, stats)).toMatch(
       /^\/\* generated \*\//,
     );
@@ -2785,7 +2657,7 @@ describe("generate from an asset emitted late", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /.*/,
-      minify: recording(minified),
+      minimizer: recording(minified),
       generate: {
         implementation: generate,
         type: "asset",
@@ -2799,7 +2671,7 @@ describe("generate from an asset emitted late", () => {
     // the generator wrote, to neither: minifying it is what it is not.
     expect(minified).toEqual(["one.js", "late.js"]);
     expect(generated).toEqual(["one.js", "late.js"]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "late.js",
       "late.js.gz",
       "one.js",

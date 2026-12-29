@@ -1,17 +1,15 @@
-import path from "path";
-import zlib from "zlib";
-
-import { Worker } from "jest-worker";
+import path from "node:path";
+import zlib from "node:zlib";
 
 import MinimizerPlugin from "../src/index";
-import { terserMinify } from "../src/utils.js";
+import { terserMinimize } from "../src/utils.js";
 
 import {
   compile,
   getCompiler,
   getErrors,
   getWarnings,
-  hideCompilerWorker,
+  spyCompilerWorker,
 } from "./helpers";
 
 jest.mock("os", () => {
@@ -27,29 +25,6 @@ jest.mock("os", () => {
   return { ...actualOs, ...mocked };
 });
 
-// What the pools did and when, so "no extra threads" is a sequence rather
-// than a count: a pool still running when the next one starts shows up here.
-let mockLifetime = [];
-
-jest.mock("jest-worker", () => ({
-  Worker: jest.fn().mockImplementation((workerPath) => {
-    const at = mockLifetime.filter((event) =>
-      event.startsWith("start:"),
-    ).length;
-
-    mockLifetime.push(`start:${at}`);
-
-    return {
-      transform: jest.fn((data) => require(workerPath).transform(data)),
-      end: jest.fn(() => {
-        mockLifetime.push(`end:${at}`);
-      }),
-      getStderr: jest.fn(),
-      getStdout: jest.fn(),
-    };
-  }),
-}));
-
 /**
  * @param {import("webpack").Compiler} compiler compiler
  * @param {import("webpack").Stats} stats stats
@@ -61,39 +36,14 @@ const readBytes = (compiler, stats, name) =>
     path.join(stats.compilation.outputOptions.path, name),
   );
 
-/**
- * Whether every pool was ended before the next one started, which is what
- * keeps a second pass from adding threads to a first one still running.
- * @returns {boolean} true when none overlapped
- */
-const neverOverlapped = () => {
-  let running = 0;
-
-  for (const event of mockLifetime) {
-    running += event.startsWith("start:") ? 1 : -1;
-
-    if (running > 1) {
-      return false;
-    }
-  }
-
-  return true;
-};
-
 describe("parallel across stages", () => {
-  // these cases cover the jest-worker pool
-  let restoreCompilerWorker;
-
-  beforeAll(() => {
-    restoreCompilerWorker = hideCompilerWorker();
-  });
-
   let compiler;
+  let createWorker;
 
   beforeEach(() => {
     jest.clearAllMocks();
 
-    mockLifetime = [];
+    createWorker = spyCompilerWorker();
 
     compiler = getCompiler({
       entry: {
@@ -105,31 +55,39 @@ describe("parallel across stages", () => {
     });
   });
 
-  afterAll(() => {
-    restoreCompilerWorker();
+  afterEach(() => {
+    createWorker.mockRestore();
   });
 
   it("should keep one pool when `compress` minifies beside a worker minimizer", async () => {
     new MinimizerPlugin({
-      minify: [terserMinify, MinimizerPlugin.compress],
-      minimizerOptions: [{}, { algorithm: "gzip" }],
+      minimizer: [
+        terserMinimize,
+        {
+          implementation: MinimizerPlugin.compress,
+          options: { algorithm: "gzip" },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
 
     // The two run a stage apart, and only one of them can reach a worker, so
     // the extra pass costs no pool at all.
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(neverOverlapped()).toBe(true);
-    expect(mockLifetime).toEqual(["start:0", "end:0"]);
+    expect(createWorker).toHaveBeenCalledTimes(1);
     expect(getErrors(stats)).toEqual([]);
     expect(getWarnings(stats)).toEqual([]);
   });
 
   it("should compress what the worker minified", async () => {
     new MinimizerPlugin({
-      minify: [terserMinify, MinimizerPlugin.compress],
-      minimizerOptions: [{}, { algorithm: "gzip" }],
+      minimizer: [
+        terserMinimize,
+        {
+          implementation: MinimizerPlugin.compress,
+          options: { algorithm: "gzip" },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -146,22 +104,23 @@ describe("parallel across stages", () => {
 
   it("should start no pool for `compress` on its own", async () => {
     new MinimizerPlugin({
-      minify: MinimizerPlugin.compress,
-      minimizerOptions: { algorithm: "gzip" },
+      minimizer: {
+        implementation: MinimizerPlugin.compress,
+        options: { algorithm: "gzip" },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
 
     // It declares `supportsWorker` false — its bytes have no way across — so
     // nothing is spawned rather than a pool being built and left idle.
-    expect(Worker).not.toHaveBeenCalled();
-    expect(mockLifetime).toEqual([]);
+    expect(createWorker).not.toHaveBeenCalled();
     expect(getErrors(stats)).toEqual([]);
   });
 
   it("should start no pool for a generator", async () => {
     new MinimizerPlugin({
-      minify: terserMinify,
+      minimizer: terserMinimize,
       generate: {
         implementation: MinimizerPlugin.compress,
         options: { algorithm: "gzip" },
@@ -173,13 +132,12 @@ describe("parallel across stages", () => {
     const stats = await compile(compiler);
 
     // Generating runs in process, so the only pool is the minimizer's.
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(mockLifetime).toEqual(["start:0", "end:0"]);
+    expect(createWorker).toHaveBeenCalledTimes(1);
     expect(Object.keys(stats.compilation.assets)).toContain("one.js.gz");
     expect(getErrors(stats)).toEqual([]);
   });
 
-  it("should not run two pools at once when two minimizers ask for two stages", async () => {
+  it("should ask for the same threads when two minimizers ask for two stages", async () => {
     // Self-contained: a minify function reaches the pool as source and carries
     // nothing from this module's scope with it.
     const late = (input) => ({
@@ -189,14 +147,16 @@ describe("parallel across stages", () => {
     late.getStage = (compilation) =>
       compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER;
 
-    new MinimizerPlugin({ minify: [terserMinify, late] }).apply(compiler);
+    new MinimizerPlugin({ minimizer: [terserMinimize, late] }).apply(compiler);
 
     const stats = await compile(compiler);
 
-    // Two passes, and each ends its pool before the next one starts: the
-    // threads in flight never exceed what one pass asked for.
-    expect(neverOverlapped()).toBe(true);
-    expect(mockLifetime).toEqual(["start:0", "end:0", "start:1", "end:1"]);
+    // Two passes ask for the same worker with the same number of threads, which
+    // webpack answers with one pool.
+    const [first, second] = createWorker.mock.calls;
+
+    expect(createWorker).toHaveBeenCalledTimes(2);
+    expect(second).toEqual(first);
     expect(getErrors(stats)).toEqual([]);
   });
 });

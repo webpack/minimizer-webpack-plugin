@@ -1,8 +1,9 @@
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import del from "del";
+import webpack from "webpack";
 
 import MinimizerPlugin from "../src";
 
@@ -16,31 +17,12 @@ import {
 } from "./helpers";
 import { RUN_IMAGE_TESTS } from "./helpers/env";
 
-// `renderEmbeddedSource` landed in webpack 5.110; see `jest.config.js`, which
-// skips this file where the installed webpack has no such hook. Its minify
-// functions are required by a deep path at call time for the same reason: an
-// older webpack has no such file for a static import to resolve.
-const WEBPACK_CSS_MINIFY = "webpack/lib/css/cssMinify";
-const WEBPACK_HTML_MINIFY = "webpack/lib/html/htmlMinify";
-
-const cssMinify = require(WEBPACK_CSS_MINIFY);
-const htmlMinify = require(WEBPACK_HTML_MINIFY);
+const {
+  css: { cssMinify },
+  html: { htmlMinify },
+} = webpack;
 
 const fixture = (name) => path.resolve(__dirname, "./fixtures/embedded", name);
-
-// What webpack offers of an `asset/source` module's text: through 5.112 every
-// language its name names; 5.113.0 none, since a text import is data the
-// program reads; from webpack/webpack#23500 on SVG only, which is markup to
-// render. Read off the generator rather than the version, so a release that
-// carries the fix needs no change here.
-const AssetSourceGenerator = require("webpack/lib/asset/AssetSourceGenerator");
-
-const offersAssetSource =
-  typeof AssetSourceGenerator._renderEmbedded !== "function"
-    ? "none"
-    : typeof AssetSourceGenerator._isOffered === "function"
-      ? "svg"
-      : "all";
 
 const readFixture = (name) => fs.readFileSync(fixture(name), "utf8");
 
@@ -53,28 +35,34 @@ const readFixture = (name) => fs.readFileSync(fixture(name), "utf8");
 const describeIf = (condition) => (condition ? describe : describe.skip);
 
 /**
- * A one-rule stylesheet with its declarations sorted: webpack 5.112's CSS
- * minimizer emits them in a different order than 5.110 and 5.111 did.
+ * A one-rule stylesheet with its declarations sorted: webpack
+ * releases emit them in different orders.
  * @param {string} css minified stylesheet
  * @returns {string} the stylesheet with sorted declarations
  */
 const sortDeclarations = (css) => {
   const [, selector, body] = /^([^{]+)\{(.*)\}$/.exec(css);
 
-  return `${selector}{${body.split(";").sort().join(";")}}`;
+  return `${selector}{${body.split(";").toSorted().join(";")}}`;
 };
 
 /**
  * The three minify functions webpack's own `optimization.minimize` wires into
  * one plugin instance, which is what makes this work out of the box.
- * @param {object} options plugin options
+ * @param {object=} options plugin options
+ * @param {object=} options.cssOptions options for the CSS minimizer
+ * @param {object=} options.htmlOptions options for the HTML minimizer
  * @returns {MinimizerPlugin} the plugin
  */
-const defaultPlugin = (options = {}) =>
+const defaultPlugin = ({ cssOptions, htmlOptions, ...options } = {}) =>
   new MinimizerPlugin({
     test: /\.(?:[cm]?js|css|html)(\?.*)?$/i,
-    minify: [MinimizerPlugin.terserMinify, cssMinify, htmlMinify],
-    minimizerOptions: [{}, {}, {}],
+    minimizer: [
+      MinimizerPlugin.terserMinimize,
+      { implementation: cssMinify, options: cssOptions || {} },
+      { implementation: htmlMinify, options: htmlOptions || {} },
+    ],
+
     parallel: false,
     ...options,
   });
@@ -96,13 +84,12 @@ const exported = (compiler, stats) =>
 function svgMinify(input) {
   const [[, code]] = Object.entries(input);
 
-  return { code: code.replace(/\s+/g, " ").trim() };
+  return { code: code.replaceAll(/\s+/g, " ").trim() };
 }
 
 svgMinify.getTypes = () => ["svg"];
 svgMinify.getMinimizerVersion = () => "1.0.0";
 svgMinify.supportsWorker = () => false;
-svgMinify.supportsWorkerThreads = () => false;
 svgMinify.filter = (name) => /\.svg(\?.*)?$/i.test(name);
 
 /**
@@ -115,7 +102,6 @@ function brokenMinify() {
 brokenMinify.getTypes = () => ["css"];
 brokenMinify.getMinimizerVersion = () => "1.0.0";
 brokenMinify.supportsWorker = () => false;
-brokenMinify.supportsWorkerThreads = () => false;
 brokenMinify.filter = (name) => /\.css(\?.*)?$/i.test(name);
 
 /**
@@ -128,7 +114,6 @@ function failingMinify() {
 failingMinify.getTypes = () => ["javascript"];
 failingMinify.getMinimizerVersion = () => "1.0.0";
 failingMinify.supportsWorker = () => false;
-failingMinify.supportsWorkerThreads = () => false;
 failingMinify.filter = (name) => /\.[cm]?js(\?.*)?$/i.test(name);
 
 /** @type {boolean[]} */
@@ -158,7 +143,6 @@ strangeLanguageMinify.getTypes = () => ["html"];
 strangeLanguageMinify.getEmbeddedTypes = () => ["wasm"];
 strangeLanguageMinify.getMinimizerVersion = () => "1.0.0";
 strangeLanguageMinify.supportsWorker = () => false;
-strangeLanguageMinify.supportsWorkerThreads = () => false;
 strangeLanguageMinify.filter = (name) => /\.html(\?.*)?$/i.test(name);
 
 /**
@@ -177,7 +161,6 @@ function reportingMinify() {
 reportingMinify.getTypes = () => ["css"];
 reportingMinify.getMinimizerVersion = () => "1.0.0";
 reportingMinify.supportsWorker = () => false;
-reportingMinify.supportsWorkerThreads = () => false;
 reportingMinify.filter = (name) => /\.css(\?.*)?$/i.test(name);
 
 /** @type {(string | undefined)[]} */
@@ -202,7 +185,6 @@ function asRecordingMinify(input, sourceMap, minimizerOptions) {
 asRecordingMinify.getTypes = () => ["html"];
 asRecordingMinify.getMinimizerVersion = () => "1.0.0";
 asRecordingMinify.supportsWorker = () => false;
-asRecordingMinify.supportsWorkerThreads = () => false;
 asRecordingMinify.filter = (name) => /\.html(\?.*)?$/i.test(name);
 
 describe("embedded source", () => {
@@ -234,7 +216,7 @@ describe("embedded source", () => {
     });
 
     defaultPlugin({
-      minimizerOptions: [{}, {}, { collapseWhitespace: "all" }],
+      htmlOptions: { collapseWhitespace: "all" },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -243,7 +225,7 @@ describe("embedded source", () => {
     expect(exported(compiler, stats)).toBe("<div><p>hello</div>");
   });
 
-  it("minifies the text an `asset/source` module embeds, where webpack offers it", async () => {
+  it("minifies the SVG an `asset/source` module embeds", async () => {
     const compiler = getCompiler({
       entry: fixture("entry-asset-source.js"),
       target: "node",
@@ -256,24 +238,25 @@ describe("embedded source", () => {
     // language no minimizer names has to fall through.
     defaultPlugin({
       test: /\.(?:[cm]?js|css|html|svg)(\?.*)?$/i,
-      minify: [MinimizerPlugin.terserMinify, cssMinify, htmlMinify, svgMinify],
-      minimizerOptions: [{}, {}, {}, {}],
+      minimizer: [
+        MinimizerPlugin.terserMinimize,
+        cssMinify,
+        htmlMinify,
+        svgMinify,
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
     expect(exported(compiler, stats)).toEqual({
-      icon:
-        offersAssetSource === "none"
-          ? readFixture("icon.svg")
-          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> <rect width="10" height="10" /> </svg>',
+      icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> <rect width="10" height="10" /> </svg>',
       // `.txt` names no language webpack knows, so it is never offered.
       note: "   plain   text   names   no   language   \n",
     });
   });
 
-  it("minifies the JavaScript an `asset/source` module embeds, where webpack offers it", async () => {
+  it("leaves the JavaScript an `asset/source` module embeds as written", async () => {
     const compiler = getCompiler({
       entry: fixture("entry-asset-source-js.js"),
       target: "node",
@@ -287,14 +270,8 @@ describe("embedded source", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    // terser's, reached by the file's own name — the plugin's default `test`
-    // already claims it.
-    expect(exported(compiler, stats)).toBe(
-      offersAssetSource !== "all"
-        ? readFixture("script.js")
-        : // eslint-disable-next-line no-template-curly-in-string
-          'function greet(e){return`hello, ${e}`}greet("world");',
-    );
+    // A text import other than SVG is data the program reads
+    expect(exported(compiler, stats)).toBe(readFixture("script.js"));
   });
 
   // svgo is one of the image minimizers the legacy rows never get, see
@@ -316,8 +293,7 @@ describe("embedded source", () => {
 
       defaultPlugin({
         test: /\.(?:[cm]?js|svg)(\?.*)?$/i,
-        minify: [MinimizerPlugin.terserMinify, MinimizerPlugin.svgoMinify],
-        minimizerOptions: [{}, {}],
+        minimizer: [MinimizerPlugin.terserMinimize, MinimizerPlugin.svgoMinify],
       }).apply(compiler);
 
       const stats = await compile(compiler);
@@ -333,9 +309,7 @@ describe("embedded source", () => {
         /\.svg(?:\?|$)/.test(name),
       );
 
-      expect(source).toBe(
-        offersAssetSource === "none" ? readFixture("icon.svg") : minified,
-      );
+      expect(source).toBe(minified);
       expect(Buffer.from(base64, "base64").toString("utf8")).toBe(minified);
       expect(resource).toBe(`/${file}`);
       expect(readAsset(file, compiler, stats)).toBe(minified);
@@ -353,8 +327,7 @@ describe("embedded source", () => {
     // single minimizer is configured with.
     defaultPlugin({
       test: /\.svg(\?.*)?$/i,
-      minify: svgMinify,
-      minimizerOptions: {},
+      minimizer: svgMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -386,7 +359,7 @@ describe("embedded source", () => {
     );
   });
 
-  it("leaves the module hash alone where `minify` is an empty list", async () => {
+  it("leaves the module hash alone where `minimizer` is an empty list", async () => {
     /**
      * @param {boolean} withPlugin whether to apply the plugin
      * @returns {Promise<string[]>} the emitted names
@@ -412,12 +385,12 @@ describe("embedded source", () => {
       });
 
       if (withPlugin) {
-        new MinimizerPlugin({ test: /.*/, minify: [] }).apply(compiler);
+        new MinimizerPlugin({ test: /.*/, minimizer: [] }).apply(compiler);
       }
 
       const stats = await compile(compiler);
 
-      return Object.keys(stats.compilation.assets).sort();
+      return Object.keys(stats.compilation.assets).toSorted();
     };
 
     // The embedded-source tap varies the module hash on the minimizers, and an
@@ -440,8 +413,7 @@ describe("embedded source", () => {
     // A JavaScript minimizer only. `test` still says `.css`, but no configured
     // minimizer claims that language, so the stylesheet is left as written.
     defaultPlugin({
-      minify: [MinimizerPlugin.terserMinify],
-      minimizerOptions: [{}],
+      minimizer: [MinimizerPlugin.terserMinimize],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -463,9 +435,7 @@ describe("embedded source", () => {
       },
     });
 
-    defaultPlugin({ minify: [brokenMinify], minimizerOptions: [{}] }).apply(
-      compiler,
-    );
+    defaultPlugin({ minimizer: [brokenMinify] }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -488,9 +458,7 @@ describe("embedded source", () => {
       },
     });
 
-    defaultPlugin({ minify: [reportingMinify], minimizerOptions: [{}] }).apply(
-      compiler,
-    );
+    defaultPlugin({ minimizer: [reportingMinify] }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -513,10 +481,10 @@ describe("embedded source", () => {
     await del(cacheDirectory);
 
     /**
-     * @param {object} minimizerOptions options for the CSS minimizer
+     * @param {object} cssOptions options for the CSS minimizer
      * @returns {Promise<string>} the stylesheet as it was embedded
      */
-    const buildWith = async (minimizerOptions) => {
+    const buildWith = async (cssOptions) => {
       const compiler = getCompiler({
         entry: fixture("entry-length.js"),
         target: "node",
@@ -533,9 +501,7 @@ describe("embedded source", () => {
         },
       });
 
-      defaultPlugin({ minimizerOptions: [{}, minimizerOptions, {}] }).apply(
-        compiler,
-      );
+      defaultPlugin({ cssOptions }).apply(compiler);
 
       const stats = await compile(compiler);
 
@@ -591,8 +557,7 @@ describe("embedded source", () => {
       });
 
       defaultPlugin({
-        minify: [MinimizerPlugin.terserMinify, fixture(name)],
-        minimizerOptions: [{}, {}],
+        minimizer: [MinimizerPlugin.terserMinimize, fixture(name)],
       }).apply(compiler);
 
       const stats = await compile(compiler);
@@ -625,9 +590,10 @@ describe("embedded source", () => {
       experiments: { html: true },
     });
 
-    new MinimizerPlugin({ minify: asRecordingMinify, parallel: false }).apply(
-      compiler,
-    );
+    new MinimizerPlugin({
+      minimizer: asRecordingMinify,
+      parallel: false,
+    }).apply(compiler);
 
     // The hook is called directly: a webpack that passes `as` to it is not
     // released yet, and the same module is asked under two `as` here.
@@ -762,8 +728,7 @@ describe("embedded source", () => {
       // `<style>` and JSON bodies still reach webpack's own.
       defaultPlugin({
         test: /\.html(\?.*)?$/i,
-        minify: [htmlMinify],
-        minimizerOptions: [{}],
+        minimizer: [htmlMinify],
       }).apply(compiler);
 
       const stats = await compile(compiler);
@@ -790,8 +755,7 @@ describe("embedded source", () => {
 
       defaultPlugin({
         test: /\.(?:css|svg)(\?.*)?$/i,
-        minify: [cssMinify, svgMinify],
-        minimizerOptions: [{}, {}],
+        minimizer: [cssMinify, svgMinify],
       }).apply(compiler);
 
       const stats = await compile(compiler);
@@ -823,8 +787,7 @@ describe("embedded source", () => {
         // The bundle itself is left out, so the only failure reported is the
         // one the nested body produced.
         exclude: /main\.js$/,
-        minify: [failingMinify, htmlMinify],
-        minimizerOptions: [{}, {}],
+        minimizer: [failingMinify, htmlMinify],
       }).apply(compiler);
 
       const stats = await compile(compiler);
@@ -859,8 +822,7 @@ describe("embedded source", () => {
 
       defaultPlugin({
         test: /\.html(\?.*)?$/i,
-        minify: [strangeLanguageMinify],
-        minimizerOptions: [{}],
+        minimizer: [strangeLanguageMinify],
       }).apply(compiler);
 
       const stats = await compile(compiler);
@@ -889,8 +851,7 @@ describe("embedded source", () => {
 
       defaultPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: [cssMinify],
-        minimizerOptions: [{}],
+        minimizer: [cssMinify],
       }).apply(compiler);
 
       const stats = await compile(compiler);

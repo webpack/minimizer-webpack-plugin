@@ -2,7 +2,10 @@
 
 exports[`exclude option should match snapshot for a single RegExp value: assets 1`] = `
 {
-  "entry.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -19,17 +22,17 @@ module.exports = function Bar1() {
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -51,7 +54,7 @@ module.exports = function Bar1() {
 /******/ 	
 /******/ })()
 ;",
-  "excluded2.js": "(()=>{var o={93(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(93)})();",
+  "excluded2.js": "(()=>{var r={93(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(93)})();",
 }
 `;
 
@@ -61,7 +64,10 @@ exports[`exclude option should match snapshot for a single RegExp value: warning
 
 exports[`exclude option should match snapshot for a single String value: assets 1`] = `
 {
-  "entry.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -78,17 +84,17 @@ module.exports = function Bar1() {
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -110,7 +116,7 @@ module.exports = function Bar1() {
 /******/ 	
 /******/ })()
 ;",
-  "excluded2.js": "(()=>{var o={93(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(93)})();",
+  "excluded2.js": "(()=>{var r={93(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(93)})();",
 }
 `;
 
@@ -120,7 +126,10 @@ exports[`exclude option should match snapshot for a single String value: warning
 
 exports[`exclude option should match snapshot for multiple RegExp values: assets 1`] = `
 {
-  "entry.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -137,17 +146,17 @@ module.exports = function Bar1() {
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -185,17 +194,17 @@ module.exports = function Bar2() {
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -226,7 +235,10 @@ exports[`exclude option should match snapshot for multiple RegExp values: warnin
 
 exports[`exclude option should match snapshot for multiple String values: assets 1`] = `
 {
-  "entry.js": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -243,17 +255,17 @@ module.exports = function Bar1() {
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -291,17 +303,17 @@ module.exports = function Bar2() {
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}

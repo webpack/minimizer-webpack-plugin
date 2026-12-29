@@ -69,10 +69,6 @@ export namespace cleanCssMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
    * @returns {string[]} the languages
@@ -125,10 +121,6 @@ export namespace compress {
    * @returns {boolean} false, the bytes have no way across to a worker
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
 }
 /**
  * Minify CSS using `cssnano` (via `postcss`).
@@ -147,10 +139,6 @@ export namespace cssnanoMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -181,10 +169,6 @@ export namespace cssoMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
    * @returns {string[]} the languages
@@ -212,10 +196,6 @@ export namespace esbuildMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -249,10 +229,6 @@ export namespace esbuildMinifyCss {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `esbuild` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -318,10 +294,6 @@ export namespace htmlMinifierTerser {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
    * @returns {string[]} the languages
@@ -367,10 +339,6 @@ export namespace imageminGenerate {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if `name` looks like an image
    */
@@ -404,10 +372,6 @@ export namespace imageminMinify {
    * @returns {boolean} false
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * @param {string} name asset name
    * @returns {boolean} true if `name` looks like an image
@@ -454,6 +418,9 @@ export function isDescriptor(entry: EXPECTED_ANY): boolean;
  */
 export function isPresets(generate: EXPECTED_ANY): boolean;
 /**
+ * Drops the whitespace between a JSON asset's tokens and keeps every token as
+ * written, where `JSON.stringify` would round `9007199254740993` and turn
+ * `1e400` into `null`. It prints only where `replacer` or `space` ask for it.
  * @param {Input} input input
  * @param {RawSourceMap=} sourceMap source map
  * @param {CustomOptions=} minimizerOptions options
@@ -467,7 +434,6 @@ export function jsonMinify(
 export namespace jsonMinify {
   function getMinimizerVersion(): string;
   function supportsWorker(): boolean;
-  function supportsWorkerThreads(): boolean;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -497,10 +463,6 @@ export namespace lightningCssMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `lightningcss` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -540,10 +502,6 @@ export namespace minifyHtmlNode {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `@minify-html/node` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -586,29 +544,20 @@ export namespace napiRsImageMinify {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if `@napi-rs/image` can re-encode `name` as its own format
    */
   function filter(name: string): boolean;
 }
 /**
- * Flattens the objects `minify` may hold into the implementation-and-options
- * pair the rest of the plugin reads, so a descriptor's own `options` and the
- * deprecated `minimizerOptions` end up in one place, aligned by position.
- * `filters` is parallel to `implementation`, and holds only what a descriptor
- * stated: an entry left undefined falls back to the function's own `filter`.
- * @param {EXPECTED_ANY} minify what `minify` was set to
- * @param {EXPECTED_ANY} declared what `minimizerOptions` says
+ * Flattens what `minimizer` may hold into the implementation-and-options pair
+ * the rest of the plugin reads, aligned by position. `filters` is parallel to
+ * `implementation`, and holds only what a descriptor stated: an entry left
+ * undefined falls back to the function's own `filter`.
+ * @param {EXPECTED_ANY} minimizer what `minimizer` was set to
  * @returns {{ implementation: EXPECTED_ANY, options: EXPECTED_ANY, filters?: (((name: string, info: EXPECTED_ANY) => boolean | undefined) | undefined)[] }} the pair, and the filters descriptors stated
  */
-export function normalizeMinimizers(
-  minify: EXPECTED_ANY,
-  declared: EXPECTED_ANY,
-): {
+export function normalizeMinimizers(minimizer: EXPECTED_ANY): {
   implementation: EXPECTED_ANY;
   options: EXPECTED_ANY;
   filters?: (
@@ -676,10 +625,6 @@ export namespace sharpGenerate {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if sharp can read `name`
    */
@@ -714,10 +659,6 @@ export namespace sharpMinify {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if sharp can re-encode `name` as its own format
    */
@@ -740,10 +681,6 @@ export namespace svgoMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean} true
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own — an `asset/inline` SVG reaches this and no asset.
@@ -774,10 +711,6 @@ export namespace swcMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -812,10 +745,6 @@ export namespace swcMinifyCss {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@swc/css` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -848,10 +777,6 @@ export namespace swcMinifyHtml {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `@swc/html` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -889,10 +814,6 @@ export namespace swcMinifyHtmlFragment {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@swc/html` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -915,21 +836,17 @@ export namespace swcMinifyHtmlFragment {
  * @param {ExtractCommentsOptions=} extractComments extract comments option
  * @returns {Promise<MinimizedResult>} minimized result
  */
-export function terserMinify(
+export function terserMinimize(
   input: Input,
   sourceMap?: RawSourceMap | undefined,
   minimizerOptions?: CustomOptions | undefined,
   extractComments?: ExtractCommentsOptions | undefined,
 ): Promise<MinimizedResult>;
-export namespace terserMinify {
+export namespace terserMinimize {
   /**
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -972,10 +889,6 @@ export namespace uglifyJsMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.

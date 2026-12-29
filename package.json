@@ -83,9 +83,8 @@
     "release": "npm run build && changeset publish"
   },
   "dependencies": {
-    "jest-worker": "^27.4.5",
-    "schema-utils": "^4.8.5",
-    "terser": "^5.51.0"
+    "browserslist": "^4.28.1",
+    "schema-utils": "^4.8.5"
   },
   "devDependencies": {
     "@babel/cli": "^7.28.6",
@@ -131,14 +130,15 @@
     "serialize-javascript": "^7.1.0",
     "sharp": "^0.35.0",
     "svgo": "^4.0.0",
+    "terser": "^5.51.0",
     "typescript": "^6.0.3",
     "uglify-js": "^3.19.3",
-    "webpack": "^5.113.0",
+    "webpack": "^5.114.5",
     "webpack-cli": "^7.2.2",
     "worker-loader": "^3.0.8"
   },
   "peerDependencies": {
-    "webpack": "^5.1.0"
+    "webpack": "^5.114.0"
   },
   "peerDependenciesMeta": {
     "@minify-html/node": {
@@ -186,11 +186,14 @@
     "svgo": {
       "optional": true
     },
+    "terser": {
+      "optional": true
+    },
     "uglify-js": {
       "optional": true
     }
   },
   "engines": {
-    "node": ">= 10.13.0"
+    "node": ">= 20.9.0"
   }
 }

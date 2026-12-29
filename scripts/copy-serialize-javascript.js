@@ -1,6 +1,5 @@
-// eslint-disable-next-line n/no-unsupported-features/node-builtins
-const fs = require("fs").promises;
-const path = require("path");
+const fs = require("node:fs").promises;
+const path = require("node:path");
 
 /* eslint-disable no-console */
 
@@ -36,14 +35,14 @@ async function copyIfChanged(src, dest) {
   try {
     srcContent = await fs.readFile(src, "utf8");
     srcContent = `// @ts-nocheck\n${randomBytesFallback}${srcContent}`;
-  } catch (_err) {
+  } catch {
     srcContent = null;
   }
 
   let destContent;
   try {
     destContent = await fs.readFile(dest, "utf8");
-  } catch (_err) {
+  } catch {
     destContent = null;
   }
 
@@ -69,4 +68,5 @@ const src = path.resolve(
 );
 const dest = path.resolve(__dirname, "../src/serialize-javascript.js");
 
+// eslint-disable-next-line unicorn/prefer-top-level-await -- not available in CommonJS
 copyIfChanged(src, dest);

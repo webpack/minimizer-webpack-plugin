@@ -12,7 +12,7 @@
  * @typedef {string[]} ExtractedComments
  */
 
-const path = require("path");
+const path = require("node:path");
 
 /**
  * Which production of a language an embedded body is written in, as `as` names
@@ -140,7 +140,7 @@ function packageVersion(name) {
     // Resolved to an absolute path so the walk below cannot turn a directory
     // into a bare specifier, which is what a core module's name resolves to.
     directory = path.dirname(path.resolve(require.resolve(name)));
-  } catch (_err) {
+  } catch {
     return undefined;
   }
 
@@ -150,7 +150,7 @@ function packageVersion(name) {
 
     try {
       packageJson = require(path.join(directory, "package.json"));
-    } catch (_err) {
+    } catch {
       // Not this directory; keep walking.
     }
 
@@ -182,7 +182,7 @@ function getMinimizerOptionsAt(minimizerOptions, index) {
 }
 
 const JS_FILE_RE = /^[^?#]*\.[cm]?js(?:[?#].*)?$/i;
-const JSON_FILE_RE = /^[^?#]*\.json(?:[?#].*)?$/i;
+const JSON_FILE_RE = /^[^?#]*\.(?:json|webmanifest)(?:[?#].*)?$/i;
 const HTML_FILE_RE = /^[^?#]*\.html?(?:[?#].*)?$/i;
 const CSS_FILE_RE = /^[^?#]*\.css(?:[?#].*)?$/i;
 const SVG_FILE_RE = /^[^?#]*\.svg(?:[?#].*)?$/i;
@@ -308,7 +308,7 @@ function throttleAll(limit, tasks) {
  * @param {ExtractCommentsOptions=} extractComments extract comments option
  * @returns {Promise<MinimizedResult>} minimized result
  */
-async function terserMinify(
+async function terserMinimize(
   input,
   sourceMap,
   minimizerOptions,
@@ -558,12 +558,12 @@ async function terserMinify(
 
     // A wrap moves every position, so the map terser wrote describes a script
     // that is not what comes back.
-    return { code: body === undefined ? text : body, extractedComments };
+    return { code: body ?? text, extractedComments };
   }
 
   return {
     code: /** @type {string} * */ (result.code),
-    map: result.map ? /** @type {RawSourceMap} * */ (result.map) : undefined,
+    map: /** @type {RawSourceMap | undefined} * */ (result.map || undefined),
     extractedComments,
   };
 }
@@ -571,25 +571,20 @@ async function terserMinify(
 /**
  * @returns {string | undefined} the minimizer version
  */
-terserMinify.getMinimizerVersion = () => packageVersion("terser");
-
-/**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-terserMinify.supportsWorkerThreads = () => true;
+terserMinimize.getMinimizerVersion = () => packageVersion("terser");
 
 /**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
  */
-terserMinify.getTypes = () => ["javascript"];
+terserMinimize.getTypes = () => ["javascript"];
 
 /**
  * @param {string} name asset name
  * @returns {boolean} true if `name` looks like a JavaScript file
  */
-terserMinify.filter = (name) => JS_FILE_RE.test(name);
+terserMinimize.filter = (name) => JS_FILE_RE.test(name);
 
 /* istanbul ignore next */
 /**
@@ -851,11 +846,6 @@ async function uglifyJsMinify(
 uglifyJsMinify.getMinimizerVersion = () => packageVersion("uglify-js");
 
 /**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-uglifyJsMinify.supportsWorkerThreads = () => true;
-
-/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -1095,7 +1085,7 @@ async function swcMinify(input, sourceMap, minimizerOptions, extractComments) {
   if (result.map) {
     map = JSON.parse(result.map);
 
-    // TODO workaround for swc because `filename` is not preset as in `swc` signature as for `terser`
+    // swc takes no name for its input and writes `<anon>`
     map.sources = [filename];
 
     delete map.sourcesContent;
@@ -1112,11 +1102,6 @@ async function swcMinify(input, sourceMap, minimizerOptions, extractComments) {
  * @returns {string | undefined} the minimizer version
  */
 swcMinify.getMinimizerVersion = () => packageVersion("@swc/core");
-
-/**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-swcMinify.supportsWorkerThreads = () => false;
 
 /**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
@@ -1264,11 +1249,6 @@ async function esbuildMinify(input, sourceMap, minimizerOptions) {
 esbuildMinify.getMinimizerVersion = () => packageVersion("esbuild");
 
 /**
- * @returns {boolean | undefined} true if worker thread is supported, false otherwise
- */
-esbuildMinify.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 esbuildMinify.prefersMainThread = () => true;
@@ -1288,30 +1268,52 @@ esbuildMinify.filter = (name) => JS_FILE_RE.test(name);
 
 /* istanbul ignore next */
 /**
+ * Drops the whitespace between a JSON asset's tokens and keeps every token as
+ * written, where `JSON.stringify` would round `9007199254740993` and turn
+ * `1e400` into `null`. It prints only where `replacer` or `space` ask for it.
  * @param {Input} input input
  * @param {RawSourceMap=} sourceMap source map
  * @param {CustomOptions=} minimizerOptions options
  * @returns {Promise<MinimizedResult>} minimized result
  */
 async function jsonMinify(input, sourceMap, minimizerOptions) {
-  const options =
+  const { replacer, space } =
     /** @type {{ replacer?: Parameters<typeof JSON.stringify>[1], space?: Parameters<typeof JSON.stringify>[2] }} */
-    (minimizerOptions);
+    (minimizerOptions || {});
 
   const [[, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
-  const result = JSON.stringify(
-    JSON.parse(code),
-    options.replacer,
-    options.space,
-  );
+  let parsed;
 
-  return { code: result };
+  try {
+    parsed = JSON.parse(code);
+  } catch (error) {
+    // A `.json` file may hold comments or the like for whoever reads it, which
+    // is no reason to fail the build.
+    return {
+      code,
+      warnings: [
+        `Left as written: the file is not valid JSON, ${/** @type {Error} */ (error).message}`,
+      ],
+    };
+  }
+
+  if (replacer || space) {
+    return { code: JSON.stringify(parsed, replacer, space) };
+  }
+
+  // A string, which is kept, or the whitespace between two tokens. The input is
+  // valid, so every quote outside a string opens one.
+  return {
+    code: code.replaceAll(
+      /("(?:[^"\\]|\\.)*")|[\t\n\r ]+/g,
+      (_match, string) => string || "",
+    ),
+  };
 }
 
-jsonMinify.getMinimizerVersion = () => "1.0.0";
+jsonMinify.getMinimizerVersion = () => "2.0.0";
 jsonMinify.supportsWorker = () => false;
-jsonMinify.supportsWorkerThreads = () => false;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1385,11 +1387,6 @@ htmlMinifierTerser.getMinimizerVersion = () =>
   packageVersion("html-minifier-terser");
 
 /**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-htmlMinifierTerser.supportsWorkerThreads = () => true;
-
-/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -1437,11 +1434,6 @@ async function minifyHtmlNode(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 minifyHtmlNode.getMinimizerVersion = () => packageVersion("@minify-html/node");
-
-/**
- * @returns {boolean | undefined} false because `@minify-html/node` is a native binding
- */
-minifyHtmlNode.supportsWorkerThreads = () => false;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1516,11 +1508,6 @@ async function swcMinifyHtml(input, sourceMap, minimizerOptions) {
 swcMinifyHtml.getMinimizerVersion = () => packageVersion("@swc/html");
 
 /**
- * @returns {boolean | undefined} false because `@swc/html` is a native binding
- */
-swcMinifyHtml.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 swcMinifyHtml.prefersMainThread = () => true;
@@ -1582,11 +1569,6 @@ async function swcMinifyHtmlFragment(input, sourceMap, minimizerOptions) {
 swcMinifyHtmlFragment.getMinimizerVersion = () => packageVersion("@swc/html");
 
 /**
- * @returns {boolean | undefined} false because `@swc/html` is a native binding
- */
-swcMinifyHtmlFragment.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 swcMinifyHtmlFragment.prefersMainThread = () => true;
@@ -1635,7 +1617,7 @@ async function cssnanoMinify(
       try {
         // eslint-disable-next-line no-new-func
         importESM = new Function("id", "return import(id);");
-      } catch (_err) {
+      } catch {
         importESM = null;
       }
 
@@ -1778,11 +1760,6 @@ async function cssnanoMinify(
 cssnanoMinify.getMinimizerVersion = () => packageVersion("cssnano");
 
 /**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-cssnanoMinify.supportsWorkerThreads = () => true;
-
-/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -1854,11 +1831,6 @@ async function cssoMinify(input, sourceMap, minimizerOptions) {
 cssoMinify.getMinimizerVersion = () => packageVersion("csso");
 
 /**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-cssoMinify.supportsWorkerThreads = () => true;
-
-/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -1927,7 +1899,7 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
 
   // workaround for source maps on windows
   if (generatedSourceMap) {
-    const isWindowsPathSep = require("path").sep === "\\";
+    const isWindowsPathSep = require("node:path").sep === "\\";
 
     generatedSourceMap.sources = generatedSourceMap.sources.map(
       /**
@@ -1935,7 +1907,7 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
        * @returns {string} normalized path
        */
       (item) =>
-        isWindowsPathSep ? (item || "").replace(/\\/g, "/") : item || "",
+        isWindowsPathSep ? (item || "").replaceAll("\\", "/") : item || "",
     );
   }
 
@@ -1950,11 +1922,6 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 cleanCssMinify.getMinimizerVersion = () => packageVersion("clean-css");
-
-/**
- * @returns {boolean | undefined} true if worker threads are supported
- */
-cleanCssMinify.supportsWorkerThreads = () => true;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -2087,11 +2054,6 @@ async function esbuildMinifyCss(input, sourceMap, minimizerOptions) {
 esbuildMinifyCss.getMinimizerVersion = () => packageVersion("esbuild");
 
 /**
- * @returns {boolean | undefined} false because `esbuild` is a native binding
- */
-esbuildMinifyCss.supportsWorkerThreads = () => false;
-
-/**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
  */
 esbuildMinifyCss.prefersMainThread = () => true;
@@ -2186,11 +2148,6 @@ async function lightningCssMinify(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 lightningCssMinify.getMinimizerVersion = () => packageVersion("lightningcss");
-
-/**
- * @returns {boolean | undefined} false because `lightningcss` is a native binding
- */
-lightningCssMinify.supportsWorkerThreads = () => false;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -2302,11 +2259,6 @@ async function swcMinifyCss(input, sourceMap, minimizerOptions) {
  * @returns {string | undefined} the minimizer version
  */
 swcMinifyCss.getMinimizerVersion = () => packageVersion("@swc/css");
-
-/**
- * @returns {boolean | undefined} false because `@swc/css` is a native binding
- */
-swcMinifyCss.supportsWorkerThreads = () => false;
 
 /**
  * @returns {boolean} true, the call is async and native: the main thread only starts it
@@ -2663,7 +2615,7 @@ function isPresets(generate) {
  * @returns {string} the name
  */
 function interpolateSize(filename, size) {
-  return filename.replace(/\[(width|height)\]/gi, (placeholder, key) => {
+  return filename.replaceAll(/\[(width|height)\]/gi, (placeholder, key) => {
     const value = size[/** @type {"width" | "height"} */ (key.toLowerCase())];
 
     return typeof value === "number" ? String(value) : placeholder;
@@ -2686,52 +2638,29 @@ function isDescriptor(entry) {
 }
 
 /**
- * Flattens the objects `minify` may hold into the implementation-and-options
- * pair the rest of the plugin reads, so a descriptor's own `options` and the
- * deprecated `minimizerOptions` end up in one place, aligned by position.
- * `filters` is parallel to `implementation`, and holds only what a descriptor
- * stated: an entry left undefined falls back to the function's own `filter`.
- * @param {EXPECTED_ANY} minify what `minify` was set to
- * @param {EXPECTED_ANY} declared what `minimizerOptions` says
+ * Flattens what `minimizer` may hold into the implementation-and-options pair
+ * the rest of the plugin reads, aligned by position. `filters` is parallel to
+ * `implementation`, and holds only what a descriptor stated: an entry left
+ * undefined falls back to the function's own `filter`.
+ * @param {EXPECTED_ANY} minimizer what `minimizer` was set to
  * @returns {{ implementation: EXPECTED_ANY, options: EXPECTED_ANY, filters?: (((name: string, info: EXPECTED_ANY) => boolean | undefined) | undefined)[] }} the pair, and the filters descriptors stated
  */
-function normalizeMinimizers(minify, declared) {
-  // TODO drop the `declared` fallback in the next major release, with the
-  // deprecated `minimizerOptions` it carries.
-  if (Array.isArray(minify)) {
-    if (!minify.some(isDescriptor)) {
-      return { implementation: minify, options: declared };
-    }
+function normalizeMinimizers(minimizer) {
+  const written = Array.isArray(minimizer) ? minimizer : [minimizer];
+  const each = written.map((one) =>
+    isDescriptor(one) ? one : { implementation: one },
+  );
+  const implementation = each.map((one) => one.implementation);
+  const options = each.map((one) => one.options || {});
+  const filters = each.map((one) => one.filter);
 
-    const filters = minify.map((one) =>
-      isDescriptor(one) ? one.filter : undefined,
-    );
-
-    return {
-      implementation: minify.map((one) =>
-        isDescriptor(one) ? one.implementation : one,
-      ),
-      options: minify.map((one, index) =>
-        isDescriptor(one) && typeof one.options !== "undefined"
-          ? one.options
-          : getMinimizerOptionsAt(declared, index),
-      ),
-      ...(filters.some((one) => typeof one === "function") ? { filters } : {}),
-    };
-  }
-
-  if (isDescriptor(minify)) {
-    return {
-      implementation: minify.implementation,
-      options:
-        typeof minify.options === "undefined" ? declared : minify.options,
-      ...(typeof minify.filter === "function"
-        ? { filters: [minify.filter] }
-        : {}),
-    };
-  }
-
-  return { implementation: minify, options: declared };
+  return {
+    implementation: Array.isArray(minimizer)
+      ? implementation
+      : implementation[0],
+    options: Array.isArray(minimizer) ? options : options[0],
+    ...(filters.some((one) => typeof one === "function") ? { filters } : {}),
+  };
 }
 
 /**
@@ -2795,7 +2724,7 @@ function readQuery(name, parameters) {
       continue;
     }
 
-    asked[parameter.group] = asked[parameter.group] || {};
+    asked[parameter.group] ||= {};
     asked[parameter.group][parameter.name] = value;
     asksForAnything = true;
   }
@@ -3093,11 +3022,6 @@ sharpGenerate.supportsBinary = () => true;
 sharpGenerate.supportsWorker = () => false;
 
 /**
- * @returns {boolean} false
- */
-sharpGenerate.supportsWorkerThreads = () => false;
-
-/**
  * @param {string} name asset name
  * @returns {boolean} true if sharp can read `name`
  */
@@ -3120,11 +3044,6 @@ sharpMinify.supportsBinary = () => true;
  * @returns {boolean} false
  */
 sharpMinify.supportsWorker = () => false;
-
-/**
- * @returns {boolean} false
- */
-sharpMinify.supportsWorkerThreads = () => false;
 
 /**
  * @param {string} name asset name
@@ -3438,7 +3357,7 @@ async function napiRsImageMinify(input, sourceMap, minimizerOptions) {
    * @returns {Promise<EXPECTED_ANY>} what the header says
    */
   const readMetadata = async () => {
-    metadata = metadata || (await new image.Transformer(bytes).metadata(true));
+    metadata ||= await new image.Transformer(bytes).metadata(true);
 
     return metadata;
   };
@@ -3560,11 +3479,6 @@ napiRsImageMinify.supportsBinary = () => true;
 napiRsImageMinify.supportsWorker = () => false;
 
 /**
- * @returns {boolean} false
- */
-napiRsImageMinify.supportsWorkerThreads = () => false;
-
-/**
  * @param {string} name asset name
  * @returns {boolean} true if `@napi-rs/image` can re-encode `name` as its own format
  */
@@ -3612,7 +3526,7 @@ async function imageminNormalizeConfig(imageminConfig) {
 
     try {
       requiredPlugin = (await load(prefixed)).default(pluginOptions);
-    } catch (_err) {
+    } catch {
       try {
         requiredPlugin = (await load(pluginName)).default(pluginOptions);
       } catch (error) {
@@ -3727,11 +3641,6 @@ imageminGenerate.supportsBinary = () => true;
 imageminGenerate.supportsWorker = () => false;
 
 /**
- * @returns {boolean} false
- */
-imageminGenerate.supportsWorkerThreads = () => false;
-
-/**
  * @param {string} name asset name
  * @returns {boolean} true if `name` looks like an image
  */
@@ -3754,11 +3663,6 @@ imageminMinify.supportsBinary = () => true;
  * @returns {boolean} false
  */
 imageminMinify.supportsWorker = () => false;
-
-/**
- * @returns {boolean} false
- */
-imageminMinify.supportsWorkerThreads = () => false;
 
 /**
  * @param {string} name asset name
@@ -3875,11 +3779,6 @@ async function svgoMinify(input, sourceMap, minimizerOptions) {
 svgoMinify.getMinimizerVersion = () => packageVersion("svgo");
 
 /**
- * @returns {boolean} true
- */
-svgoMinify.supportsWorkerThreads = () => true;
-
-/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own — an `asset/inline` SVG reaches this and no asset.
  * @returns {string[]} the languages
@@ -3963,7 +3862,7 @@ async function compress(input, sourceMap, minimizerOptions) {
   let options = compressionOptions || {};
 
   if (typeof run === "string") {
-    const zlib = require("zlib");
+    const zlib = require("node:zlib");
 
     run = zlib[/** @type {keyof typeof zlib} */ (algorithm)];
 
@@ -4037,11 +3936,6 @@ compress.supportsBinary = () => true;
  */
 compress.supportsWorker = () => false;
 
-/**
- * @returns {boolean} false
- */
-compress.supportsWorkerThreads = () => false;
-
 module.exports = {
   BLOCK_CONTENTS,
   CLASSIC_SCRIPT,
@@ -4082,7 +3976,7 @@ module.exports = {
   swcMinifyCss,
   swcMinifyHtml,
   swcMinifyHtmlFragment,
-  terserMinify,
+  terserMinimize,
   throttleAll,
   uglifyJsMinify,
 };

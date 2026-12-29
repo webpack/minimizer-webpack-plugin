@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node-version: [10.x, 12.x, 14.x, 16.x, 18.x, 20.x, 22.x, 24.x]
+        node-version: [20.x, 22.x, 24.x]
         webpack-version: [latest]
 
     runs-on: ${{ matrix.os }}
@@ -82,120 +82,21 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        id: calculate_architecture
-        with:
-          result-encoding: string
-          script: |
-            if ('${{ matrix.os }}' === 'macos-latest' && ('${{ matrix['node-version'] }}' === '10.x' || '${{ matrix['node-version'] }}' === '12.x' || '${{ matrix['node-version'] }}' === '14.x')) {
-              return "x64"
-            } else {
-              return ''
-            }
-
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: ${{ matrix.node-version }}
-          architecture: ${{ steps.calculate_architecture.outputs.result }}
           cache: "npm"
-
-      - name: Pin older jest in package.json (Node 10/12)
-        if: matrix.node-version == '10.x' || matrix.node-version == '12.x'
-        shell: bash
-        # Rewrite the jest devDependency before installing so npm resolves a
-        # consistent @jest/* tree. jest@30 only supports Node >=18.14.
-        run: |
-          node -e "const fs=require('fs');const p=require('./package.json');p.devDependencies.jest='^27.5.1';fs.writeFileSync('./package.json',JSON.stringify(p,null,2)+'\n');"
-
-      - name: Pin older jest in package.json (Node 14/16)
-        if: matrix.node-version == '14.x' || matrix.node-version == '16.x'
-        shell: bash
-        run: |
-          node -e "const fs=require('fs');const p=require('./package.json');p.devDependencies.jest='^29.7.0';fs.writeFileSync('./package.json',JSON.stringify(p,null,2)+'\n');"
-
-      - name: Install dependencies (old)
-        run: |
-          npm install -D typescript@4 --force
-          npm install --ignore-scripts --force
-        if: matrix.node-version == '10.x' || matrix.node-version == '12.x' || matrix.node-version == '14.x' || matrix.node-version == '16.x' || matrix.node-version == '18.x'
 
       - name: Install dependencies
         run: npm ci
-        if: matrix.node-version != '10.x' && matrix.node-version != '12.x' && matrix.node-version != '14.x' && matrix.node-version != '16.x' && matrix.node-version != '18.x'
-
-      - name: Install older cssnano (Node 10/12)
-        if: matrix.node-version == '10.x' || matrix.node-version == '12.x'
-        run: npm install -D --no-save cssnano@^5 --force
-
-      - name: Install older cssnano (Node 14/16)
-        if: matrix.node-version == '14.x' || matrix.node-version == '16.x'
-        run: npm install -D --no-save cssnano@^6 --force
-
-      - name: Install older memfs (Node 10/12)
-        # memfs@4 uses optional chaining / nullish coalescing and isn't
-        # transpiled by babel-jest (node_modules is ignored), so it can't be
-        # parsed on Node 10/12. v3 still supports legacy Node and produces the
-        # same in-memory output, so it doesn't affect snapshots.
-        if: matrix.node-version == '10.x' || matrix.node-version == '12.x'
-        run: npm install -D --no-save memfs@^3.6.0 --force
-
-      - name: Pin terser and webpack to the locked versions (Node 10/12/14)
-        # npm 6 (bundled with Node <= 14) can't read the lockfileVersion 3
-        # package-lock.json, so the install step re-resolves `terser` and
-        # `webpack` to the latest match of their ranges instead of the locked
-        # versions (and rewrites package-lock.json to v1 in the process). A newer
-        # terser or webpack changes the output, which breaks the snapshots, and a
-        # new webpack release would turn these rows red with no change here. Read
-        # the locked versions from the pristine committed lockfile and reinstall
-        # those exact versions so these rows test what the other rows test.
-        if: matrix.node-version == '10.x' || matrix.node-version == '12.x' || matrix.node-version == '14.x'
-        shell: bash
-        run: |
-          git show HEAD:package-lock.json > pristine-package-lock.json
-          TERSER_VERSION="$(node -e "process.stdout.write(require('./pristine-package-lock.json').packages['node_modules/terser'].version)")"
-          WEBPACK_VERSION="$(node -e "process.stdout.write(require('./pristine-package-lock.json').packages['node_modules/webpack'].version)")"
-          rm -f pristine-package-lock.json
-          npm install -D --no-save --ignore-scripts --force "terser@${TERSER_VERSION}" "webpack@${WEBPACK_VERSION}"
 
       - name: Install webpack ${{ matrix.webpack-version }}
         if: matrix.webpack-version != 'latest'
         run: npm i webpack@${{ matrix.webpack-version }}
 
       - name: Run tests for webpack version ${{ matrix.webpack-version }}
-        # Skip tests whose minimizers can't run on the current Node version
-        # (`-t` is a Jest test-name pattern with a negative lookahead).
-        # `swcMinify`/`swcMinifyHtml`/`swcMinifyCss` need @swc/* binaries that
-        # aren't available on Node 10/12; `htmlMinifierTerser` requires Node
-        # 14.13+; `esbuildMinify`/`esbuildMinifyCss` require Node 18+.
-        #
-        # `should work with ES modules` drives `copy-webpack-plugin`, which
-        # declares `engines.node` as `>= 20.9.0` from v14 on and calls
-        # `Array.prototype.toSorted`, so it throws `toSorted is not a
-        # function` on anything older. Only that one test uses the plugin, so
-        # it is filtered by name rather than skipping the whole file.
-        #
-        # `-u` is passed alongside the filter so Jest doesn't fail the CI run
-        # over the snapshots whose owning tests are skipped by `-t` (Jest
-        # treats them as obsolete when stdin isn't a TTY). The change is local
-        # to the runner and never committed, so strict snapshot validation
-        # still happens on the Node 20+ rows that run the full suite.
-        shell: bash
-        run: |
-          case "${{ matrix.node-version }}" in
-            10.x|12.x)
-              npm run test:coverage -- --ci -u -t '^(?!.*(swcMinify|esbuildMinify|htmlMinifierTerser|should work with ES modules)).*$'
-              ;;
-            14.x|16.x)
-              npm run test:coverage -- --ci -u -t '^(?!.*(esbuildMinify|should work with ES modules)).*$'
-              ;;
-            18.x)
-              npm run test:coverage -- --ci -u -t '^(?!.*should work with ES modules).*$'
-              ;;
-            *)
-              npm run test:coverage -- --ci
-              ;;
-          esac
+        run: npm run test:coverage -- --ci
 
       - name: Submit coverage data to codecov
         uses: codecov/codecov-action@57e3a136b779b570ffcdbf80b3bdc90e7fab3de2 # v6.0.0

@@ -7,12 +7,12 @@ function removeCWD(str) {
   let cwd = process.cwd();
 
   if (isWin) {
-    str = str.replace(/\\/g, "/");
+    str = str.replaceAll("\\", "/");
 
-    cwd = cwd.replace(/\\/g, "/");
+    cwd = cwd.replaceAll("\\", "/");
   }
 
-  return str.replace(new RegExp(cwd, "g"), "");
+  return str.replaceAll(new RegExp(cwd, "g"), "");
 }
 
 export default (errors) =>

@@ -1,6 +1,3 @@
-import { Worker } from "jest-worker";
-import webpack from "webpack";
-
 import MinimizerPlugin from "../src/index";
 
 import {
@@ -10,19 +7,6 @@ import {
   getWarnings,
   readsAssets,
 } from "./helpers";
-
-jest.mock("jest-worker", () => ({ Worker: jest.fn() }));
-
-// The plugin takes webpack's pool only where `worker_threads` loads (not on
-// Node 10 without a flag); elsewhere it keeps jest-worker.
-const describeWithThreads = (() => {
-  try {
-    require("worker_threads");
-    return describe;
-  } catch (_error) {
-    return describe.skip;
-  }
-})();
 
 /**
  * One-CPU hosts compute zero parallel workers and skip the worker branch, so
@@ -43,17 +27,7 @@ const applyWithCores = (plugin, compiler) => {
 };
 
 describe("compiler.worker", () => {
-  // `compiler.worker` arrived with webpack's `experiments.threads`.
-  const describeCompilerWorker =
-    typeof webpack.Compiler.prototype.worker === "function"
-      ? describe
-      : describe.skip;
-
-  describeCompilerWorker("real", () => {
-    beforeEach(() => {
-      Worker.mockClear();
-    });
-
+  describe("real", () => {
     it("minifies on webpack's pool when experiments.threads is on", async () => {
       const inline = getCompiler();
 
@@ -68,12 +42,11 @@ describe("compiler.worker", () => {
 
       try {
         const stats = await compile(compiler);
-        const pool = compiler._getWorkerPool();
+        const pool = compiler.getWorkerPool();
 
         expect(readsAssets(compiler, stats)).toEqual(expected);
         expect(getErrors(stats)).toEqual([]);
         expect(getWarnings(stats)).toEqual([]);
-        expect(Worker).not.toHaveBeenCalled();
         expect(workerSpy).toHaveBeenCalledWith(
           require.resolve("../src/minify"),
           { numWorkers: expect.any(Number) },
@@ -90,7 +63,6 @@ describe("compiler.worker", () => {
         await compile(compiler);
 
         expect(pool.stats.spawned).toBe(spawned);
-        expect(Worker).not.toHaveBeenCalled();
       } finally {
         await new Promise((resolve, reject) => {
           compiler.close((error) => (error ? reject(error) : resolve()));
@@ -114,7 +86,6 @@ describe("compiler.worker", () => {
 
         expect(readsAssets(compiler, stats)).toEqual(expected);
         expect(getErrors(stats)).toEqual([]);
-        expect(Worker).not.toHaveBeenCalled();
 
         const { _pool: pool } = compiler.worker(
           require.resolve("../src/minify"),
@@ -123,7 +94,7 @@ describe("compiler.worker", () => {
 
         // the configured pool stays inline; the minimizer's runs on threads,
         // unless worker_threads or a second CPU is missing
-        expect(pool).not.toBe(compiler._getWorkerPool());
+        expect(pool).not.toBe(compiler.getWorkerPool());
         expect(pool.stats.spawned).toBeLessThanOrEqual(2);
       } finally {
         await new Promise((resolve, reject) => {
@@ -135,12 +106,8 @@ describe("compiler.worker", () => {
 
   // Runs on any webpack: the stub stands in for `compiler.worker()`.
   describe("stubbed", () => {
-    beforeEach(() => {
-      Worker.mockClear();
-    });
-
-    describeWithThreads("with worker_threads", () => {
-      it("sends minify calls to compiler.worker with numWorkers", async () => {
+    describe("with worker_threads", () => {
+      it("sends the default minimizers to compiler.worker with numWorkers", async () => {
         const inline = getCompiler();
 
         new MinimizerPlugin({ parallel: false }).apply(inline);
@@ -160,14 +127,14 @@ describe("compiler.worker", () => {
 
         expect(readsAssets(compiler, stats)).toEqual(expected);
         expect(getErrors(stats)).toEqual([]);
-        expect(Worker).not.toHaveBeenCalled();
         expect(compiler.worker).toHaveBeenCalledTimes(1);
         expect(compiler.worker).toHaveBeenCalledWith(
           require.resolve("../src/minify"),
           { numWorkers: expect.any(Number) },
         );
         expect(run).toHaveBeenCalled();
-        expect(run.mock.calls.every(([method]) => method === "minify")).toBe(
+        // functions of the compiler's webpack, so they travel as source
+        expect(run.mock.calls.every(([method]) => method === "transform")).toBe(
           true,
         );
       });
@@ -183,12 +150,11 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+        applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
 
         const stats = await compile(compiler);
 
         expect(getErrors(stats)).toEqual([]);
-        expect(Worker).not.toHaveBeenCalled();
         expect(run).toHaveBeenCalledTimes(
           Object.keys(stats.compilation.assets).length,
         );
@@ -198,18 +164,6 @@ describe("compiler.worker", () => {
       });
     });
 
-    /**
-     * @param {string} workerPath the module jest-worker would load
-     * @returns {{ minify: (data: EXPECTED_ANY) => EXPECTED_ANY, transform: (data: string) => EXPECTED_ANY, end: () => void, getStdout: () => void, getStderr: () => void }} a jest-worker stand-in that runs calls here
-     */
-    const fakeJestWorker = (workerPath) => ({
-      minify: (data) => require(workerPath).minify(data),
-      transform: (data) => require(workerPath).transform(data),
-      end: jest.fn(),
-      getStdout: jest.fn(),
-      getStderr: jest.fn(),
-    });
-
     describe("minimizers preferring the main thread", () => {
       /**
        * @returns {EXPECTED_ANY} a native-like minimizer
@@ -217,7 +171,6 @@ describe("compiler.worker", () => {
       const nativeMinify = () => {
         const impl = jest.fn((input) => ({ code: Object.values(input)[0] }));
 
-        impl.supportsWorkerThreads = () => false;
         impl.prefersMainThread = () => true;
 
         return impl;
@@ -230,28 +183,12 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker });
 
-        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+        applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
 
         const stats = await compile(compiler);
 
         expect(getErrors(stats)).toEqual([]);
         expect(worker).not.toHaveBeenCalled();
-        expect(Worker).not.toHaveBeenCalled();
-        expect(impl).toHaveBeenCalled();
-      });
-
-      it("runs them on the main thread on webpack without compiler.worker", async () => {
-        const impl = nativeMinify();
-        const compiler = getCompiler();
-
-        Object.assign(compiler, { worker: undefined });
-
-        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
-
-        const stats = await compile(compiler);
-
-        expect(getErrors(stats)).toEqual([]);
-        expect(Worker).not.toHaveBeenCalled();
         expect(impl).toHaveBeenCalled();
       });
 
@@ -275,18 +212,16 @@ describe("compiler.worker", () => {
           MinimizerPlugin.minifyHtmlNode,
           MinimizerPlugin.jsonMinify,
           MinimizerPlugin.lightningCssMinify,
-          MinimizerPlugin.terserMinify,
+          MinimizerPlugin.terserMinimize,
         ]) {
           expect(prefers(fn)).toBe(false);
         }
       });
 
-      describeWithThreads("with worker_threads", () => {
-        it("keeps a synchronous minimizer without worker thread support on compiler.worker", async () => {
+      describe("with worker_threads", () => {
+        it("keeps a synchronous minimizer on compiler.worker", async () => {
           // serialized as source for `transform`, so it must not close over anything
           const impl = (input) => ({ code: Object.values(input)[0] });
-
-          impl.supportsWorkerThreads = () => false;
 
           const compiler = getCompiler();
           const run = jest.fn((method, ...args) =>
@@ -295,12 +230,11 @@ describe("compiler.worker", () => {
 
           Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-          applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+          applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
 
           const stats = await compile(compiler);
 
           expect(getErrors(stats)).toEqual([]);
-          expect(Worker).not.toHaveBeenCalled();
           expect(compiler.worker).toHaveBeenCalledTimes(1);
           expect(run).toHaveBeenCalled();
         });
@@ -319,7 +253,7 @@ describe("compiler.worker", () => {
 
           applyWithCores(
             new MinimizerPlugin({
-              minify: [MinimizerPlugin.terserMinify, impl],
+              minimizer: [MinimizerPlugin.terserMinimize, impl],
             }),
             compiler,
           );
@@ -350,7 +284,7 @@ describe("compiler.worker", () => {
         Object.assign(compiler, { worker });
 
         applyWithCores(
-          new MinimizerPlugin({ minify: [outer, native] }),
+          new MinimizerPlugin({ minimizer: [outer, native] }),
           compiler,
         );
 
@@ -359,21 +293,6 @@ describe("compiler.worker", () => {
         expect(getErrors(stats)).toEqual([]);
         expect(worker).not.toHaveBeenCalled();
       });
-    });
-
-    it("keeps jest-worker on webpack without compiler.worker", async () => {
-      Worker.mockImplementation(fakeJestWorker);
-
-      const compiler = getCompiler();
-
-      Object.assign(compiler, { worker: undefined });
-
-      applyWithCores(new MinimizerPlugin(), compiler);
-
-      const stats = await compile(compiler);
-
-      expect(getErrors(stats)).toEqual([]);
-      expect(Worker).toHaveBeenCalledTimes(1);
     });
   });
 });

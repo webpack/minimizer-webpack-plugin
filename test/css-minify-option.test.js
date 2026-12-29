@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 
 import MinimizerPlugin from "../src";
 
@@ -17,15 +17,17 @@ import {
 // install on the Windows agents.
 
 describe("css minify option", () => {
-  it("should work using when the `minify` option is `cssnanoMinify`", async () => {
+  it("should work using when the `minimizer` option is `cssnanoMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.cssnanoMinify,
+      minimizer: MinimizerPlugin.cssnanoMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -35,16 +37,20 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `cssnanoMinify` and allows to set `cssnano` options", async () => {
+  it("should work using when the `minimizer` option is `cssnanoMinify` and allows to set `cssnano` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.cssnanoMinify,
-      minimizerOptions: { disable: ["discardComments"] },
+      minimizer: {
+        implementation: MinimizerPlugin.cssnanoMinify,
+        options: { disable: ["discardComments"] },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -54,15 +60,17 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `cssoMinify`", async () => {
+  it("should work using when the `minimizer` option is `cssoMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.cssoMinify,
+      minimizer: MinimizerPlugin.cssoMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -72,16 +80,20 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `cssoMinify` and allows to set `csso` options", async () => {
+  it("should work using when the `minimizer` option is `cssoMinify` and allows to set `csso` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.cssoMinify,
-      minimizerOptions: { comments: false },
+      minimizer: {
+        implementation: MinimizerPlugin.cssoMinify,
+        options: { comments: false },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -91,15 +103,17 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `cleanCssMinify`", async () => {
+  it("should work using when the `minimizer` option is `cleanCssMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.cleanCssMinify,
+      minimizer: MinimizerPlugin.cleanCssMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -109,16 +123,20 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `cleanCssMinify` and allows to set `clean-css` options", async () => {
+  it("should work using when the `minimizer` option is `cleanCssMinify` and allows to set `clean-css` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.cleanCssMinify,
-      minimizerOptions: { format: "beautify" },
+      minimizer: {
+        implementation: MinimizerPlugin.cleanCssMinify,
+        options: { format: "beautify" },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -128,15 +146,17 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinifyCss`", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinifyCss`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.esbuildMinifyCss,
+      minimizer: MinimizerPlugin.esbuildMinifyCss,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -146,15 +166,17 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `lightningCssMinify`", async () => {
+  it("should work using when the `minimizer` option is `lightningCssMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.lightningCssMinify,
+      minimizer: MinimizerPlugin.lightningCssMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -164,15 +186,17 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinifyCss`", async () => {
+  it("should work using when the `minimizer` option is `swcMinifyCss`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: MinimizerPlugin.swcMinifyCss,
+      minimizer: MinimizerPlugin.swcMinifyCss,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -187,12 +211,16 @@ describe("css minify option", () => {
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
       parallel: true,
-      minify: MinimizerPlugin.cssnanoMinify,
-      minimizerOptions: { preset: "lite" },
+      minimizer: {
+        implementation: MinimizerPlugin.cssnanoMinify,
+        options: { preset: "lite" },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -206,25 +234,27 @@ describe("css minify option", () => {
     expect(css).toMatch(/^\.foo\{color:/);
   });
 
-  it("should work when `minify` is an array of functions using `cssnanoMinify`", async () => {
+  it("should work when `minimizer` is an array of functions using `cssnanoMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: [
-        MinimizerPlugin.cssnanoMinify,
-        // Second pass: pass-through that asserts the previous minimizer
-        // produced a string we can keep working with.
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.cssnanoMinify,
+          options: { preset: "default" },
+        },
         (data) => {
           const [[, code]] = Object.entries(data);
 
           return { code };
         },
       ],
-      minimizerOptions: [{ preset: "default" }, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -234,7 +264,7 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work and merge source maps when `minify` is an array of `terserMinify` minimizers", async () => {
+  it("should work and merge source maps when `minimizer` is an array of `terserMinimize` minimizers", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
@@ -246,8 +276,16 @@ describe("css minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify],
-      minimizerOptions: [{ mangle: false }, { mangle: true }],
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: false },
+        },
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: true },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -257,7 +295,7 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work and merge source maps when `minify` mixes `terserMinify` with `uglifyJsMinify`", async () => {
+  it("should work and merge source maps when `minimizer` mixes `terserMinimize` with `uglifyJsMinify`", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
@@ -269,8 +307,16 @@ describe("css minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [MinimizerPlugin.terserMinify, MinimizerPlugin.uglifyJsMinify],
-      minimizerOptions: [{ mangle: false }, { mangle: true }],
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: false },
+        },
+        {
+          implementation: MinimizerPlugin.uglifyJsMinify,
+          options: { mangle: true },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -280,17 +326,27 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work and merge source maps when `minify` is an array of CSS minimizers", async () => {
+  it("should work and merge source maps when `minimizer` is an array of CSS minimizers", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: [MinimizerPlugin.cssnanoMinify, MinimizerPlugin.cssnanoMinify],
-      minimizerOptions: [{ preset: "default" }, { preset: "default" }],
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.cssnanoMinify,
+          options: { preset: "default" },
+        },
+        {
+          implementation: MinimizerPlugin.cssnanoMinify,
+          options: { preset: "default" },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -300,7 +356,7 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work and merge source maps when `minify` mixes `terserMinify` with `swcMinify`", async () => {
+  it("should work and merge source maps when `minimizer` mixes `terserMinimize` with `swcMinify`", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
@@ -312,8 +368,13 @@ describe("css minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [MinimizerPlugin.terserMinify, MinimizerPlugin.swcMinify],
-      minimizerOptions: [{ mangle: false }, {}],
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: false },
+        },
+        MinimizerPlugin.swcMinify,
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -323,7 +384,7 @@ describe("css minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work and merge source maps when `minify` mixes `terserMinify` with `esbuildMinify`", async () => {
+  it("should work and merge source maps when `minimizer` mixes `terserMinimize` with `esbuildMinify`", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
@@ -335,8 +396,13 @@ describe("css minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [MinimizerPlugin.terserMinify, MinimizerPlugin.esbuildMinify],
-      minimizerOptions: [{ mangle: false }, {}],
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: false },
+        },
+        MinimizerPlugin.esbuildMinify,
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -354,8 +420,8 @@ describe("css minify option", () => {
     new MinimizerPlugin({
       test: /\.([cm]?js|json|css|html?)(\?.*)?$/i,
       parallel: false,
-      minify: [
-        MinimizerPlugin.terserMinify,
+      minimizer: [
+        MinimizerPlugin.terserMinimize,
         MinimizerPlugin.jsonMinify,
         MinimizerPlugin.cleanCssMinify,
         MinimizerPlugin.htmlMinifierTerser,
@@ -371,24 +437,28 @@ describe("css minify option", () => {
 
   // The chain runs through every CSS minimizer; `esbuild` is the
   // tightest constraint at Node >=18.
-  it("should work and merge source maps when `minify` mixes CSS minimizers using `cssnano`, `csso`, `cleanCss`, `lightningCss`, `swcCss`, and `esbuild`", async () => {
+  it("should work and merge source maps when `minimizer` mixes CSS minimizers using `cssnano`, `csso`, `cleanCss`, `lightningCss`, `swcCss`, and `esbuild`", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       entry: path.resolve(__dirname, "./fixtures/css.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
-      minify: [
-        MinimizerPlugin.cssnanoMinify,
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.cssnanoMinify,
+          options: { preset: "default" },
+        },
         MinimizerPlugin.cssoMinify,
         MinimizerPlugin.cleanCssMinify,
         MinimizerPlugin.lightningCssMinify,
         MinimizerPlugin.swcMinifyCss,
         MinimizerPlugin.esbuildMinifyCss,
       ],
-      minimizerOptions: [{ preset: "default" }, {}, {}, {}, {}, {}],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -410,13 +480,12 @@ describe("css minify option", () => {
 
     new MinimizerPlugin({
       test: /\.(?:css|html)$/i,
-      minify: [
+      minimizer: [
         MinimizerPlugin.cssnanoMinify,
-        MinimizerPlugin.htmlMinifierTerser,
-      ],
-      minimizerOptions: [
-        {},
-        { collapseWhitespace: true, removeComments: true },
+        {
+          implementation: MinimizerPlugin.htmlMinifierTerser,
+          options: { collapseWhitespace: true, removeComments: true },
+        },
       ],
     }).apply(compiler);
 

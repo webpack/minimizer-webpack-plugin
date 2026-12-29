@@ -17,7 +17,7 @@ const makeStripper = () => {
   const tokens = new Map();
 
   return (string) =>
-    string.replace(HASH, (hash) => {
+    string.replaceAll(HASH, (hash) => {
       let token = tokens.get(hash);
 
       if (token === undefined) {

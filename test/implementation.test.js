@@ -1,11 +1,11 @@
-import path from "path";
+import path from "node:path";
 
 import {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
 } from "../src/implementation.js";
-import { terserMinify } from "../src/utils.js";
+import { terserMinimize } from "../src/utils.js";
 
 describe("getImplementationModuleRef", () => {
   it("should accept a module path string", () => {
@@ -24,9 +24,9 @@ describe("getImplementationModuleRef", () => {
     expect(
       getImplementationModuleRef({
         path: "/abs/utils.js",
-        export: "terserMinify",
+        export: "terserMinimize",
       }),
-    ).toEqual({ path: "/abs/utils.js", export: "terserMinify" });
+    ).toEqual({ path: "/abs/utils.js", export: "terserMinimize" });
   });
 
   it("should ignore an empty export name", () => {
@@ -36,26 +36,26 @@ describe("getImplementationModuleRef", () => {
   });
 
   it("should return undefined for functions and other values", () => {
-    expect(getImplementationModuleRef(terserMinify)).toBeUndefined();
+    expect(getImplementationModuleRef(terserMinimize)).toBeUndefined();
     expect(getImplementationModuleRef(null)).toBeUndefined();
     expect(
-      getImplementationModuleRef({ export: "terserMinify" }),
+      getImplementationModuleRef({ export: "terserMinimize" }),
     ).toBeUndefined();
   });
 });
 
 describe("loadImplementation", () => {
   it("should return a function implementation as-is", () => {
-    expect(loadImplementation(terserMinify)).toBe(terserMinify);
+    expect(loadImplementation(terserMinimize)).toBe(terserMinimize);
   });
 
   it("should load a named export from { path, export }", () => {
     expect(
       loadImplementation({
         path: require.resolve("../src/utils.js"),
-        export: "terserMinify",
+        export: "terserMinimize",
       }),
-    ).toBe(terserMinify);
+    ).toBe(terserMinimize);
   });
 
   it("should load module.exports when it is the function", () => {
@@ -100,7 +100,7 @@ describe("loadImplementation", () => {
 
 describe("canMinifyByPath", () => {
   const utilsPath = require.resolve("../src/utils.js");
-  const pathImpl = { path: utilsPath, export: "terserMinify" };
+  const pathImpl = { path: utilsPath, export: "terserMinimize" };
 
   it("should allow a single path implementation", () => {
     expect(
@@ -126,7 +126,7 @@ describe("canMinifyByPath", () => {
   it("should reject an inline function implementation", () => {
     expect(
       canMinifyByPath({
-        minimizer: { implementation: terserMinify },
+        minimizer: { implementation: terserMinimize },
       }),
     ).toBe(false);
   });
@@ -173,31 +173,14 @@ describe("canMinifyByPath", () => {
     ).toBe(true);
   });
 
-  it("should reject a RegExp option when the worker cannot transfer it", () => {
+  it("should allow a RegExp option", () => {
     expect(
-      canMinifyByPath(
-        {
-          minimizer: {
-            implementation: pathImpl,
-            options: { comments: /license/i },
-          },
+      canMinifyByPath({
+        minimizer: {
+          implementation: pathImpl,
+          options: { comments: /license/i },
         },
-        { enableWorkerThreads: false },
-      ),
-    ).toBe(false);
-  });
-
-  it("should allow a RegExp option when the worker can transfer it", () => {
-    expect(
-      canMinifyByPath(
-        {
-          minimizer: {
-            implementation: pathImpl,
-            options: { comments: /license/i },
-          },
-        },
-        { enableWorkerThreads: true },
-      ),
+      }),
     ).toBe(true);
   });
 
@@ -221,7 +204,7 @@ describe("canMinifyByPath", () => {
       canMinifyByPath({
         minimizer: { implementation: [pathImpl] },
         embedded: {
-          implementation: [pathImpl, terserMinify],
+          implementation: [pathImpl, terserMinimize],
           options: [{}, {}],
           claims: [[], []],
           offers: [[], []],

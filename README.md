@@ -13,32 +13,38 @@
 
 # minimizer-webpack-plugin
 
-This plugin minifies your assets in a webpack build. It ships with several
-built-in minimizers covering JavaScript, JSON, HTML, CSS, and images — pick one
-with the [`minify`](#minify) option and target the right files with
-[`test`](#test).
+This plugin minifies your assets in a webpack build. Out of the box it minifies
+JavaScript, CSS, JSON, XML and SVG with the minimizers webpack ships, so there
+is nothing else to install. More built-in minimizers cover HTML, images and
+other engines — pick them with the [`minimizer`](#minimizer) option and target
+the right files with [`test`](#test).
 
 JavaScript minimizers:
 
-- [`terser`](https://github.com/terser/terser) — `MinimizerPlugin.terserMinify` (default). The same JavaScript-based minifier that webpack uses out of the box; produces small, well-tested output and supports the full set of `extractComments` modes.
+- webpack's own — `webpack.javascript.jsMinify` (default). Ships with webpack, so it needs no extra dependency. See [webpack's own minimizers](#webpacks-own-minimizers).
+- [`terser`](https://github.com/terser/terser) — `MinimizerPlugin.terserMinimize`. A JavaScript-based minifier with small, well-tested output and the full set of `extractComments` modes. Requires `npm install --save-dev terser`.
 - [`uglify-js`](https://github.com/mishoo/UglifyJS) — `MinimizerPlugin.uglifyJsMinify`. ES5-only minifier, useful when you specifically need UglifyJS-compatible output. Requires `npm install --save-dev uglify-js`.
 - [`@swc/core`](https://github.com/swc-project/swc) — `MinimizerPlugin.swcMinify`. A very fast Rust-based JavaScript/TypeScript minifier. Requires `npm install --save-dev @swc/core`.
 - [`esbuild`](https://github.com/evanw/esbuild) — `MinimizerPlugin.esbuildMinify`. An extremely fast JS bundler/minifier; legal comments are always preserved (no `extractComments` support). Requires `npm install --save-dev esbuild`.
 
 JSON minimizer:
 
-- `JSON.stringify` — `MinimizerPlugin.jsonMinify`. Built in (no extra dependency); supports `space` and `replacer` options.
+- `MinimizerPlugin.jsonMinify` (default). Built in (no extra dependency). Drops the whitespace and leaves every value as written; `space` and `replacer` options go through `JSON.stringify`.
+
+XML and SVG minimizer:
+
+- webpack's own — `webpack.html.xmlMinify` (default). Ships with webpack, so it needs no extra dependency.
 
 HTML minimizers:
 
-- webpack's own — `webpack.html.syntax.htmlMinify`. Ships with webpack (`>= 5.111.0`), so it needs no extra dependency, and it is the one that minifies what a document nests: an inline `<style>`, every `style=""`, a `<script>`, an `<svg>` subtree. See [webpack's own minimizers](#webpacks-own-minimizers).
+- webpack's own — `webpack.html.htmlMinify`. Ships with webpack, so it needs no extra dependency, and it is the one that minifies what a document nests: an inline `<style>`, every `style=""`, a `<script>`, an `<svg>` subtree. See [webpack's own minimizers](#webpacks-own-minimizers).
 - [`html-minifier-terser`](https://github.com/terser/html-minifier-terser) — `MinimizerPlugin.htmlMinifierTerser`. JavaScript-based, no native dependency. Requires `npm install --save-dev html-minifier-terser`.
 - [`@swc/html`](https://github.com/swc-project/swc) — `MinimizerPlugin.swcMinifyHtml` (full HTML documents) and `MinimizerPlugin.swcMinifyHtmlFragment` (HTML fragments, e.g. `<template>` content). Very fast Rust-based platform for the Web. Requires `npm install --save-dev @swc/html`.
 - [`@minify-html/node`](https://github.com/wilsonzlin/minify-html) — `MinimizerPlugin.minifyHtmlNode`. A Rust HTML minifier optimised for speed and effectiveness. Requires `npm install --save-dev @minify-html/node`.
 
 CSS minimizers:
 
-- webpack's own — `webpack.css.syntax.cssMinify`. Ships with webpack (`>= 5.111.0`), so it needs no extra dependency, and it minifies the CSS a stylesheet or a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
+- webpack's own — `webpack.css.cssMinify` (default). Ships with webpack, so it needs no extra dependency, and it minifies the CSS a stylesheet or a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
 - [`cssnano`](https://cssnano.github.io/cssnano/) — `MinimizerPlugin.cssnanoMinify`. Built on top of [PostCSS](https://postcss.org/). Requires `npm install --save-dev cssnano postcss`.
 - [`csso`](https://github.com/css/csso) — `MinimizerPlugin.cssoMinify`. A CSS minifier with structural optimisations. Requires `npm install --save-dev csso`.
 - [`clean-css`](https://github.com/clean-css/clean-css) — `MinimizerPlugin.cleanCssMinify`. A widely-used CSS optimiser. Requires `npm install --save-dev clean-css`.
@@ -62,22 +68,22 @@ Transport encodings:
   asset so a server can serve it under `Content-Encoding`. Takes `algorithm` — a
   `zlib` function's name (`gzip`, `brotliCompress`, `deflate`, `zstdCompress`, …)
   or one of your own — and `compressionOptions` for it, and needs no extra
-  dependency. Give it to [`minify`](#minify) to compress an asset **in place**,
+  dependency. Give it to [`minimizer`](#minimizer) to compress an asset **in place**,
   or to [`generate`](#generate) as an `asset` generator to write the compressed
   file **beside** the original; either way it puts itself after the minimizers,
   through a `getStage` of its own.
 
 All of the non-default minimizers are declared as **optional** peer
 dependencies — install only the ones you actually use. One plugin instance
-covers several languages at once: give [`minify`](#minify) an array and each
+covers several languages at once: give [`minimizer`](#minimizer) an array and each
 minimizer is offered only the assets its own `filter` accepts, so JS, CSS,
 HTML and JSON share a single worker pool (see [Examples](#examples)).
 
 ## Getting Started
 
-Webpack v5 comes with the latest `minimizer-webpack-plugin` out of the box.
-If you are using Webpack v5 or above and wish to customize the options, you will still need to install `minimizer-webpack-plugin`.
-Using Webpack v4, you have to install `terser-webpack-plugin` v4 (`minimizer-webpack-plugin` is only published for Webpack v5+).
+This version needs Node.js `>= 20.9.0` and webpack `>= 5.114.0`. webpack 5 itself
+depends on `minimizer-webpack-plugin` v5, so install this one to use it. Coming
+from v5, see [Migrating from v5](#migrating-from-v5).
 
 To begin, you'll need to install `minimizer-webpack-plugin`:
 
@@ -131,8 +137,7 @@ Using supported `devtool` values enable source map generation.
 - **[`include`](#include)**
 - **[`exclude`](#exclude)**
 - **[`parallel`](#parallel)**
-- **[`minify`](#minify)**
-- **[`minimizerOptions`](#minimizeroptions)** (deprecated)
+- **[`minimizer`](#minimizer)**
 - **[`generate`](#generate)**
 - **[`extractComments`](#extractcomments)**
 
@@ -144,7 +149,7 @@ Type:
 type test = string | RegExp | (string | RegExp)[];
 ```
 
-Default: `/\.m?js(\?.*)?$/i`
+Default: `*.js`, `*.mjs`, `*.cjs`, `*.css`, `*.json`, `*.webmanifest`, `*.svg` and `*.xml`, or JavaScript only (`/\.[cm]?js(\?.*)?$/i`) where [`minimizer`](#minimizer) is set
 
 Test to match files against.
 
@@ -227,13 +232,20 @@ type parallel = boolean | number;
 
 Default: `true`
 
-Use multi-process parallel running to improve the build speed.
+Use worker threads to improve the build speed.
 
-Default number of concurrent runs: `os.cpus().length - 1` or `os.availableParallelism() - 1` (if this function is supported).
+Default number of concurrent runs: `os.availableParallelism() - 1`.
 
-On a webpack version with `compiler.worker()`, every minimizer runs on webpack's threads instead of `jest-worker`. Without `experiments.threads`, `parallel` sets how many threads the compiler starts for each build, as before. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number. Older webpack keeps `jest-worker`.
+Minimizers run on webpack's own threads (`compiler.worker()`). Without `experiments.threads`, `parallel` sets how many threads the compiler starts for each build. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number.
 
-Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMinifyHtmlFragment`, `esbuildMinifyCss`, `swcMinifyCss`; they declare `prefersMainThread()`) run in the webpack process on every webpack version, `parallel` of them at once: `swc` and `esbuild` do their work off the JavaScript thread, so a thread or a child process would only add a copy of every source and result. Synchronous ones (`minifyHtmlNode`, `lightningCssMinify`, `jsonMinify`) keep the pool, since in the webpack process they would run one asset at a time. On 2,500 assets, `swcMinify` took 2.5 s and 456 MB this way, 3.7 s and 746 MB on threads, and 4.1 s and 950 MB on `jest-worker`'s child processes.
+Some minimizers run in the webpack process instead:
+
+| Minimizer                                                                                                  | Why                                                                               |
+| :--------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMinifyHtmlFragment`, `esbuildMinifyCss`, `swcMinifyCss` | Native and async: they work off the JavaScript thread, `parallel` of them at once |
+| `jsonMinify`                                                                                               | A thread would cost more than the work                                            |
+| `xmlMinify`                                                                                                | It keeps the bytes as they are encoded, which a thread would not                  |
+| The image minimizers                                                                                       | They do their own threading                                                       |
 
 > **Note**
 >
@@ -241,11 +253,11 @@ Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMini
 
 > **Warning**
 >
-> If you use **Circle CI** or any other environment that doesn't provide the real available count of CPUs then you need to explicitly set up the number of CPUs to avoid `Error: Call retries were exceeded` (see [#143](https://github.com/webpack/minimizer-webpack-plugin/issues/143), [#202](https://github.com/webpack/minimizer-webpack-plugin/issues/202)).
+> If you use **Circle CI** or any other environment that doesn't provide the real available count of CPUs then you need to explicitly set up the number of threads.
 
 #### `boolean`
 
-Enable/disable multi-process parallel running.
+Enable/disable worker threads.
 
 **webpack.config.js**
 
@@ -264,7 +276,7 @@ module.exports = {
 
 #### `number`
 
-Enable multi-process parallel running and set number of concurrent runs.
+Enable worker threads and set the number of concurrent runs.
 
 **webpack.config.js**
 
@@ -281,7 +293,7 @@ module.exports = {
 };
 ```
 
-### `minify`
+### `minimizer`
 
 Type:
 
@@ -349,17 +361,27 @@ interface minimizer {
   options?: Record<string, any>;
 }
 
-type minify = minifyFn | (minifyFn | minimizer)[] | minimizer;
+type minimizerOption = minifyFn | (minifyFn | minimizer)[] | minimizer;
 // An empty array is nothing to minify.
 ```
 
-Default: `MinimizerPlugin.terserMinify`
+Default:
 
-Which minimizer runs, and the options it runs with. By default the plugin uses
-[terser](https://github.com/terser/terser); overriding it is also how you test
-an unpublished version or a fork. The default stands whether or not a
-[`generate`](#generate) was configured too, and so does [`test`](#test)'s: the
-JavaScript minifier and the names it reads are what this plugin is.
+| Assets                  | Minimizer                     |
+| :---------------------- | :---------------------------- |
+| `.js`, `.mjs`, `.cjs`   | `webpack.javascript.jsMinify` |
+| `.css`                  | `webpack.css.cssMinify`       |
+| `.json`, `.webmanifest` | `MinimizerPlugin.jsonMinify`  |
+| `.svg`, `.xml`          | `webpack.html.xmlMinify`      |
+
+Which minimizer runs, and the options it runs with. The default ones come from
+the webpack running the build. `cssMinify` and `xmlMinify` write for the
+browsers a `browserslist` [`target`](https://webpack.js.org/configuration/target/)
+selects, or browserslist's `defaults` where the target names none.
+
+Setting `minimizer` replaces all of the defaults, and [`test`](#test) then
+reads JavaScript only, so widen it for a minimizer of anything else. A
+[`generate`](#generate) configured beside it changes neither.
 
 Nothing minifying is an **empty array** rather than a missing value, for an
 instance whose whole job is its `generate`:
@@ -367,7 +389,7 @@ instance whose whole job is its `generate`:
 ```js
 new MinimizerPlugin({
   test: /.*/,
-  minify: [],
+  minimizer: [],
   generate: {
     implementation: MinimizerPlugin.compress,
     options: { algorithm: "gzip" },
@@ -383,7 +405,7 @@ of value does.
 
 > **Warning**
 >
-> **Always use `require` inside `minify` function when `parallel` option enabled**.
+> **Always use `require` inside a minimizer function when `parallel` option enabled**.
 
 #### `object`
 
@@ -397,7 +419,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinify,
           options: { mangle: false },
         },
@@ -409,21 +431,21 @@ module.exports = {
 
 `options` reaches the minify function as its third argument, and what it takes
 is that minimizer's own: Terser's
-[minify options](https://github.com/terser/terser#minify-options) for the
-default one, and the tables in
+[minify options](https://github.com/terser/terser#minify-options) for
+`terserMinimize`, and the tables in
 [webpack's own minimizers](#webpacks-own-minimizers) for `cssMinify` and
 `htmlMinify`.
 
 `implementation` may also name a **module path** rather than hold the function
 itself — a string, or `{ path, export }` for a named export, the way
 `sass-loader` takes its `implementation`. A worker then `require`s the
-minimizer, which is what the default terser is named by; one written as a
+minimizer; one written as a
 function is handed over as source for the worker to rebuild with `new
 Function`:
 
 ```js
 new MinimizerPlugin({
-  minify: {
+  minimizer: {
     // Or the string on its own, where the module exports the function itself.
     implementation: {
       path: require.resolve("./my-minifier"),
@@ -448,7 +470,7 @@ wrapping it.
 
 ```js
 new MinimizerPlugin({
-  minify: {
+  minimizer: {
     implementation: MinimizerPlugin.sharpMinify,
     options: { encodeOptions: { jpeg: { quality: 80 } } },
     filter: (name) => !name.includes("do-not-touch"),
@@ -463,7 +485,7 @@ and `module`, from the asset's own `javascriptModule` info or its `.mjs` /
 `.cjs` extension. Setting either yourself wins, including `module: false`.
 
 <details>
-<summary>The default minimizer's options, written out</summary>
+<summary><code>terserMinimize</code> options, written out</summary>
 
 ```js
 module.exports = {
@@ -471,8 +493,8 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
-          implementation: MinimizerPlugin.terserMinify,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
           options: {
             ecma: undefined,
             parse: {},
@@ -519,9 +541,9 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: [
+        minimizer: [
           {
-            implementation: MinimizerPlugin.terserMinify,
+            implementation: MinimizerPlugin.terserMinimize,
             options: { mangle: false },
           },
           { implementation: MinimizerPlugin.swcMinify },
@@ -538,7 +560,7 @@ the same minimizer runs twice over different assets:
 ```js
 new MinimizerPlugin({
   test: /\.(jpe?g|png)$/i,
-  minify: [
+  minimizer: [
     {
       implementation: MinimizerPlugin.sharpMinify,
       options: { encodeOptions: { jpeg: { quality: 60 } } },
@@ -555,8 +577,8 @@ new MinimizerPlugin({
 
 This is also what lets **one plugin instance and one worker pool** handle every
 asset type: each built-in ships with a `filter` matching its natural
-extension, so JS, CSS, HTML and JSON need no second instance. `test` still
-defaults to JS only, so widen it to let the other assets reach the dispatcher:
+extension, so JS, CSS, HTML and JSON need no second instance. `test`
+defaults to JS only where `minimizer` is set, so widen it to let the other assets reach the dispatcher:
 
 ```js
 module.exports = {
@@ -565,8 +587,8 @@ module.exports = {
     minimizer: [
       new MinimizerPlugin({
         test: /\.(?:[cm]?js|css|html?|json)(\?.*)?$/i,
-        minify: [
-          { implementation: MinimizerPlugin.terserMinify },
+        minimizer: [
+          { implementation: MinimizerPlugin.terserMinimize },
           { implementation: MinimizerPlugin.cssnanoMinify },
           { implementation: MinimizerPlugin.htmlMinifierTerser },
           { implementation: MinimizerPlugin.jsonMinify },
@@ -592,7 +614,7 @@ and each answering a question the plugin would otherwise have to guess at.
 ```js
 // Can be async
 const minify = (input, sourceMap, minimizerOptions, extractsComments, info) => {
-  // Whatever the `minify` option's `options` holds reaches the third argument
+  // Whatever the `minimizer` option's `options` holds reaches the third argument
   // You can use `minimizerOptions.myCustomOption`
 
   // `info` is the asset's info, as webpack has it (e.g. `info.javascriptModule`);
@@ -615,7 +637,7 @@ minify.getMinimizerVersion = () => {
 
   try {
     packageJson = require("uglify-module/package.json");
-  } catch (error) {
+  } catch {
     // Ignore
   }
 
@@ -660,7 +682,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
+        minimizer: {
           implementation: minify,
           options: { myCustomOption: true },
         },
@@ -704,40 +726,6 @@ nests something of its own is reached too. `as` says which production of
 `type` the body is; a `style=""` is `"block-contents"` rather than a whole
 stylesheet. [Embedded source](#embedded-source) has the whole picture.
 
-### `minimizerOptions`
-
-> **Note**
->
-> **Deprecated**, and to be removed in the next major release. Give a
-> minimizer its options in [`minify`](#minify) instead, which keeps one
-> minimizer's configuration in one place. It keeps working, and setting the
-> options for one minimizer in both places is an error.
-
-Type:
-
-```ts
-type minimizerOptions = Record<string, any> | Record<string, any>[];
-```
-
-Default: [Terser's](https://github.com/terser/terser#minify-options)
-
-Options for the active minimizer, given away from it. With an array of
-minimizers it may be an array too — each element goes to the minimizer at the
-same index — or one object every minimizer is handed. It is still the only way
-to configure the **default** minimizer without naming it:
-
-```js
-module.exports = {
-  optimization: {
-    minimize: true,
-    minimizer: [new MinimizerPlugin({ minimizerOptions: { mangle: false } })],
-  },
-};
-```
-
-`terserOptions` is a deprecated alias of it — passing either is equivalent, and
-`minimizerOptions` wins if both are set.
-
 ### `generate`
 
 Type:
@@ -778,7 +766,7 @@ Default: `undefined`
 Rewrites a module's own bytes **as it is built**, rather than an asset after
 the build. That is the one point at which a re-encoding can also **rename** —
 return a `filename` and the asset is emitted under it, with every reference in
-the bundle following. [`minify`](#minify) cannot: an asset's name is decided
+the bundle following. [`minimizer`](#minimizer) cannot: an asset's name is decided
 during code generation, so renaming there would leave the bundle pointing at a
 URL nothing emits.
 
@@ -896,7 +884,6 @@ interchangeable — they read different input, at different points in the build:
 | Picked by                      | `?as=<name>` on the import                 | `test` / `include` / `exclude`, then `filter`                                                   |
 | Reaches a file nothing imports | no                                         | yes — copied assets included                                                                    |
 | Fields it reads                | `implementation`, `options`                | those plus `filename`, `filter`, `deleteOriginalAssets`, `threshold`, `minRatio`, `relatedName` |
-| webpack                        | **5.111** or newer                         | any supported version                                                                           |
 
 **`"import"`** is the only point at which a rename can reach the bundle: the
 asset is named while its module is built, so every reference follows it. The
@@ -986,7 +973,7 @@ on.
 
 **When** a generator runs is not among them, because it is not the config's to
 say: the implementation declares it through a `getStage` of its own, the way it
-declares everything else about itself — see [`minify`](#minify). Compressing has
+declares everything else about itself — see [`minimizer`](#minimizer). Compressing has
 to read the bytes a user downloads, so `MinimizerPlugin.compress` asks for
 `PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER` and runs after every minimizer has had
 its say; one that asks for nothing runs where minifying does. The **name its
@@ -999,7 +986,7 @@ already carrying it, so nothing reads its own output back.
 `MinimizerPlugin.compress` ships with the plugin and is written against that.
 `algorithm` says which compression to run — a `zlib` function's name, or one of
 your own taking `(input, options, callback)` — and `compressionOptions` is what
-that algorithm is run with, the way `terserMinify` takes terser's own options.
+that algorithm is run with, the way `terserMinimize` takes terser's own options.
 Here it is as an `asset` generator, which writes the compressed file beside the
 one it read, so both survive and the URL says which is which:
 
@@ -1043,10 +1030,10 @@ best level, brotli's best quality); name `compressionOptions` to say otherwise.
 
 #### Compressing with minifying, and without
 
-The example above does both: `minify` defaults to terser, so the bundle is
+The example above does both: `minimizer` keeps its defaults, so the bundle is
 minified and the compressed files are written from what minification produced.
 That is the shape to want — one pass of filtering, one cache, and `stage`
-ordering the two — and it needs nothing said about `minify` at all:
+ordering the two — and it needs nothing said about `minimizer` at all:
 
 ```js
 new MinimizerPlugin({
@@ -1061,13 +1048,13 @@ new MinimizerPlugin({
 ```
 
 Compressing **only** — an instance that must not touch what it reads — says so
-with an empty list of minimizers. `test` is then yours to state too, since the
-`.js` default belongs to minifying:
+with an empty list of minimizers. `test` is then yours to state too, since its
+default belongs to minifying:
 
 ```js
 new MinimizerPlugin({
   test: /.*/,
-  minify: [],
+  minimizer: [],
   generate: {
     implementation: MinimizerPlugin.compress,
     options: { algorithm: "gzip" },
@@ -1081,8 +1068,8 @@ Nothing is minified, no asset is marked `minimized`, and the bundle keeps the
 name it would have had without this plugin — an instance that rewrites nothing
 salts no hash.
 
-It is an ordinary minimizer too, so [`minify`](#minify) takes it the way it
-takes `terserMinify` or `swcMinify`. There it compresses the asset **in place**
+It is an ordinary minimizer too, so [`minimizer`](#minimizer) takes it the way it
+takes `terserMinimize` or `swcMinify`. There it compresses the asset **in place**
 rather than beside it — the shape for a server that says what the encoding is
 through `Content-Encoding` while the URL stays as it was:
 
@@ -1095,8 +1082,10 @@ module.exports = {
     minimizer: [
       new MinimizerPlugin({
         test: /\.js$/i,
-        minify: MinimizerPlugin.compress,
-        minimizerOptions: { algorithm: "gzip" },
+        minimizer: {
+          implementation: MinimizerPlugin.compress,
+          options: { algorithm: "gzip" },
+        },
       }),
     ],
   },
@@ -1112,8 +1101,8 @@ minification produced:
 ```js
 new MinimizerPlugin({
   test: /\.js$/i,
-  minify: [
-    { implementation: MinimizerPlugin.terserMinify },
+  minimizer: [
+    { implementation: MinimizerPlugin.terserMinimize },
     {
       implementation: MinimizerPlugin.compress,
       options: { algorithm: "brotliCompress" },
@@ -1125,7 +1114,7 @@ new MinimizerPlugin({
 `ecma` is filled in from
 [`output.environment`](https://webpack.js.org/configuration/output/#outputenvironment)
 unless a generator's options set it, the same way it is for a minimizer's —
-see [`minify`](#minify).
+see [`minimizer`](#minimizer).
 
 `filename` is a
 [webpack filename template](https://webpack.js.org/configuration/output/#outputfilename)
@@ -1150,23 +1139,22 @@ them; a plugin applied by hand after `webpack()` returns is too late to reach
 it, and a changed generator would then be ignored until the cache directory is
 removed.
 
-> **Note**
->
-> **Note**
->
-> `generatorOptions` is kept as a deprecated way of giving a generator its
-> options — one object for one generator, an array positionally matching an
-> array of them, or keyed by name where `generate` names its generators. Prefer
-> a generator's own `options`. Setting both for one generator is an error, and
-> a key naming no generator is an error rather than silently doing nothing.
+Several generators run in order over one module, each reading what the last
+produced, as a list. Each entry is a function or an object with its own
+`options`:
 
-> **Note**
->
-> An `"import"` generator needs a webpack whose `NormalModule` `processResult`
-> hook can be awaited (**5.111** or newer), since that is where a rename has to
-> happen. On an older webpack the plugin reports an error rather than silently
-> generating nothing. An `"asset"` generator does not use that hook and works on
-> any supported webpack.
+```js
+new MinimizerPlugin({
+  test: /\.(jpe?g|png)$/i,
+  generate: [
+    { implementation: resize, options: { width: 800 } },
+    {
+      implementation: MinimizerPlugin.sharpGenerate,
+      options: { encodeOptions: { webp: { quality: 90 } } },
+    },
+  ],
+});
+```
 
 ### `extractComments`
 
@@ -1429,7 +1417,7 @@ The banner text that points to the extracted file and will be added at the top o
 
 It can be `false` (no banner), a `String`, or a `function<(string) -> String>` that will be called with the filename where the extracted comments have been stored.
 
-The banner will be wrapped in a comment: `/*! … */` by default, or whatever the `minify` function's `formatBanner` helper returns. An HTML minimizer needs one, since a `/*!` line is text in a document:
+The banner will be wrapped in a comment: `/*! … */` by default, or whatever the minimizer function's `formatBanner` helper returns. An HTML minimizer needs one, since a `/*!` line is text in a document:
 
 ```js
 minify.formatBanner = (banner) => `<!-- ${banner} -->`;
@@ -1471,8 +1459,7 @@ module.exports = {
 
 Source written in one language that reaches the bundle inside another is
 minified too, which no asset carries and an asset-level minimizer therefore
-never sees. It needs no option (webpack `>= 5.110.0`; older versions reach only
-what an asset nests inside itself).
+never sees. It needs no option.
 
 Such source has no filename, so `test` / `include` / `exclude` and each
 minimizer's `filter` — all of which match filenames — cannot dispatch it.
@@ -1483,9 +1470,10 @@ function states for itself:
 myCssMinifier.getTypes = () => ["css"];
 ```
 
-webpack's own `cssMinify` and `htmlMinify` declare `css` and `html`, and are
-the two that hand out what they nest. The built-ins declare `javascript`
-(`terserMinify`, `uglifyJsMinify`, `swcMinify`, `esbuildMinify`), `css`
+webpack's own declare `javascript` (`jsMinify`), `css` (`cssMinify`), `html`
+(`htmlMinify`) and `xml` (`xmlMinify`), and all but `jsMinify` hand out what
+they nest. The built-ins declare `javascript`
+(`terserMinimize`, `uglifyJsMinify`, `swcMinify`, `esbuildMinify`), `css`
 (`cssnanoMinify`, `cssoMinify`, `cleanCssMinify`, `esbuildMinifyCss`,
 `lightningCssMinify`, `swcMinifyCss`), `html` (`htmlMinifierTerser`,
 `swcMinifyHtml`, `swcMinifyHtmlFragment`, `minifyHtmlNode`) and `json`
@@ -1505,13 +1493,7 @@ What this reaches:
   [`generate`](#generate) rather than here.
 - The SVG an `asset/source` module embeds. Any other text import is data the
   program reads, so webpack embeds it as written: a minifier would change what
-  the program reads, quotes and names included. Which text webpack offers
-  depends on its version:
-  - webpack 5.110 to 5.112 offers every language the file's name names.
-  - webpack 5.113.0 offers none.
-  - The release with
-    [webpack/webpack#23500](https://github.com/webpack/webpack/pull/23500) and
-    later offer SVG only.
+  the program reads, quotes and names included.
 
   An `asset/resource` SVG is a file of its own, so it is minified as any asset
   is, when [`test`](#test) matches it.
@@ -1519,7 +1501,7 @@ What this reaches:
 - What a document or a stylesheet nests inside itself: an inline `<style>`,
   every `style=""`, a `<script>` holding JavaScript or JSON, an `<svg>` subtree,
   the document an `<iframe srcdoc>` holds, and the payload of a `url()` `data:`
-  URL. This is how an inline `<script>` is minified by `terser` at all.
+  URL. This is how an inline `<script>` is minified at all.
 
 A `style=""` arrives as **`css` with `as: "block-contents"`** — the same word
 `module.parser.css.as` uses. It holds a block's contents rather than a whole
@@ -1543,7 +1525,7 @@ to and answers with the body back out of it. A minify function of your own is
 handed the body as written and reads it however its engine can.
 
 The nested case needs a minifier that can hand its nested bodies out, which it
-also states for itself — webpack's `cssMinify` and `htmlMinify` do:
+also states for itself — webpack's `cssMinify`, `htmlMinify` and `xmlMinify` do:
 
 ```js
 // The languages this minifier can offer, given the options it will run with.
@@ -1577,8 +1559,8 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
-          implementation: MinimizerPlugin.terserMinify,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
           options: { format: { comments: /@license/i } },
         },
         extractComments: true,
@@ -1600,8 +1582,8 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
-          implementation: MinimizerPlugin.terserMinify,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
           options: { format: { comments: false } },
         },
         extractComments: false,
@@ -1623,7 +1605,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.uglifyJsMinify,
           // `options` will be passed to `uglify-js`
           // Link to options - https://github.com/mishoo/UglifyJS#minify-options
@@ -1653,7 +1635,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinify,
           // `options` will be passed to `swc` (`@swc/core`)
           // Link to options - https://swc.rs/docs/config-js-minify
@@ -1681,7 +1663,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.esbuildMinify,
           // `options` will be passed to `esbuild`
           // Link to options - https://esbuild.github.io/api/#minify
@@ -1702,7 +1684,13 @@ module.exports = {
 
 ### JSON
 
-Uses `JSON.stringify()` to minify your JSON files during the build process.
+`.json` and `.webmanifest` assets are minified by default (they can come from
+`copy-webpack-plugin` or from asset modules). Only the whitespace goes: numbers,
+escapes and duplicate keys stay as written. A file that is not valid JSON, one
+holding comments for example, is left as written with a warning.
+
+With `space` or `replacer` the file goes through `JSON.parse()` and
+`JSON.stringify()` instead:
 
 **webpack.config.js**
 
@@ -1711,17 +1699,15 @@ module.exports = {
   optimization: {
     minimize: true,
     minimizer: [
-      // Keeps original terser plugin to minify JS files
-      "...",
-      // Will minify JSON files (they can come from copy-webpack-plugin or when you are using asset modules)
       new MinimizerPlugin({
-        test: /\.json$/,
-        minify: {
+        test: /\.json$/i,
+        minimizer: {
           implementation: MinimizerPlugin.jsonMinify,
-          // We are supporting `space` and `replacer` options, you can set them below
-          options: {},
+          options: { space: 2 },
         },
       }),
+      // Minifies the rest, after the instance above took the JSON files
+      new MinimizerPlugin(),
     ],
   },
 };
@@ -1734,7 +1720,7 @@ minimizers and set `test` to match your HTML files.
 
 Available HTML minimizers:
 
-- `webpack.html.syntax.htmlMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify what a document nests — an inline `<style>`, a `<script>`, an `<svg>`. See [webpack's own minimizers](#webpacks-own-minimizers).
+- `webpack.html.htmlMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify what a document nests — an inline `<style>`, a `<script>`, an `<svg>`. See [webpack's own minimizers](#webpacks-own-minimizers).
 - `MinimizerPlugin.htmlMinifierTerser` — uses [`html-minifier-terser`](https://github.com/terser/html-minifier-terser).
 - `MinimizerPlugin.swcMinifyHtml` — uses [`@swc/html`](https://github.com/swc-project/swc) for full HTML documents (with doctype and `<html>`/`<head>`/`<body>` tags).
 - `MinimizerPlugin.swcMinifyHtmlFragment` — uses [`@swc/html`](https://github.com/swc-project/swc) for HTML fragments (e.g. content inside `<template></template>` or partial HTML strings).
@@ -1783,7 +1769,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.html(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.htmlMinifierTerser,
           // Options - https://github.com/terser/html-minifier-terser#options-quick-reference
           options: {
@@ -1813,7 +1799,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.html(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinifyHtml,
           // Options - https://github.com/swc-project/bindings/blob/main/packages/html/index.ts
           options: {},
@@ -1840,7 +1826,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.template\.html$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinifyHtmlFragment,
           // Options - https://github.com/swc-project/bindings/blob/main/packages/html/index.ts
           options: {},
@@ -1872,7 +1858,7 @@ module.exports = {
       "...",
       new Minimizer({
         test: /\.html(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: Minimizer.minifyHtmlNode,
           // Options - https://github.com/wilsonzlin/minify-html#minification
           options: {},
@@ -1883,16 +1869,17 @@ module.exports = {
 };
 ```
 
-You can also stack multiple `MinimizerPlugin` instances to compress different files with different `minify` functions in the same build (e.g. JS with `terserMinify`, HTML with `htmlMinifierTerser`, JSON with `jsonMinify`).
+You can also stack multiple `MinimizerPlugin` instances to compress different files with different minimizers in the same build (e.g. JS with `terserMinimize`, HTML with `htmlMinifierTerser`, JSON with `jsonMinify`).
 
 ### CSS
 
-The plugin can minify CSS assets too. Pick one of the bundled CSS
+CSS assets are minified by webpack's own `cssMinify` by default. To use
+another engine, pick one of the bundled CSS
 minimizers and set `test` to match your CSS files.
 
 Available CSS minimizers:
 
-- `webpack.css.syntax.cssMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify the CSS a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
+- `webpack.css.cssMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify the CSS a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
 - `MinimizerPlugin.cssnanoMinify` — uses [`cssnano`](https://cssnano.github.io/cssnano/) (via [`postcss`](https://postcss.org/)).
 - `MinimizerPlugin.cssoMinify` — uses [`csso`](https://github.com/css/csso).
 - `MinimizerPlugin.cleanCssMinify` — uses [`clean-css`](https://github.com/clean-css/clean-css).
@@ -1940,7 +1927,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.cssnanoMinify,
           // Options - https://cssnano.github.io/cssnano/docs/config-file/
           options: {
@@ -1969,7 +1956,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.cssoMinify,
           // Options - https://github.com/css/csso#minifysource-options
           options: {},
@@ -1996,7 +1983,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.cleanCssMinify,
           // Options - https://github.com/clean-css/clean-css#constructor-options
           options: {},
@@ -2023,7 +2010,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.esbuildMinifyCss,
           // Options - https://esbuild.github.io/api/#transform-api
           options: {},
@@ -2050,7 +2037,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.lightningCssMinify,
           // Options - https://lightningcss.dev/transpilation.html
           options: {},
@@ -2077,7 +2064,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinifyCss,
           // Options - https://github.com/swc-project/bindings/blob/main/packages/css/index.ts
           options: {},
@@ -2090,29 +2077,30 @@ module.exports = {
 
 ### webpack's own minimizers
 
-webpack ships a CSS and an HTML minimizer of its own. They need no extra
-dependency — if you have webpack, you have them — and they are the two that
-can hand out what a document or a stylesheet nests inside itself, so pairing
-them with `terserMinify` and `jsonMinify` is what minifies embedded source
-(see [Embedded source](#embedded-source)). They are reached through webpack's
-public `css.syntax` and `html.syntax` exports, and need **webpack 5.111.0 or
-newer**.
+webpack ships JavaScript, CSS, XML and HTML minimizers of its own. They need no
+extra dependency — if you have webpack, you have them. All but the HTML one run
+[by default](#minimizer). Name them yourself to give one options, or to add
+`htmlMinify`:
 
 ```js
 const MinimizerPlugin = require("minimizer-webpack-plugin");
-const { cssMinify } = require("webpack").css.syntax;
-const { htmlMinify } = require("webpack").html.syntax;
+const webpack = require("webpack");
+
+const { jsMinify } = webpack.javascript;
+const { cssMinify } = webpack.css;
+const { htmlMinify, xmlMinify } = webpack.html;
 
 module.exports = {
   optimization: {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        test: /\.(?:[cm]?js|css|html|json)(\?.*)?$/i,
-        minify: [
-          { implementation: MinimizerPlugin.terserMinify },
+        test: /\.(?:[cm]?js|css|html|json|svg|xml)(\?.*)?$/i,
+        minimizer: [
+          { implementation: jsMinify },
           { implementation: cssMinify },
           { implementation: htmlMinify },
+          { implementation: xmlMinify },
           { implementation: MinimizerPlugin.jsonMinify },
         ],
       }),
@@ -2121,18 +2109,21 @@ module.exports = {
 };
 ```
 
-Each one dispatches itself, so `test` only has to be wide enough to let the
-assets through: `cssMinify` claims `*.css` and `htmlMinify` claims `*.html`
-through their own `filter`, and both run in the worker pool.
+Each one dispatches itself through its own `filter`, so `test` only has to be
+wide enough to let the assets through.
 
-|                           | `cssMinify`                                | `htmlMinify`                               |
-| :------------------------ | :----------------------------------------- | :----------------------------------------- |
-| `getTypes()`              | `css`                                      | `html`                                     |
-| `getEmbeddedTypes()`      | `svg`, `css`, `html`, `json`, `javascript` | `css`, `javascript`, `json`, `svg`, `html` |
-| `filter`                  | `/\.css(\?.*)?$/i`                         | `/\.html(\?.*)?$/i`                        |
-| `supportsWorkerThreads()` | `true`                                     | `true`                                     |
+> **Note**
+>
+> On a worker thread these load `webpack` again, as this plugin resolves it, so
+> the tree should hold a single webpack (`npm dedupe`).
 
-Their `options` are `optimization.minimize.css` and
+> **Note**
+>
+> Handed no `environment`, `cssMinify` writes for current engines alone (`inset`,
+> range media queries). The defaults pass the browsers of your target; an
+> instance naming `cssMinify` itself has to pass its own.
+
+The `options` of `cssMinify` and `htmlMinify` are `optimization.minimize.css` and
 `optimization.minimize.html` respectively. `environment` carries what the
 target can read (`{ browsers, vendorPrefixes }`, the CSS entries of
 [`output.environment`](https://webpack.js.org/configuration/output/#outputenvironment)),
@@ -2232,21 +2223,6 @@ const options = [
 > What a minimizer offers and what another claims is what routes embedded
 > source — see [Embedded source](#embedded-source).
 
-Both minimizers re-resolve `webpack` when they run, in the worker pool as well
-as in the main process, so the `webpack` resolvable from this plugin has to be
-the one they came from, and at least **5.111.0** — the release that exports them
-on `webpack.css.syntax` and `webpack.html.syntax`. On an older webpack the
-destructure above yields `undefined`; a second or older copy in the tree
-surfaces from inside the minifier as:
-
-```
-Cannot destructure property 'SourceProcessor' of 'webpack.css.syntax' as it is undefined.
-Cannot destructure property 'askEmbeddedRenderer' of 'webpack.html.syntax' as it is undefined.
-```
-
-Deduplicate webpack (`npm dedupe`, or a single version in a workspace root) and
-it goes away.
-
 ### Images
 
 The plugin can minify image assets too. Pick one of the bundled image
@@ -2276,7 +2252,7 @@ npm install --save-dev imagemin imagemin-mozjpeg imagemin-pngquant
 
 > **Note**
 >
-> On `minify` these **only minify** — they never change an image's format or
+> On `minimizer` these **only minify** — they never change an image's format or
 > name. An asset's name is decided during code generation, long before a
 > minimizer runs, so a renamed asset would leave the bundle pointing at a URL
 > nothing emits. Converting `.png` to `.webp` is what [`generate`](#generate)
@@ -2290,7 +2266,7 @@ npm install --save-dev imagemin imagemin-mozjpeg imagemin-pngquant
 
 #### Images that never become files
 
-`minify` runs over emitted assets, so an image that becomes a `data:` URI
+`minimizer` runs over emitted assets, so an image that becomes a `data:` URI
 instead of a file — `asset/inline`, or `asset` under
 [`Rule.parser.dataUrlCondition`](https://webpack.js.org/configuration/module/#ruleparserdataurlcondition)
 — never reaches it. An SVG is the exception, since it is text and webpack
@@ -2310,9 +2286,9 @@ new MinimizerPlugin({
 
 Do not list the same image minimizer in both for the same assets — an emitted
 one would then be re-encoded twice, which costs time and, for a lossy format,
-quality. `generate` covers inlined and emitted images alike; `minify` is the
+quality. `generate` covers inlined and emitted images alike; `minimizer` is the
 one to keep when nothing is inlined, since it runs after the whole build and
-caches per asset. An `"import"` generator needs **webpack 5.111 or newer**.
+caches per asset.
 
 #### Lossless and lossy
 
@@ -2356,7 +2332,7 @@ off.
 ```js
 new MinimizerPlugin({
   test: /\.(png|jpe?g|webp|avif)(\?.*)?$/i,
-  minify: {
+  minimizer: {
     implementation: MinimizerPlugin.sharpMinify,
     options: {
       encodeOptions: {
@@ -2377,7 +2353,7 @@ new MinimizerPlugin({
 ```js
 new MinimizerPlugin({
   test: /\.(png|jpe?g|webp|avif)(\?.*)?$/i,
-  minify: {
+  minimizer: {
     implementation: MinimizerPlugin.napiRsImageMinify,
     options: {
       encodeOptions: {
@@ -2417,7 +2393,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.(png|jpe?g|webp|avif|tiff?|gif)$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.sharpMinify,
           options: {
             // Options are keyed by sharp's format name
@@ -2440,7 +2416,7 @@ module.exports = {
 ```js
 new MinimizerPlugin({
   test: /\.(png|jpe?g)$/i,
-  minify: {
+  minimizer: {
     implementation: MinimizerPlugin.sharpMinify,
     options: {
       // `enabled` and `unit` ("px" by default, or "percent") are read here;
@@ -2483,7 +2459,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.svg(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.svgoMinify,
           options: {
             // Options - https://github.com/svg/svgo#configuration
@@ -2517,7 +2493,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.(png|jpe?g|gif|svg)$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.imageminMinify,
           options: {
             plugins: [
@@ -2568,7 +2544,7 @@ module.exports = {
       "...",
       new MinimizerPlugin({
         test: /\.(png|jpe?g|webp|avif)$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.napiRsImageMinify,
           options: {
             // Options are keyed by the format's own name
@@ -2715,7 +2691,7 @@ could set that would mean the same thing twice over.
 >   output: {
 >     assetModuleFilename: (pathData) => {
 >       const query = pathData.module.resourceResolveData.query || "";
->       const name = query.replace(/^\?/, "-").replace(/[=&]/g, "-");
+>       const name = query.replace(/^\?/, "-").replaceAll(/[=&]/g, "-");
 >
 >       return `[name]${name}[ext][query]`;
 >     },
@@ -2729,13 +2705,13 @@ could set that would mean the same thing twice over.
 > **Note**
 >
 > A query cannot pick a **format** on this path. Resizing needs no new name,
-> which is why it works here; changing the format does, and `minify` runs after
+> which is why it works here; changing the format does, and `minimizer` runs after
 > names are decided. Hand `?as=webp` to [`generate`](#generate) instead, which
 > sees the module as it builds and can emit the new format under a new name.
 
 #### Images beside everything else
 
-`minify` takes an array, and each minimizer is offered only the assets its own
+`minimizer` takes an array, and each minimizer is offered only the assets its own
 `filter` accepts, so one plugin instance can cover several languages at once:
 
 ```js
@@ -2747,8 +2723,8 @@ module.exports = {
     minimizer: [
       new MinimizerPlugin({
         test: /\.(js|css|svg|png|jpe?g)$/i,
-        minify: [
-          { implementation: MinimizerPlugin.terserMinify },
+        minimizer: [
+          { implementation: MinimizerPlugin.terserMinimize },
           { implementation: MinimizerPlugin.cssnanoMinify },
           { implementation: MinimizerPlugin.svgoMinify },
           {
@@ -2764,7 +2740,7 @@ module.exports = {
 
 ### Custom Minify Function
 
-Override the default minify function - use `uglify-js` for minification.
+Override the default minimizers - use `uglify-js` for minification.
 
 **webpack.config.js**
 
@@ -2793,7 +2769,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
+        minimizer: {
           implementation: minifyWithUglifyJs,
           // https://github.com/mishoo/UglifyJS2#minify-options
           options: {/* your `uglify-js` package options */},
@@ -2806,11 +2782,11 @@ module.exports = {
 
 A minifier that nests other languages inside its own output hands each body
 out with `renderEmbeddedSource` rather than minifying it itself — see
-[`minify`](#minify) and [Embedded source](#embedded-source).
+[`minimizer`](#minimizer) and [Embedded source](#embedded-source).
 
 ### Typescript
 
-With default Terser minify function:
+With `terser`:
 
 ```ts
 module.exports = {
@@ -2818,8 +2794,8 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin({
-        minify: {
-          implementation: MinimizerPlugin.terserMinify,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
           options: { compress: true },
         },
       }),
@@ -2851,7 +2827,7 @@ module.exports = {
     minimize: true,
     minimizer: [
       new MinimizerPlugin<SwcOptions>({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinify,
           options: {
             // `swc` options
@@ -2859,7 +2835,7 @@ module.exports = {
         },
       }),
       new MinimizerPlugin<UglifyJSOptions>({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.uglifyJsMinify,
           options: {
             // `uglif-js` options
@@ -2867,7 +2843,7 @@ module.exports = {
         },
       }),
       new MinimizerPlugin<EsbuildOptions>({
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.esbuildMinify,
           options: {
             // `esbuild` options
@@ -2877,8 +2853,8 @@ module.exports = {
 
       // Alternative usage:
       new MinimizerPlugin<TerserOptions>({
-        minify: {
-          implementation: MinimizerPlugin.terserMinify,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
           options: {
             // `terser` options
           },
@@ -2888,7 +2864,7 @@ module.exports = {
       // HTML minimizers
       new MinimizerPlugin<HtmlMinifierTerserOptions>({
         test: /\.html(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.htmlMinifierTerser,
           options: {
             // `html-minifier-terser` options
@@ -2897,7 +2873,7 @@ module.exports = {
       }),
       new MinimizerPlugin<SwcHtmlOptions>({
         test: /\.html(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinifyHtml,
           options: {
             // `@swc/html` options
@@ -2906,7 +2882,7 @@ module.exports = {
       }),
       new MinimizerPlugin<SwcHtmlFragmentOptions>({
         test: /\.template\.html$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinifyHtmlFragment,
           options: {
             // `@swc/html` fragment options
@@ -2917,7 +2893,7 @@ module.exports = {
       // CSS minimizers
       new MinimizerPlugin<CssnanoOptions>({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.cssnanoMinify,
           options: {
             // `cssnano` options
@@ -2926,7 +2902,7 @@ module.exports = {
       }),
       new MinimizerPlugin<CssoOptions>({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.cssoMinify,
           options: {
             // `csso` options
@@ -2935,7 +2911,7 @@ module.exports = {
       }),
       new MinimizerPlugin<CleanCssOptions>({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.cleanCssMinify,
           options: {
             // `clean-css` options
@@ -2944,7 +2920,7 @@ module.exports = {
       }),
       new MinimizerPlugin<EsbuildOptions>({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.esbuildMinifyCss,
           options: {
             // `esbuild` options (CSS loader)
@@ -2953,7 +2929,7 @@ module.exports = {
       }),
       new MinimizerPlugin<LightningCssOptions>({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.lightningCssMinify,
           options: {
             // `lightningcss` options
@@ -2962,7 +2938,7 @@ module.exports = {
       }),
       new MinimizerPlugin<SwcCssOptions>({
         test: /\.css(\?.*)?$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.swcMinifyCss,
           options: {
             // `@swc/css` options
@@ -2974,6 +2950,43 @@ module.exports = {
 };
 ```
 
+## Migrating from v5
+
+| v5                                                                   | v6                                                                                                    |
+| :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| Node.js `>= 10.13`, webpack `^5.1.0`                                 | Node.js `>= 20.9.0`, webpack `^5.114.0`                                                               |
+| Minifies JavaScript with `terser`                                    | Minifies JavaScript, CSS, JSON, XML and SVG with [webpack's own minimizers](#webpacks-own-minimizers) |
+| `terser` is a dependency                                             | `terser` is an optional peer dependency: install it to use `terserMinimize`                           |
+| `minify`                                                             | [`minimizer`](#minimizer), same shape                                                                 |
+| `minimizerOptions`, `terserOptions`                                  | `options` on the minimizer                                                                            |
+| `generatorOptions`                                                   | `options` on the generator                                                                            |
+| `MinimizerPlugin.terserMinify`                                       | `MinimizerPlugin.terserMinimize`                                                                      |
+| `jest-worker` processes or threads                                   | webpack's worker threads only                                                                         |
+| `supportsWorkerThreads()` on a minimizer                             | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread                   |
+| `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning                              |
+
+**Before**
+
+```js
+new MinimizerPlugin({
+  minify: MinimizerPlugin.terserMinify,
+  terserOptions: { mangle: false },
+});
+```
+
+**After**
+
+```js
+new MinimizerPlugin({
+  minimizer: {
+    implementation: MinimizerPlugin.terserMinimize,
+    options: { mangle: false },
+  },
+});
+```
+
+To keep minifying JavaScript only, set `test: /\.[cm]?js(\?.*)?$/i`.
+
 ## Migrating from `image-minimizer-webpack-plugin`
 
 This plugin does what
@@ -2983,7 +2996,7 @@ build instead of two. The options line up like this:
 
 | `image-minimizer-webpack-plugin`   | here                                              |
 | ---------------------------------- | ------------------------------------------------- |
-| `minimizer`                        | [`minify`](#minify), same shape                   |
+| `minimizer`                        | [`minimizer`](#minimizer), same shape             |
 | `minimizer.implementation`         | `implementation` on that minimizer                |
 | `minimizer.options`                | `options` on that minimizer                       |
 | `minimizer.filter`                 | a `filter` on the minimizer itself                |
@@ -3005,9 +3018,8 @@ The minimizers and generators keep their names —
 unmaintained, and `image-minimizer-webpack-plugin` already marked both
 deprecated.
 
-A minimizer carries over as it is written: `minimizer` becomes
-[`minify`](#minify), with the same `{ implementation, options }` object, and an
-array of them stays an array.
+A minimizer carries over as it is written: [`minimizer`](#minimizer) takes the
+same `{ implementation, options }` object, and an array of them stays an array.
 
 **Before**
 
@@ -3038,7 +3050,7 @@ module.exports = {
     minimizer: [
       new MinimizerPlugin({
         test: /\.(jpe?g|png)$/i,
-        minify: {
+        minimizer: {
           implementation: MinimizerPlugin.sharpMinify,
           options: { encodeOptions: { jpeg: { quality: 80 } } },
         },

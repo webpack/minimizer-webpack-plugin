@@ -1,6 +1,6 @@
-import path from "path";
-import v8 from "v8";
-import vm from "vm";
+import path from "node:path";
+import v8 from "node:v8";
+import vm from "node:vm";
 
 import MinimizerPlugin from "../src/index";
 
@@ -24,15 +24,8 @@ const collect = () =>
     });
   });
 
-/**
- * @param {boolean} condition whether this environment can run the block
- * @returns {jest.Describe} describe, or describe.skip
- */
-const describeIf = (condition) => (condition ? describe : describe.skip);
-
 describe("cached warnings and errors", () => {
-  // `WeakRef` arrived in Node.js 14.6
-  describeIf(typeof global.WeakRef === "function")("across builds", () => {
+  describe("across builds", () => {
     it("should not keep the compilation that made them", async () => {
       const compiler = getCompiler({
         cache: { type: "memory" },
@@ -41,7 +34,7 @@ describe("cached warnings and errors", () => {
 
       new MinimizerPlugin({
         parallel: false,
-        minify(input) {
+        minimizer(input) {
           const [[, code]] = Object.entries(input);
 
           return {
@@ -56,7 +49,7 @@ describe("cached warnings and errors", () => {
       const compilations = [];
 
       compiler.hooks.thisCompilation.tap("Track", (compilation) => {
-        compilations.push(new global.WeakRef(compilation));
+        compilations.push(new globalThis.WeakRef(compilation));
       });
 
       for (let build = 0; build < 2; build++) {

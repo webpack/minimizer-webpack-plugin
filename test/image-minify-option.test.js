@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 
 import MinimizerPlugin from "../src";
 import { fileTypeFromBuffer } from "../src/fileType";
@@ -34,11 +34,12 @@ function readBytes(compiler, stats, name) {
  * @returns {number} its size on disk
  */
 function fixtureSize(name) {
-  return require("fs").statSync(path.resolve(__dirname, "fixtures", name)).size;
+  return require("node:fs").statSync(path.resolve(__dirname, "fixtures", name))
+    .size;
 }
 
 describe("image minify option", () => {
-  it("should work when the `minify` option is `sharpMinify`", async () => {
+  it("should work when the `minimizer` option is `sharpMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
       module: { rules: IMAGE_RULES },
@@ -46,9 +47,14 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.(png|jpe?g)$/i,
-      minify: MinimizerPlugin.sharpMinify,
-      minimizerOptions: {
-        encodeOptions: { png: { compressionLevel: 9 }, jpeg: { quality: 60 } },
+      minimizer: {
+        implementation: MinimizerPlugin.sharpMinify,
+        options: {
+          encodeOptions: {
+            png: { compressionLevel: 9 },
+            jpeg: { quality: 60 },
+          },
+        },
       },
     }).apply(compiler);
 
@@ -81,7 +87,7 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.png$/i,
-      minify: MinimizerPlugin.sharpMinify,
+      minimizer: MinimizerPlugin.sharpMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -92,7 +98,7 @@ describe("image minify option", () => {
     ).toBe("png");
   });
 
-  it("should work when the `minify` option is `napiRsImageMinify`", async () => {
+  it("should work when the `minimizer` option is `napiRsImageMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
       module: { rules: IMAGE_RULES },
@@ -100,8 +106,10 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.(png|jpe?g)$/i,
-      minify: MinimizerPlugin.napiRsImageMinify,
-      minimizerOptions: { encodeOptions: { jpeg: { quality: 75 } } },
+      minimizer: {
+        implementation: MinimizerPlugin.napiRsImageMinify,
+        options: { encodeOptions: { jpeg: { quality: 75 } } },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -133,7 +141,7 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.png$/i,
-      minify: MinimizerPlugin.napiRsImageMinify,
+      minimizer: MinimizerPlugin.napiRsImageMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -282,7 +290,7 @@ describe("image minify option", () => {
               pathData.module.resourceResolveData.query) ||
             "";
 
-          return `[name]${query.replace(/^\?/, "-").replace(/[=&]/g, "-")}[ext][query]`;
+          return `[name]${query.replace(/^\?/, "-").replaceAll(/[=&]/g, "-")}[ext][query]`;
         },
       },
       module: {
@@ -295,7 +303,7 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.png$/i,
-      minify: MinimizerPlugin.sharpMinify,
+      minimizer: MinimizerPlugin.sharpMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -323,7 +331,7 @@ describe("image minify option", () => {
     });
   });
 
-  it("should work when the `minify` option is `svgoMinify`", async () => {
+  it("should work when the `minimizer` option is `svgoMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
       module: { rules: IMAGE_RULES },
@@ -331,7 +339,7 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.svg$/i,
-      minify: MinimizerPlugin.svgoMinify,
+      minimizer: MinimizerPlugin.svgoMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -354,10 +362,12 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.svg$/i,
-      minify: MinimizerPlugin.svgoMinify,
-      minimizerOptions: {
-        encodeOptions: {
-          plugins: [{ name: "preset-default", params: { overrides: {} } }],
+      minimizer: {
+        implementation: MinimizerPlugin.svgoMinify,
+        options: {
+          encodeOptions: {
+            plugins: [{ name: "preset-default", params: { overrides: {} } }],
+          },
         },
       },
     }).apply(compiler);
@@ -371,7 +381,7 @@ describe("image minify option", () => {
     );
   });
 
-  it("should work when the `minify` option is `imageminMinify`", async () => {
+  it("should work when the `minimizer` option is `imageminMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
       module: { rules: IMAGE_RULES },
@@ -379,8 +389,10 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.svg$/i,
-      minify: MinimizerPlugin.imageminMinify,
-      minimizerOptions: { plugins: ["svgo"] },
+      minimizer: {
+        implementation: MinimizerPlugin.imageminMinify,
+        options: { plugins: ["svgo"] },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -400,9 +412,11 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.svg$/i,
-      minify: MinimizerPlugin.imageminMinify,
-      minimizerOptions: {
-        plugins: [["svgo", { plugins: [{ name: "preset-default" }] }]],
+      minimizer: {
+        implementation: MinimizerPlugin.imageminMinify,
+        options: {
+          plugins: [["svgo", { plugins: [{ name: "preset-default" }] }]],
+        },
       },
     }).apply(compiler);
 
@@ -441,7 +455,7 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.png$/i,
-      minify: asMismatchedName,
+      minimizer: asMismatchedName,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -498,8 +512,7 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.svg$/i,
-      minify: MinimizerPlugin.imageminMinify,
-      minimizerOptions: {},
+      minimizer: MinimizerPlugin.imageminMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -516,8 +529,10 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.svg$/i,
-      minify: MinimizerPlugin.imageminMinify,
-      minimizerOptions: { plugins: ["no-such-plugin"] },
+      minimizer: {
+        implementation: MinimizerPlugin.imageminMinify,
+        options: { plugins: ["no-such-plugin"] },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -535,10 +550,12 @@ describe("image minify option", () => {
 
     new MinimizerPlugin({
       test: /\.(png|jpe?g|svg)$/i,
-      minify: [MinimizerPlugin.sharpMinify, MinimizerPlugin.svgoMinify],
-      minimizerOptions: [
-        { encodeOptions: { png: { compressionLevel: 9 } } },
-        {},
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.sharpMinify,
+          options: { encodeOptions: { png: { compressionLevel: 9 } } },
+        },
+        MinimizerPlugin.svgoMinify,
       ],
     }).apply(compiler);
 
@@ -567,8 +584,8 @@ describe("image minify option", () => {
     // `sharpMinify` cannot run in a worker; terser beside it still must.
     new MinimizerPlugin({
       test: /\.(js|png)$/i,
-      minify: [MinimizerPlugin.terserMinify, MinimizerPlugin.sharpMinify],
-      minimizerOptions: [{}, {}],
+      minimizer: [MinimizerPlugin.terserMinimize, MinimizerPlugin.sharpMinify],
+
       parallel: 2,
     }).apply(compiler);
 
@@ -742,7 +759,7 @@ describe("what an asset's name asks sharp for", () => {
     );
   });
 
-  it("should apply a transform set in `minimizerOptions` alone", async () => {
+  it("should apply a transform set in the options alone", async () => {
     expect(await pixels(await minified("", { grayscale: true }))).toEqual(
       await pixels(await minified("?grayscale")),
     );
@@ -1177,7 +1194,7 @@ describe("what an asset's name asks svgo for", () => {
               pathData.module.resourceResolveData.query) ||
             "";
 
-          return `[name]${query.replace(/^\?/, "-").replace(/[=&]/g, "-")}[ext][query]`;
+          return `[name]${query.replace(/^\?/, "-").replaceAll(/[=&]/g, "-")}[ext][query]`;
         },
       },
       module: { rules: [{ test: /\.svg$/i, type: "asset/resource" }] },
@@ -1186,7 +1203,7 @@ describe("what an asset's name asks svgo for", () => {
     new MinimizerPlugin({
       test: /\.svg$/i,
       parallel: 2,
-      minify: MinimizerPlugin.svgoMinify,
+      minimizer: MinimizerPlugin.svgoMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1206,7 +1223,7 @@ describe("what an asset's name asks svgo for", () => {
       ).toString();
     }
 
-    expect(Object.keys(emitted).sort()).toEqual([
+    expect(Object.keys(emitted).toSorted()).toEqual([
       "precise-precision-1.svg?precision=1",
       "precise-pretty.svg?pretty",
       "precise.svg",

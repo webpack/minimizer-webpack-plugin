@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 
 import webpack from "webpack";
 
@@ -26,7 +26,7 @@ function createFilenameFn() {
 
 function pluginWithFunctionExtractComments(options) {
   return new MinimizerPlugin({
-    minify: MinimizerPlugin.terserMinify,
+    minimizer: MinimizerPlugin.terserMinimize,
     ...options,
   });
 }
@@ -202,9 +202,12 @@ describe("extractComments option", () => {
 
   it('should match snapshot for the `true` value and preserve "@license" comments', async () => {
     new MinimizerPlugin({
-      terserOptions: {
-        output: {
-          comments: /@license/i,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: /@license/i,
+          },
         },
       },
       extractComments: true,
@@ -221,9 +224,12 @@ describe("extractComments option", () => {
     expect.assertions(8);
 
     pluginWithFunctionExtractComments({
-      terserOptions: {
-        output: {
-          comments: /@license/i,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: /@license/i,
+          },
         },
       },
       extractComments: {
@@ -412,9 +418,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract "some" comments', async () => {
     new MinimizerPlugin({
       extractComments: true,
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -441,9 +450,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract "all" comments', async () => {
     new MinimizerPlugin({
       extractComments: "all",
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -470,9 +482,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract "all" comments with output.comments "all"', async () => {
     pluginWithFunctionExtractComments({
       extractComments: () => true,
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -499,9 +514,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract comments with output.comments "all"', async () => {
     new MinimizerPlugin({
       extractComments: {},
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -518,9 +536,12 @@ describe("extractComments option", () => {
       extractComments: {
         condition: "some",
       },
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -537,9 +558,12 @@ describe("extractComments option", () => {
       extractComments: {
         condition: false,
       },
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -566,9 +590,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" do not extract comments', async () => {
     new MinimizerPlugin({
       extractComments: false,
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -583,9 +610,12 @@ describe("extractComments option", () => {
   it("should match snapshot and do not preserve or extract comments", async () => {
     new MinimizerPlugin({
       extractComments: false,
-      terserOptions: {
-        output: {
-          comments: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: false,
+          },
         },
       },
     }).apply(compiler);

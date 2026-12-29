@@ -1,41 +1,41 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: assets 1`] = `
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html><html lang=en><meta charset=utf-8><title>Hello</title><body><!-- a comment -->
     <h1>Hello,    World!</h1>
     <p>     Hello there      ",
-  "main.js": "(()=>{var t={740(t,e,o){"use strict";t.exports=o.p+"__hash0__.html"}};const e={};function o(r){const n=e[r];if(void 0!==n)return n.exports;const s=e[r]={exports:{}};return t[r](s,s.exports,o),s.exports}(()=>{let t;if("undefined"!=typeof document){const e=document.currentScript;if((!e||/^script$/i.test(e.tagName))&&(t=e?.src,!t)){const e=document.getElementsByTagName("script");let o=e.length;for(;o&&(!t||!/^https?:/.test(t));)t=e[--o].src}}else"undefined"!=typeof importScripts&&(t=location+"");if(!t)throw new Error("Automatic publicPath is not supported in this browser");o.p=t.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),o.b="undefined"!=typeof document&&document.baseURI||self.location.href,console.log(new URL(o(740),o.b))})();",
+  "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: errors 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: errors 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: warnings 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: warnings 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\`: assets 1`] = `
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\`: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html><html lang=en><meta charset=utf-8><title>Hello</title><h1>Hello,    World!</h1>
     <p>     Hello there      ",
-  "main.js": "(()=>{var t={740(t,e,o){"use strict";t.exports=o.p+"__hash0__.html"}};const e={};function o(r){const n=e[r];if(void 0!==n)return n.exports;const s=e[r]={exports:{}};return t[r](s,s.exports,o),s.exports}(()=>{let t;if("undefined"!=typeof document){const e=document.currentScript;if((!e||/^script$/i.test(e.tagName))&&(t=e?.src,!t)){const e=document.getElementsByTagName("script");let o=e.length;for(;o&&(!t||!/^https?:/.test(t));)t=e[--o].src}}else"undefined"!=typeof importScripts&&(t=location+"");if(!t)throw new Error("Automatic publicPath is not supported in this browser");o.p=t.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),o.b="undefined"!=typeof document&&document.baseURI||self.location.href,console.log(new URL(o(740),o.b))})();",
+  "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\`: errors 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\`: errors 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\`: warnings 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\`: warnings 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtmlFragment\`: assets 1`] = `
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtmlFragment\`: assets 1`] = `
 {
   "__hash0__.html": "<div class=x>
   
   <p>     hello     </p>
 </div>
 ",
-  "main.js": "(()=>{var t={806(t,e,o){"use strict";t.exports=o.p+"__hash0__.html"}};const e={};function o(r){const n=e[r];if(void 0!==n)return n.exports;const c=e[r]={exports:{}};return t[r](c,c.exports,o),c.exports}(()=>{let t;if("undefined"!=typeof document){const e=document.currentScript;if((!e||/^script$/i.test(e.tagName))&&(t=e?.src,!t)){const e=document.getElementsByTagName("script");let o=e.length;for(;o&&(!t||!/^https?:/.test(t));)t=e[--o].src}}else"undefined"!=typeof importScripts&&(t=location+"");if(!t)throw new Error("Automatic publicPath is not supported in this browser");o.p=t.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),o.b="undefined"!=typeof document&&document.baseURI||self.location.href,console.log(new URL(o(806),o.b))})();",
+  "main.js": "(()=>{var e={806(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var c=t[o]={exports:{}};return e[o](c,c.exports,r),c.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(806),r.b))})();",
 }
 `;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtmlFragment\`: errors 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtmlFragment\`: errors 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtmlFragment\`: warnings 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtmlFragment\`: warnings 1`] = `[]`;

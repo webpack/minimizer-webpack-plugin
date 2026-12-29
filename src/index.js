@@ -1,7 +1,8 @@
-const crypto = require("crypto");
-const os = require("os");
-const path = require("path");
+const crypto = require("node:crypto");
+const os = require("node:os");
+const path = require("node:path");
 
+const { DEFAULT_TEST, getDefaultMinimizer } = require("./defaults");
 const {
   canMinifyByPath,
   getImplementationModuleRef,
@@ -9,7 +10,6 @@ const {
   resolveImplementationModule,
 } = require("./implementation");
 const { minify } = require("./minify");
-const { getSourceMapUtil } = require("./sources");
 const {
   cleanCssMinify,
   compress,
@@ -40,27 +40,10 @@ const {
   swcMinifyCss,
   swcMinifyHtml,
   swcMinifyHtmlFragment,
-  terserMinify,
+  terserMinimize,
   throttleAll,
   uglifyJsMinify,
 } = require("./utils");
-
-/** @type {boolean | undefined} */
-let _canUseWorkerThreads;
-
-const canUseWorkerThreads = () => {
-  if (_canUseWorkerThreads !== undefined) {
-    return _canUseWorkerThreads;
-  }
-  try {
-    // eslint-disable-next-line n/no-unsupported-features/node-builtins -- feature detection for Node 10
-    require("worker_threads");
-    _canUseWorkerThreads = true;
-  } catch (_error) {
-    _canUseWorkerThreads = false;
-  }
-  return _canUseWorkerThreads;
-};
 
 /**
  * The minified source, its map joined back to the original sources. A chain
@@ -121,7 +104,6 @@ const toSourceMapSource = (
 /** @typedef {import("webpack").Asset} Asset */
 /** @typedef {import("webpack").AssetInfo} AssetInfo */
 /** @typedef {import("webpack").TemplatePath} TemplatePath */
-/** @typedef {import("jest-worker").Worker} JestWorker */
 /** @typedef {Exclude<ReturnType<import("webpack").sources.Source["map"]>, null>} RawSourceMap */
 
 /** @typedef {RegExp | string} Rule */
@@ -181,25 +163,8 @@ const toSourceMapSource = (
  */
 
 /**
- * The two hooks webpack >= 5.110 adds. Declared here rather than read off
- * `Compilation`: the plugin supports webpack `^5.1.0`, whose types have
- * neither, and it does nothing at all where they are absent.
- * @typedef {object} EmbeddedSourceHooks
- * @property {{ tapPromise: (name: string, fn: (source: import("webpack").sources.Source, info: EmbeddedSourceInfo) => Promise<import("webpack").sources.Source>) => void }=} renderEmbeddedSource offers each embedded source before it is embedded
- * @property {{ tap: (name: string, fn: (module: import("webpack").Module, hash: { update: (data: string) => void }) => void) => void }=} embeddedSourceHash hashes what a `renderEmbeddedSource` tap varies on
- */
-
-/**
  * What the loaders produced for one module, as `processResult` hands it over.
  * @typedef {[string | Buffer, string | RawSourceMap | undefined, EXPECTED_ANY]} LoaderResult
- */
-
-/**
- * The `NormalModule` hook this plugin generates through. Declared here for the
- * same reason as `EmbeddedSourceHooks`: it can await only from webpack 5.111,
- * and the supported range's types still describe it as synchronous.
- * @typedef {object} AwaitableModuleHooks
- * @property {{ tapPromise: (name: string, fn: (result: LoaderResult, module: import("webpack").NormalModule) => Promise<LoaderResult>) => void }} processResult offers each module's own bytes as it is built
  */
 
 /**
@@ -247,9 +212,8 @@ const toSourceMapSource = (
 /**
  * @typedef {object} MinimizeFunctionHelpers
  * @property {() => string | undefined=} getMinimizerVersion function that returns version of minimizer
- * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
- * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
- * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
+ * @property {() => boolean | undefined=} supportsWorker false when the minimizer cannot run on a worker thread, so it stays in the webpack process
+ * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
  * @property {(name: string, info?: AssetInfo) => boolean | undefined=} filter return true when the minimizer supports the asset, otherwise false. When an array of minimizers is configured, each asset is dispatched only to the minimizers whose `filter` accepts it. Assets rejected by every minimizer in the array are skipped entirely.
  * @property {() => string[] | undefined=} getTypes the languages this minimizer minifies, e.g. `["css"]`. Source that carries no filename — what a module embeds in another language's output — is dispatched by this rather than by `test` / `filter`, and a minimizer that declares nothing is never handed any
@@ -292,13 +256,7 @@ const toSourceMapSource = (
 
 /**
  * @template T
- * @typedef {{ transform: (options: string) => Promise<MinimizedResult>, minify: (options: InternalOptions<T>) => Promise<MinimizedResult>, end: () => Promise<void> }} MinimizerWorker
- */
-
-/**
- * What the plugin reads of webpack's shared thread pool, `compiler.worker()`; older webpack has none, so it is optional.
- * @template T
- * @typedef {{ worker?: (workerPath: string, options?: { numWorkers?: number }) => { run(method: "minify", options: InternalOptions<T>): Promise<MinimizedResult>, run(method: "transform", options: string): Promise<MinimizedResult> } }} ThreadsCompiler
+ * @typedef {{ transform: (options: string) => Promise<MinimizedResult>, minify: (options: InternalOptions<T>) => Promise<MinimizedResult> }} MinimizerWorker
  */
 
 /**
@@ -316,7 +274,7 @@ const toSourceMapSource = (
  * One generator, written as an object stating how to run it.
  * @typedef {object} GeneratorDescriptor
  * @property {GeneratorImplementation<EXPECTED_ANY>} implementation the generator itself
- * @property {MinimizerOptions<EXPECTED_ANY>=} options options for this generator, preferred over the deprecated `generatorOptions`
+ * @property {MinimizerOptions<EXPECTED_ANY>=} options options for this generator
  * @property {("import" | "asset")=} type `import` re-encodes a module as it is built, so the import that asked for it is renamed with it; `asset` writes a new file beside one already emitted
  * @property {(string | ((pathData: EXPECTED_ANY) => string))=} filename name for the generated asset, as a webpack filename template or a function answering with one. `asset` generators only
  * @property {((name: string) => boolean)=} filter decides per asset whether to generate from it, on top of `test`/`include`/`exclude`
@@ -327,9 +285,16 @@ const toSourceMapSource = (
  */
 
 /**
+ * One generator of a list, which run as a chain.
+ * @typedef {object} GeneratorChainEntry
+ * @property {GeneratorImplementation<EXPECTED_ANY>} implementation the generator itself
+ * @property {MinimizerOptions<EXPECTED_ANY>=} options options for this generator
+ */
+
+/**
  * What `generate` may be written as: one generator, a list of them, a
  * descriptor, or an object naming descriptors an asset asks for with `?as=`.
- * @typedef {GeneratorImplementation<EXPECTED_ANY> | GeneratorImplementation<EXPECTED_ANY>[] | GeneratorDescriptor | { [preset: string]: GeneratorImplementation<EXPECTED_ANY> | GeneratorImplementation<EXPECTED_ANY>[] | GeneratorDescriptor }} Generate
+ * @typedef {GeneratorImplementation<EXPECTED_ANY> | (GeneratorImplementation<EXPECTED_ANY> | GeneratorChainEntry)[] | GeneratorDescriptor | { [preset: string]: GeneratorImplementation<EXPECTED_ANY> | (GeneratorImplementation<EXPECTED_ANY> | GeneratorChainEntry)[] | GeneratorDescriptor }} Generate
  */
 
 /**
@@ -340,7 +305,6 @@ const toSourceMapSource = (
  * @property {ExtractCommentsOptions=} extractComments extract comments options
  * @property {Parallel=} parallel parallel option
  * @property {Generate=} generate rewrites a module's own bytes as it is built, so a re-encoding can rename the asset, or writes a new file beside one already emitted
- * @property {MinimizerOptions<EXPECTED_ANY>=} generatorOptions options for `generate`
  */
 
 /**
@@ -348,20 +312,20 @@ const toSourceMapSource = (
  * @template T
  * @typedef {object} MinimizerDescriptor
  * @property {MinimizerImplementation<T>} implementation the minimizer itself
- * @property {MinimizerOptions<T>=} options options for this minimizer, preferred over the deprecated `minimizerOptions`
+ * @property {MinimizerOptions<T>=} options options for this minimizer
  * @property {((name: string, info: AssetInfo) => boolean | undefined)=} filter which assets this minimizer is offered, overriding a `filter` on the function itself
  */
 
 /**
- * What `minify` may be written as: one minimizer, a list of them — empty for
+ * What `minimizer` may be written as: one minimizer, a list of them — empty for
  * nothing to minify — or a descriptor.
  * @template T
- * @typedef {MinimizerImplementation<T> | (MinimizerImplementation<T> | MinimizerDescriptor<T>)[] | MinimizerDescriptor<T>} Minify
+ * @typedef {MinimizerImplementation<T> | (MinimizerImplementation<T> | MinimizerDescriptor<T>)[] | MinimizerDescriptor<T>} Minimizer
  */
 
 /**
  * @template T
- * @typedef {T extends import("terser").MinifyOptions ? { minify?: Minify<T> | undefined, minimizerOptions?: MinimizerOptions<T> | undefined, terserOptions?: MinimizerOptions<T> | undefined } : { minify: Minify<T>, minimizerOptions?: MinimizerOptions<T> | undefined, terserOptions?: MinimizerOptions<T> | undefined }} DefinedDefaultMinimizerAndOptions
+ * @typedef {BasePluginOptions & { minimizer?: Minimizer<T> | undefined }} PluginOptions
  */
 
 /**
@@ -421,10 +385,10 @@ const chunkAssetName = (compilation, chunk) => {
   // Every placeholder stands for text it has not got yet: what is being asked
   // of the name is its path and extension, which none of them carries.
   return template
-    .replace(/\[(?:full|chunk|content)hash(?::\d+)?]/gi, "0")
-    .replace(/\[name]/gi, String(chunk.name || chunk.id))
-    .replace(/\[id]/gi, String(chunk.id))
-    .replace(/\[runtime]/gi, String(chunk.runtime));
+    .replaceAll(/\[(?:full|chunk|content)hash(?::\d+)?]/gi, "0")
+    .replaceAll(/\[name]/gi, String(chunk.name || chunk.id))
+    .replaceAll(/\[id]/gi, String(chunk.id))
+    .replaceAll(/\[runtime]/gi, String(chunk.runtime));
 };
 
 /**
@@ -521,65 +485,44 @@ const VALIDATION_CONFIGURATION = {
 const getSerializeJavascript = memoize(() => require("./serialize-javascript"));
 
 /**
- * @template [T=import("terser").MinifyOptions]
+ * @template [T=CustomOptions]
  */
 class MinimizerPlugin {
   /**
-   * @param {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>=} options options
+   * @param {PluginOptions<T>=} options options
    */
   constructor(options) {
     // Kept for `apply()`, which is where validation runs now: webpack owns when
     // it happens, and skips it entirely for `validate: false`.
     /**
      * @private
-     * @type {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>}
+     * @type {PluginOptions<T>}
      */
     this.rawOptions =
-      /** @type {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>} */
+      /** @type {PluginOptions<T>} */
       (options || {});
 
-    // TODO handle json and etc in the next major release
-    // TODO make `minimizer` option instead `minify` and `terserOptions` in the next major release, also rename `terserMinify` to `terserMinimize`
     const {
-      minify: declaredMinify,
-      minimizerOptions,
-      terserOptions,
-      test: declaredTest,
+      minimizer,
+      // Only the default minimizers read more than JavaScript: one written
+      // without a `filter` would be handed whatever `test` lets through.
+      test = typeof minimizer === "undefined"
+        ? DEFAULT_TEST
+        : /^[^?#]*\.[cm]?js(?:[?#].*)?$/i,
       extractComments = true,
       parallel = true,
       include,
       exclude,
       generate,
-      generatorOptions,
     } = this.rawOptions;
 
-    // The JavaScript minifier and the names it reads are what this plugin is,
-    // so both stand whether or not a generator was configured too.
-    const minimizers =
-      typeof declaredMinify !== "undefined"
-        ? declaredMinify
-        : // Named by module path rather than handed over as a function, so a
-          // worker requires it instead of rebuilding it from its source.
-          /** @type {MinimizerImplementation<T>} */ (
-            /** @type {unknown} */ ({
-              path: require.resolve("./utils.js"),
-              export: "terserMinify",
-            })
-          );
-    const test =
-      typeof declaredTest !== "undefined"
-        ? declaredTest
-        : /^[^?#]*\.[cm]?js(?:[?#].*)?$/i;
-
-    // `terserOptions` is a deprecated alias of `minimizerOptions`; prefer the
-    // new name when both are provided.
-    const resolvedMinimizerOptions =
-      /** @type {MinimizerOptions<T>} */
-      (
-        typeof minimizerOptions !== "undefined"
-          ? minimizerOptions
-          : terserOptions || {}
-      );
+    /**
+     * What the default minimizers resolved to, by compiler: they come from its
+     * webpack and are set up for its `target`, and compilers share an instance.
+     * @private
+     * @type {WeakMap<Compiler, InternalPluginOptions<T>["minimizer"]>}
+     */
+    this.defaultMinimizers = new WeakMap();
 
     /**
      * @private
@@ -592,8 +535,10 @@ class MinimizerPlugin {
       include,
       exclude,
       minimizer:
-        /** @type {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, filters?: (((name: string, info: AssetInfo) => boolean | undefined) | undefined)[] }} */
-        (normalizeMinimizers(minimizers, resolvedMinimizerOptions)),
+        /** @type {InternalPluginOptions<T>["minimizer"]} */
+        (
+          normalizeMinimizers(typeof minimizer === "undefined" ? [] : minimizer)
+        ),
       // Absent unless asked for: it runs while modules build, where the plugin
       // otherwise does nothing.
       generator: generate
@@ -601,9 +546,7 @@ class MinimizerPlugin {
             implementation:
               /** @type {MinimizerImplementation<T>} */
               (/** @type {unknown} */ (generate)),
-            options:
-              /** @type {MinimizerOptions<T>} */
-              (/** @type {unknown} */ (generatorOptions || {})),
+            options: /** @type {MinimizerOptions<T>} */ ({}),
           }
         : undefined,
     };
@@ -671,19 +614,19 @@ class MinimizerPlugin {
     }
 
     if (/** @type {ErrorObject} */ (error).line) {
-      const { line, column } =
-        /** @type {ErrorObject & { line: number, column: number }} */ (error);
-      // A webpack whose webpack-sources predates 3.7.0 cannot read the map,
-      // and the error is reported at its minified position.
-      const sourceMapUtil = sourceMap && getSourceMapUtil(sources);
+      const {
+        line,
+        // webpack's `jsMinify` names it as terser does
+        col,
+        column = col,
+      } = /** @type {ErrorObject & { line: number, column: number, col?: number }} */ (
+        error
+      );
       const original =
-        sourceMapUtil &&
+        sourceMap &&
+        sources &&
         typeof column === "number" &&
-        sourceMapUtil.originalPositionFor(
-          /** @type {RawSourceMap} */ (sourceMap),
-          line,
-          column,
-        );
+        sources.util.sourceMap.originalPositionFor(sourceMap, line, column);
 
       if (original && original.source && requestShortener) {
         builtError = new Error(
@@ -739,18 +682,11 @@ class MinimizerPlugin {
    * @returns {number} number of cores for parallelism
    */
   static getAvailableNumberOfCores(parallel) {
-    // In some cases cpus() returns undefined
-    // https://github.com/nodejs/node/issues/19022
-    const cpus =
-      // eslint-disable-next-line n/no-unsupported-features/node-builtins
-      typeof os.availableParallelism === "function"
-        ? // eslint-disable-next-line n/no-unsupported-features/node-builtins
-          { length: os.availableParallelism() }
-        : os.cpus() || { length: 1 };
+    const available = os.availableParallelism() - 1;
 
     return parallel === true || typeof parallel === "undefined"
-      ? cpus.length - 1
-      : Math.min(parallel || 0, cpus.length - 1);
+      ? available
+      : Math.min(parallel || 0, available);
   }
 
   /**
@@ -806,7 +742,7 @@ class MinimizerPlugin {
 
     // One slot per configured minimizer: keep the option value for the worker
     // (path / function) and the loaded function for filter / capabilities.
-    const minimizerSlots = this.getMinimizerSlots();
+    const minimizerSlots = this.getMinimizerSlots(compiler);
 
     // What each minimizer marks an asset with, asked once here rather than
     // again for every asset it is offered.
@@ -840,15 +776,14 @@ class MinimizerPlugin {
 
     /**
      * Collect the indices of minimizers whose `filter` accepts `name`.
-     * Filters returning `undefined` are treated as accept (matches the
-     * convention used by `supportsWorkerThreads`).
+     * Filters returning `undefined` are treated as accept.
      * @param {string} name asset name
      * @param {AssetInfo} info asset info
      * @returns {number[]} indices into `minimizerSlots` that accept the asset
      */
     const matchingMinimizers = (name, info) => {
       const matched = [];
-      const { filters } = this.options.minimizer;
+      const { filters } = this.getMinimizer(compiler);
       const written = optimizeOptions.written.get(name);
       const says = /** @type {Record<string, EXPECTED_ANY>} */ (info);
 
@@ -966,12 +901,12 @@ class MinimizerPlugin {
     //
     // A minimizer that prefers the main thread (`swc`, `esbuild`) is native
     // and async: the main thread only starts each call, and `parallel` of
-    // them run at once off it. A thread or a child process would add a copy
+    // them run at once off it. A thread would add a copy
     // of every source and result, and a native crash on a thread kills the
     // process anyway (swc/swc#9855). Measured on 2,500 assets: 2.5 s and
-    // 456 MB here, 3.7 s and 746 MB on threads, 4.1 s and 950 MB on
-    // jest-worker's processes. A synchronous one (`minify-html`,
-    // `lightningcss`) keeps the pool: here it would run one asset at a time.
+    // 456 MB here, 3.7 s and 746 MB on threads. A synchronous one
+    // (`minify-html`, `lightningcss`) keeps the pool: here it would run one
+    // asset at a time.
     const prefersMainThread = minimizerSlots.some(
       ({ fn }) =>
         typeof fn.prefersMainThread === "function" && fn.prefersMainThread(),
@@ -986,19 +921,6 @@ class MinimizerPlugin {
       ({ fn }) =>
         typeof fn.supportsBinary === "function" && fn.supportsBinary(),
     );
-    const enableWorkerThreads = minimizerSlots.every(
-      ({ fn }, i) =>
-        !workerCapable[i] ||
-        typeof fn.supportsWorkerThreads === "undefined" ||
-        fn.supportsWorkerThreads() !== false,
-    );
-    const workerThreadsAvailable = canUseWorkerThreads();
-    // webpack's threads take every minimizer: without `experiments.threads`
-    // they are this compiler's, new for each build as jest-worker's were, and
-    // with it they are shared. Older webpack keeps jest-worker.
-    const useCompilerWorker =
-      typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
-        "function" && workerThreadsAvailable;
     const needCreateWorker =
       optimizeOptions.availableNumberOfCores > 0 &&
       workerCapable.includes(true);
@@ -1015,58 +937,19 @@ class MinimizerPlugin {
           return worker;
         }
 
-        const { worker: createWorker } = /** @type {ThreadsCompiler<T>} */ (
-          compiler
-        );
-
-        if (useCompilerWorker && createWorker) {
-          const threads = createWorker.call(
-            compiler,
-            require.resolve("./minify"),
-            { numWorkers: numberOfWorkers },
-          );
-
-          worker = {
-            minify: (options) => threads.run("minify", options),
-            transform: (options) => threads.run("transform", options),
-            // webpack owns its threads, and their output reaches ours as it is
-            end: async () => {},
-          };
-
-          return worker;
-        }
-
-        const { Worker } = require("jest-worker");
-
-        const jestWorker =
-          /** @type {JestWorker & Omit<MinimizerWorker<T>, "end">} */
+        // webpack owns the threads: without `experiments.threads` they are as
+        // many as asked for here, and with it every plugin shares them.
+        const threads =
+          /** @type {{ run(method: "minify", options: InternalOptions<T>): Promise<MinimizedResult>, run(method: "transform", options: string): Promise<MinimizedResult> }} */
           (
-            new Worker(require.resolve("./minify"), {
+            compiler.worker(require.resolve("./minify"), {
               numWorkers: numberOfWorkers,
-              // Only what can reach the pool decides how it is run.
-              enableWorkerThreads,
             })
           );
 
-        // https://github.com/facebook/jest/issues/8872#issuecomment-524822081
-        const workerStdout = jestWorker.getStdout();
-
-        if (workerStdout) {
-          workerStdout.on("data", (chunk) => process.stdout.write(chunk));
-        }
-
-        const workerStderr = jestWorker.getStderr();
-
-        if (workerStderr) {
-          workerStderr.on("data", (chunk) => process.stderr.write(chunk));
-        }
-
         worker = {
-          minify: (options) => jestWorker.minify(options),
-          transform: (options) => jestWorker.transform(options),
-          end: async () => {
-            await jestWorker.end();
-          },
+          minify: (options) => threads.run("minify", options),
+          transform: (options) => threads.run("transform", options),
         };
 
         return worker;
@@ -1095,13 +978,7 @@ class MinimizerPlugin {
       // module paths — including every entry on `embedded`, not just the
       // asset's matched subset. A mixed path + inline-function config keeps
       // the whole asset on `transform`.
-      if (
-        canMinifyByPath(options, {
-          enableWorkerThreads:
-            useCompilerWorker ||
-            (enableWorkerThreads && workerThreadsAvailable),
-        })
-      ) {
+      if (canMinifyByPath(options)) {
         return getWorker().minify(options);
       }
 
@@ -1156,7 +1033,7 @@ class MinimizerPlugin {
           const assetImplementation =
             /** @type {MinimizerImplementation<T>} */
             (matched.map((i) => minimizerSlots[i].implementation));
-          const sourceOptions = this.options.minimizer.options;
+          const sourceOptions = this.getMinimizer(compiler).options;
           const assetMinimizerOptions =
             /** @type {MinimizerOptions<T>} */
             (
@@ -1177,7 +1054,7 @@ class MinimizerPlugin {
               options: assetMinimizerOptions,
             },
             extractComments: this.options.extractComments,
-            embedded: this.embeddedFromSlots(matched, minimizerSlots),
+            embedded: this.embeddedFromSlots(compiler, matched, minimizerSlots),
             info,
           };
 
@@ -1391,7 +1268,7 @@ class MinimizerPlugin {
             }
 
             const extractedCommentsString = output.extractedComments
-              .sort()
+              .toSorted()
               .join("\n\n");
 
             output.extractedCommentsSource = new RawSource(
@@ -1481,18 +1358,10 @@ class MinimizerPlugin {
               optimizeOptions.availableNumberOfCores,
             )
           : scheduledTasks.length;
-    try {
-      await throttleAll(limit, scheduledTasks);
-    } finally {
-      // A task that rejects after the pool started must not leave its
-      // workers running — the process would never exit.
-      if (worker) {
-        await worker.end();
-      }
-    }
+    await throttleAll(limit, scheduledTasks);
 
     /** @typedef {{ source: import("webpack").sources.Source, commentsFilename: string, from: string }} ExtractedCommentsInfoWithFrom */
-    await [...allExtractedComments].sort().reduce(
+    await [...allExtractedComments].toSorted().reduce(
       /**
        * @param {Promise<unknown>} previousPromise previous result
        * @param {[string, ExtractedCommentsInfo]} extractedComments extracted comments
@@ -1571,13 +1440,37 @@ class MinimizerPlugin {
   }
 
   /**
+   * The minimizers and their options, the default ones where none were set.
+   * @private
+   * @param {Compiler} compiler compiler
+   * @returns {InternalPluginOptions<T>["minimizer"]} them
+   */
+  getMinimizer(compiler) {
+    if (typeof this.rawOptions.minimizer !== "undefined") {
+      return this.options.minimizer;
+    }
+
+    let minimizer = this.defaultMinimizers.get(compiler);
+
+    if (!minimizer) {
+      minimizer = /** @type {InternalPluginOptions<T>["minimizer"]} */ (
+        /** @type {unknown} */ (getDefaultMinimizer(compiler))
+      );
+      this.defaultMinimizers.set(compiler, minimizer);
+    }
+
+    return minimizer;
+  }
+
+  /**
    * One slot per configured minimizer: the option value for workers (path /
    * function) and the loaded function for helpers (`getTypes`, `filter`, …).
    * @private
+   * @param {Compiler} compiler compiler
    * @returns {{ implementation: MinimizerImplementationValue<EXPECTED_ANY>, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} loaded slots
    */
-  getMinimizerSlots() {
-    const { implementation } = this.options.minimizer;
+  getMinimizerSlots(compiler) {
+    const { implementation } = this.getMinimizer(compiler);
     const list = Array.isArray(implementation)
       ? implementation
       : [implementation];
@@ -1594,11 +1487,13 @@ class MinimizerPlugin {
    * Build the embedded minimizer payload from already-loaded slots (path or
    * function kept as configured; `fn` supplies claims / offers).
    * @private
+   * @param {Compiler} compiler compiler
    * @param {number[]} matched indices of the minimizers this input's own entry holds
    * @param {{ implementation: unknown, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} slots loaded minimizer slots
    * @returns {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] } | undefined} every configured minimizer, or undefined when nothing nested could be reached
    */
-  embeddedFromSlots(matched, slots) {
+  embeddedFromSlots(compiler, matched, slots) {
+    const { options } = this.getMinimizer(compiler);
     // `claims` / `offers` are duplicated as data so the serialize worker path
     // still knows each entry's languages (function source drops helpers). Path
     // `implementation` values are kept as configured so the worker can `require`
@@ -1610,9 +1505,7 @@ class MinimizerPlugin {
       const { getEmbeddedTypes } = fn;
 
       return typeof getEmbeddedTypes === "function"
-        ? getEmbeddedTypes(
-            getMinimizerOptionsAt(this.options.minimizer.options, i),
-          ) || []
+        ? getEmbeddedTypes(getMinimizerOptionsAt(options, i)) || []
         : [];
     });
 
@@ -1640,11 +1533,7 @@ class MinimizerPlugin {
         /** @type {MinimizerOptions<T>} */
         (
           /** @type {unknown} */
-          (
-            slots.map((_, i) =>
-              getMinimizerOptionsAt(this.options.minimizer.options, i),
-            )
-          )
+          (slots.map((_, i) => getMinimizerOptionsAt(options, i)))
         ),
       claims,
       offers,
@@ -1660,19 +1549,21 @@ class MinimizerPlugin {
    * @private
    * @param {string | undefined} name the preset it is written under, where it has one
    * @param {EXPECTED_ANY} entry what was written there
-   * @param {EXPECTED_ANY} declared what `generatorOptions` says for it
    * @returns {{ name: string | undefined, implementation: EXPECTED_ANY, options: EXPECTED_ANY, type: string | undefined, filename: string | ((pathData: EXPECTED_ANY) => string) | undefined, filter: ((name: string) => boolean) | undefined, deleteOriginalAssets: boolean | ((name: string) => boolean) | undefined, threshold: number | undefined, minRatio: number | undefined, relatedName: string | false | undefined }} the generator
    */
-  describeGenerator(name, entry, declared) {
-    const descriptor = isDescriptor(entry) ? entry : undefined;
-    const own = descriptor ? descriptor.options : undefined;
+  describeGenerator(name, entry) {
+    // A chain: one generator to everything but `minify`, which pairs the two
+    // lists by position.
+    const descriptor = Array.isArray(entry)
+      ? normalizeMinimizers(entry)
+      : isDescriptor(entry)
+        ? entry
+        : undefined;
 
     return {
       name,
       implementation: descriptor ? descriptor.implementation : entry,
-      // TODO remove the `generatorOptions` fallback in the next major release,
-      // where a generator's options are its own.
-      options: (typeof own === "undefined" ? declared : own) || {},
+      options: (descriptor && descriptor.options) || {},
       type: descriptor ? descriptor.type : undefined,
       filename: descriptor ? descriptor.filename : undefined,
       filter: descriptor ? descriptor.filter : undefined,
@@ -1698,21 +1589,17 @@ class MinimizerPlugin {
     }
 
     const written = generator.implementation;
-    const declared = generator.options;
 
     if (!isPresets(written) || isDescriptor(written)) {
-      return [this.describeGenerator(undefined, written, declared)];
+      return [this.describeGenerator(undefined, written)];
     }
 
     const presets =
       /** @type {{ [preset: string]: EXPECTED_ANY }} */
       (/** @type {unknown} */ (written));
-    const perPreset =
-      /** @type {{ [preset: string]: EXPECTED_ANY }} */
-      (declared || {});
 
     return Object.keys(presets).map((preset) =>
-      this.describeGenerator(preset, presets[preset], perPreset[preset]),
+      this.describeGenerator(preset, presets[preset]),
     );
   }
 
@@ -1783,12 +1670,13 @@ class MinimizerPlugin {
    * Every name the functions this plugin runs mark an asset with, which is
    * what stats have to know how to print.
    * @private
+   * @param {Compiler} compiler compiler
    * @returns {Set<string>} the names
    */
-  assetFlags() {
+  assetFlags(compiler) {
     const flags = new Set();
 
-    for (const { fn } of this.getMinimizerSlots()) {
+    for (const { fn } of this.getMinimizerSlots(compiler)) {
       for (const flag of declaredFlags(fn, "minimized")) {
         flags.add(flag);
       }
@@ -1855,7 +1743,7 @@ class MinimizerPlugin {
     // Every generator, its name and how it is run included: which one a build
     // reaches is the asset's to decide, so all are part of the pack's answer.
     const identity = [...this.generators()]
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .toSorted((a, b) => String(a.name).localeCompare(String(b.name)))
       .map((one) => [
         one.name,
         // Source rather than `getMinimizerVersion`: a generator already
@@ -2167,7 +2055,7 @@ class MinimizerPlugin {
   minimizersByStage(compiler) {
     // The loaded functions rather than what was configured: a module reference
     // carries none of the helpers that say where its minimizer runs.
-    const each = this.getMinimizerSlots();
+    const each = this.getMinimizerSlots(compiler);
     const fallback = this.defaultStage(compiler);
     /** @type {Map<number, number[]>} */
     const byStage = new Map();
@@ -2203,7 +2091,7 @@ class MinimizerPlugin {
    */
   async renderEmbeddedSource(compiler, compilation, variesOn, source, info) {
     const { type, hostType, module, as } = info;
-    const minimizerSlots = this.getMinimizerSlots();
+    const minimizerSlots = this.getMinimizerSlots(compiler);
     const matched = [];
 
     // A minimizer that declares nothing takes no embedded source: such source
@@ -2276,7 +2164,7 @@ class MinimizerPlugin {
                 (
                   matched.map((i) => {
                     const options = getMinimizerOptionsAt(
-                      this.options.minimizer.options,
+                      this.getMinimizer(compiler).options,
                       i,
                     );
 
@@ -2287,7 +2175,7 @@ class MinimizerPlugin {
                 )
               ),
           },
-          embedded: this.embeddedFromSlots(matched, minimizerSlots),
+          embedded: this.embeddedFromSlots(compiler, matched, minimizerSlots),
           ecma: getEcmaVersion(
             /** @type {NonNullable<NonNullable<import("webpack").Configuration["output"]>["environment"]>} */
             (compiler.options.output.environment),
@@ -2465,84 +2353,11 @@ class MinimizerPlugin {
   }
 
   /**
-   * The same check as `validateGenerators`, for a minimizer: its options
-   * cannot come from `minify` and the deprecated `minimizerOptions` both.
-   * @private
-   * @returns {void}
-   */
-  validateMinimizers() {
-    // TODO drop this check in the next major release, with the deprecated
-    // `minimizerOptions` it is about.
-    const { minify, minimizerOptions, terserOptions } = this.rawOptions;
-    const declared =
-      typeof minimizerOptions === "undefined"
-        ? terserOptions
-        : minimizerOptions;
-
-    if (typeof declared === "undefined") {
-      return;
-    }
-
-    const written = Array.isArray(minify) ? minify : [minify];
-
-    for (const [index, one] of written.entries()) {
-      const own = isDescriptor(one)
-        ? /** @type {MinimizerDescriptor<EXPECTED_ANY>} */ (one).options
-        : undefined;
-      const twice = Array.isArray(minify)
-        ? getMinimizerOptionsAt(declared, index)
-        : declared;
-
-      if (typeof own !== "undefined" && typeof twice !== "undefined") {
-        throw new Error(
-          Array.isArray(minify)
-            ? `The minimizer at \`minify[${index}]\` sets its own \`options\`, and the deprecated \`minimizerOptions\` sets them too. Keep the one in \`minify\`.`
-            : "`minify` sets its own `options`, and the deprecated `minimizerOptions` sets them too. Keep the one in `minify`.",
-        );
-      }
-    }
-  }
-
-  /**
-   * Cross-field checks the schema cannot make: options given twice for one
-   * generator, and a `generatorOptions` key naming no generator.
+   * The check the schema cannot make: what only an `asset` generator reads.
    * @private
    * @returns {void}
    */
   validateGenerators() {
-    // TODO drop both checks in the next major release, with the deprecated
-    // `generatorOptions` they are about.
-    const { generator } = this.options;
-
-    if (!generator) {
-      return;
-    }
-
-    const written = generator.implementation;
-    const declared = generator.options;
-    const named = isPresets(written) && !isDescriptor(written);
-    const presets =
-      /** @type {{ [preset: string]: EXPECTED_ANY }} */
-      (/** @type {unknown} */ (written));
-    const perPreset =
-      /** @type {{ [preset: string]: EXPECTED_ANY }} */
-      (declared);
-
-    for (const name of named ? Object.keys(presets) : [undefined]) {
-      const entry = typeof name === "undefined" ? written : presets[name];
-      const own = isDescriptor(entry) ? entry.options : undefined;
-      const twice =
-        typeof name === "undefined" ? declared : perPreset && perPreset[name];
-
-      if (typeof own !== "undefined" && typeof twice !== "undefined") {
-        throw new Error(
-          typeof name === "undefined"
-            ? "`generate` sets its own `options`, and the deprecated `generatorOptions` sets them too. Keep the one in `generate`."
-            : `The '${name}' generator in \`generate\` sets its own \`options\`, and the deprecated \`generatorOptions.${name}\` sets them too. Keep the one in \`generate\`.`,
-        );
-      }
-    }
-
     // `filename`, `filter` and `deleteOriginalAssets` describe a file written
     // beside another, which only an `asset` generator does.
     for (const one of this.generators()) {
@@ -2580,22 +2395,6 @@ class MinimizerPlugin {
         );
       }
     }
-
-    if (!named || !isPresets(declared)) {
-      return;
-    }
-
-    for (const name of Object.keys(perPreset)) {
-      if (!Object.prototype.hasOwnProperty.call(presets, name)) {
-        throw new Error(
-          `\`generatorOptions.${name}\` names no generator in \`generate\`, which defines ${Object.keys(
-            presets,
-          )
-            .map((one) => `'${one}'`)
-            .join(", ")}.`,
-        );
-      }
-    }
   }
 
   /**
@@ -2605,36 +2404,14 @@ class MinimizerPlugin {
    * @returns {void}
    */
   validateOptions(compiler) {
-    if (typeof compiler.validate === "function") {
-      // The precompiled check validates valid options without `ajv`, webpack
-      // only compiles the schema to report what is wrong with invalid ones
-      compiler.validate(
-        () => /** @type {Schema} */ (require("./options.json")),
-        this.rawOptions,
-        VALIDATION_CONFIGURATION,
-        require("./options.check.js"),
-      );
-      this.validateMinimizers();
-      this.validateGenerators();
-
-      return;
-    }
-
-    // TODO remove in the next major release, when webpack >= 5.106 is the
-    // minimum and `compiler.validate` is always there.
-    // The check runs first, so valid options load neither `schema-utils` nor
-    // the schema, as with `compiler.validate`
-    if (!require("./options.check.js")(this.rawOptions)) {
-      const { validate } = require("schema-utils");
-
-      validate(
-        /** @type {Schema} */ (require("./options.json")),
-        this.rawOptions,
-        VALIDATION_CONFIGURATION,
-      );
-    }
-
-    this.validateMinimizers();
+    // The precompiled check validates valid options without `ajv`, webpack
+    // only compiles the schema to report what is wrong with invalid ones
+    compiler.validate(
+      () => /** @type {Schema} */ (require("./options.json")),
+      this.rawOptions,
+      VALIDATION_CONFIGURATION,
+      require("./options.check.js"),
+    );
     this.validateGenerators();
   }
 
@@ -2657,14 +2434,10 @@ class MinimizerPlugin {
       this.validateOptions(compiler);
     };
 
-    if (compiler.hooks.validate) {
-      compiler.hooks.validate.tap(pluginName, validateOptions);
-    }
-
-    // TODO remove in the next major release, once every supported webpack calls
-    // `validate` after it applies `optimization.minimizer`. Until then that hook
-    // reaches this plugin only where it sits in `plugins`, and webpack < 5.106
-    // has no such hook at all; `initialize` runs after either placement.
+    compiler.hooks.validate.tap(pluginName, validateOptions);
+    // webpack calls `validate` before it applies `optimization.minimizer`, so
+    // that hook reaches this plugin only where it sits in `plugins`;
+    // `initialize` runs after either placement.
     compiler.hooks.initialize.tap(pluginName, validateOptions);
 
     const availableNumberOfCores = MinimizerPlugin.getAvailableNumberOfCores(
@@ -2716,18 +2489,19 @@ class MinimizerPlugin {
             compiler.context,
             resolveImplementationModule(impl) || ref.path,
           )
-          .replace(/\\/g, "/");
+          .replaceAll("\\", "/");
 
         return `${version}|${where}|${ref.export || ""}${banner}`;
       };
+      const minimizer = this.getMinimizer(compiler);
       const data = getSerializeJavascript()({
-        minimizer: Array.isArray(this.options.minimizer.implementation)
-          ? this.options.minimizer.implementation.map(getVersion)
+        minimizer: Array.isArray(minimizer.implementation)
+          ? minimizer.implementation.map(getVersion)
           : getVersion(
               /** @type {MinimizerImplementationValue<EXPECTED_ANY>} */
-              (this.options.minimizer.implementation),
+              (minimizer.implementation),
             ),
-        options: this.options.minimizer.options,
+        options: minimizer.options,
       });
       const identity = crypto
         .createHash("sha256")
@@ -2738,7 +2512,7 @@ class MinimizerPlugin {
       hooks.chunkHash.tap(pluginName, (chunk, hash) => {
         // Nothing minifying rewrites nothing, so no name owes it a hash of its
         // own.
-        if (this.getMinimizerSlots().length === 0) {
+        if (this.getMinimizerSlots(compiler).length === 0) {
           return;
         }
 
@@ -2758,23 +2532,15 @@ class MinimizerPlugin {
         hash.update(data);
       });
 
-      // Added in webpack 5.110: source one language embeds in another, which no
-      // asset carries and `processAssets` therefore never sees.
-      const embeddedHooks =
-        /** @type {EmbeddedSourceHooks} */
-        (/** @type {unknown} */ (compilation.hooks));
-
-      // Nothing minifying rewrites no embedded source either, and salting the
-      // module hash would rename a file this instance never touches.
-      if (
-        this.getMinimizerSlots().length > 0 &&
-        embeddedHooks.renderEmbeddedSource &&
-        embeddedHooks.embeddedSourceHash
-      ) {
+      // Source one language embeds in another, which no asset carries and
+      // `processAssets` therefore never sees. Nothing minifying rewrites none
+      // of it either, and salting the module hash would rename a file this
+      // instance never touches.
+      if (this.getMinimizerSlots(compiler).length > 0) {
         // Wrapped once so the etag it yields is computed once per build.
         const variesOn = new compiler.webpack.sources.RawSource(data);
 
-        embeddedHooks.renderEmbeddedSource.tapPromise(
+        compilation.hooks.renderEmbeddedSource.tapPromise(
           pluginName,
           (source, info) =>
             this.renderEmbeddedSource(
@@ -2787,7 +2553,7 @@ class MinimizerPlugin {
         );
         // Module hashes are taken before code generation, so what this tap
         // varies on cannot reach the code generation cache key on its own.
-        embeddedHooks.embeddedSourceHash.tap(pluginName, (module, hash) => {
+        compilation.hooks.embeddedSourceHash.tap(pluginName, (module, hash) => {
           hash.update("TerserPlugin");
           hash.update(data);
         });
@@ -2808,31 +2574,12 @@ class MinimizerPlugin {
           options: moduleGenerator.options,
         });
         const variesOn = new compiler.webpack.sources.RawSource(generatorData);
-        const moduleHooks =
-          /** @type {AwaitableModuleHooks} */
-          (
-            /** @type {unknown} */
-            (compiler.webpack.NormalModule.getCompilationHooks(compilation))
-          );
 
-        try {
-          moduleHooks.processResult.tapPromise(pluginName, (result, module) =>
-            this.generate(compiler, compilation, variesOn, result, module),
-          );
-        } catch (error) {
-          // Before webpack 5.110 the hook is a `SyncWaterfallHook`, which
-          // rejects a promise tap. Nothing here can run without awaiting.
-          compilation.errors.push(
-            MinimizerPlugin.buildError(
-              new Error(
-                `The \`generate\` option needs a webpack whose \`NormalModule\` \`processResult\` hook can await (>= 5.111); this one cannot: ${
-                  /** @type {Error} */ (error).message
-                }`,
-              ),
-              pluginName,
-            ),
-          );
-        }
+        compiler.webpack.NormalModule.getCompilationHooks(
+          compilation,
+        ).processResult.tapPromise(pluginName, (result, module) =>
+          this.generate(compiler, compilation, variesOn, result, module),
+        );
       }
 
       const fallback = this.defaultStage(compiler);
@@ -2891,7 +2638,7 @@ class MinimizerPlugin {
       compilation.hooks.statsPrinter.tap(pluginName, (stats) => {
         // Whatever the functions this plugin runs work under, rather than the
         // names this file happens to know: one naming itself prints itself.
-        for (const flag of this.assetFlags()) {
+        for (const flag of this.assetFlags(compiler)) {
           stats.hooks.print
             .for(`asset.info.${flag}`)
             .tap("minimizer-webpack-plugin", (marked, { green, formatFlag }) =>
@@ -2907,7 +2654,7 @@ class MinimizerPlugin {
   }
 }
 
-MinimizerPlugin.terserMinify = terserMinify;
+MinimizerPlugin.terserMinimize = terserMinimize;
 MinimizerPlugin.uglifyJsMinify = uglifyJsMinify;
 MinimizerPlugin.swcMinify = swcMinify;
 MinimizerPlugin.esbuildMinify = esbuildMinify;

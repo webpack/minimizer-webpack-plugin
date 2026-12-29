@@ -1,5 +1,5 @@
-import path from "path";
-import zlib from "zlib";
+import path from "node:path";
+import zlib from "node:zlib";
 
 import webpack from "webpack";
 
@@ -146,7 +146,7 @@ describe("where work runs", () => {
     new MinimizerPlugin({
       // The order is observable only where the minimizer runs in this process.
       parallel: false,
-      minify: (input) => {
+      minimizer: (input) => {
         order.push("minify");
 
         return { code: Object.values(input)[0] };
@@ -165,7 +165,7 @@ describe("where work runs", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: (input) => {
+      minimizer: (input) => {
         order.push("minify");
 
         return { code: Object.values(input)[0] };
@@ -200,7 +200,7 @@ describe("where work runs", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         late: {
           implementation: lateGenerator(order, "late"),
@@ -218,7 +218,7 @@ describe("where work runs", () => {
     const stats = await compile(compiler);
 
     expect(order).toEqual(["early", "late"]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "one.js",
       "one.js.early",
       "one.js.late",
@@ -232,7 +232,7 @@ describe("where work runs", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         asking(order, "minify"),
         asking(
           order,
@@ -282,7 +282,7 @@ describe("where work runs", () => {
       "transfer",
       "report",
     ]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "one.js",
       "one.js.inline",
       "one.js.report",
@@ -296,7 +296,7 @@ describe("where work runs", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [asking(order, "first"), asking(order, "second")],
+      minimizer: [asking(order, "first"), asking(order, "second")],
     }).apply(compiler);
 
     const stages = tappedStages(compiler);
@@ -314,7 +314,7 @@ describe("where work runs", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         asking(order, "first", transfer),
         asking(order, "second", transfer),
       ],
@@ -339,7 +339,7 @@ describe("where work runs", () => {
     // which cannot share it — a generator reads what a minimizer wrote.
     expect(stages).toEqual([transfer, transfer]);
     expect(order).toEqual(["first", "second", "a", "b"]);
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "one.js",
       "one.js.a",
       "one.js.b",
@@ -373,7 +373,7 @@ describe("a minimizer that asks for its own stage", () => {
     ).apply(compiler);
     new MinimizerPlugin({
       parallel: false,
-      minify: asking(
+      minimizer: asking(
         order,
         "minify",
         Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER,
@@ -399,7 +399,7 @@ describe("a minimizer that asks for its own stage", () => {
       // They still chain — through the asset, which the later pass reads back
       // — but dragging the first to the last one's stage would carry it past
       // the hash, and the name would then describe bytes nobody is served.
-      minify: [
+      minimizer: [
         asking(order, "first"),
         asking(
           order,
@@ -444,13 +444,13 @@ describe("a minimizer that asks for its own stage", () => {
     const terserOnly = await nameOf({
       test: /\.js$/i,
       parallel: false,
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
     });
     const chained = await nameOf({
       test: /\.js$/i,
       parallel: false,
-      minify: [
-        { implementation: MinimizerPlugin.terserMinify },
+      minimizer: [
+        { implementation: MinimizerPlugin.terserMinimize },
         { implementation: MinimizerPlugin.compress },
       ],
     });
@@ -471,7 +471,7 @@ describe("a minimizer that asks for its own stage", () => {
     ).apply(compiler);
     new MinimizerPlugin({
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         implementation: asking(
           order,
@@ -500,7 +500,7 @@ describe("a minimizer that asks for its own stage", () => {
     ).apply(compiler);
     new MinimizerPlugin({
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         // One generator written as a chain: it runs at one moment, so the
         // latest stage any link asks for is the one they can all run in.
@@ -534,14 +534,13 @@ describe("a minimizer that asks for its own stage", () => {
       new MinimizerPlugin({
         test: /\.js$/i,
         parallel: false,
-        minify,
-        minimizerOptions: { algorithm: "gzip" },
+        minimizer: { implementation: minify, options: { algorithm: "gzip" } },
       }).apply(own);
 
       const stats = await compile(own);
 
       return {
-        names: Object.keys(stats.compilation.assets).sort(),
+        names: Object.keys(stats.compilation.assets).toSorted(),
         printed: stats.toString({ relatedAssets: true }),
       };
     };
@@ -573,7 +572,7 @@ describe("a minimizer that asks for its own stage", () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       parallel: false,
-      minify: (input) => {
+      minimizer: (input) => {
         order.push("minify");
 
         return { code: Object.values(input)[0] };
@@ -606,13 +605,15 @@ describe('"compress" as a minimizer', () => {
     });
   });
 
-  it("should compress the asset in place when given to `minify`", async () => {
+  it("should compress the asset in place when given to `minimizer`", async () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       // Where the server says what the encoding is, the asset keeps its name
       // and there is nothing beside it. No `stage`: `compress` asks for its own.
-      minify: MinimizerPlugin.compress,
-      minimizerOptions: { algorithm: "gzip" },
+      minimizer: {
+        implementation: MinimizerPlugin.compress,
+        options: { algorithm: "gzip" },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -629,10 +630,10 @@ describe('"compress" as a minimizer', () => {
     expect(getWarnings(stats)).toEqual([]);
   });
 
-  it("should take its options from its own entry in a `minify` array", async () => {
+  it("should take its options from its own entry in a `minimizer` array", async () => {
     new MinimizerPlugin({
       test: /\.js$/i,
-      minify: [
+      minimizer: [
         {
           implementation: (input) => ({
             code: `/* minified */${Object.values(input)[0]}`,
@@ -661,8 +662,10 @@ describe('"compress" as a minimizer', () => {
   it("should report an algorithm `zlib` does not have", async () => {
     new MinimizerPlugin({
       test: /\.js$/i,
-      minify: MinimizerPlugin.compress,
-      minimizerOptions: { algorithm: "nope" },
+      minimizer: {
+        implementation: MinimizerPlugin.compress,
+        options: { algorithm: "nope" },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -691,7 +694,7 @@ describe('"compress" generator', () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         implementation: MinimizerPlugin.compress,
         type: "asset",
@@ -743,7 +746,7 @@ describe('"compress" generator', () => {
       new MinimizerPlugin({
         test: /\.js$/i,
         parallel: false,
-        minify: (input) => ({ code: Object.values(input)[0] }),
+        minimizer: (input) => ({ code: Object.values(input)[0] }),
         generate: {
           implementation: MinimizerPlugin.compress,
           options: { algorithm: "gzip", compressionOptions: { level } },
@@ -870,7 +873,9 @@ describe("what a function says it wrote", () => {
   };
 
   it("should mark what a minimizer saying nothing wrote as minimized", async () => {
-    new MinimizerPlugin({ test: /\.js$/i, minify: saying() }).apply(compiler);
+    new MinimizerPlugin({ test: /\.js$/i, minimizer: saying() }).apply(
+      compiler,
+    );
 
     const stats = await compile(compiler);
 
@@ -881,7 +886,7 @@ describe("what a function says it wrote", () => {
   it("should write what a minimizer says instead of minimized", async () => {
     new MinimizerPlugin({
       test: /\.js$/i,
-      minify: saying("compressed"),
+      minimizer: saying("compressed"),
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -895,7 +900,7 @@ describe("what a function says it wrote", () => {
   it("should write what every minimizer of a chain says", async () => {
     new MinimizerPlugin({
       test: /\.js$/i,
-      minify: [saying(), saying("compressed")],
+      minimizer: [saying(), saying("compressed")],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -914,7 +919,7 @@ describe("what a function says it wrote", () => {
 
     run.getAssetFlag = () => `${encoding}Encoded`;
 
-    new MinimizerPlugin({ test: /\.js$/i, minify: run }).apply(compiler);
+    new MinimizerPlugin({ test: /\.js$/i, minimizer: run }).apply(compiler);
 
     const stats = await compile(compiler);
     const { info } = stats.compilation.getAsset("one.js");
@@ -956,9 +961,11 @@ describe("what a function says it wrote", () => {
     }
 
     new AlreadyMinimized().apply(compiler);
-    new MinimizerPlugin({ test: /\.js$/i, minify: run, parallel: false }).apply(
-      compiler,
-    );
+    new MinimizerPlugin({
+      test: /\.js$/i,
+      minimizer: run,
+      parallel: false,
+    }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -992,7 +999,7 @@ describe("what a function says it wrote", () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       parallel: false,
-      minify: [
+      minimizer: [
         recording("first"),
         recording("second", Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER),
       ],
@@ -1011,7 +1018,7 @@ describe("what a function says it wrote", () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         implementation: MinimizerPlugin.compress,
         options: { algorithm: "gzip" },
@@ -1034,7 +1041,7 @@ describe("what a function says it wrote", () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         implementation: (input) => ({ code: Object.values(input)[0] }),
         type: "asset",
@@ -1052,7 +1059,7 @@ describe("what a function says it wrote", () => {
     new MinimizerPlugin({
       test: /\.js$/i,
       parallel: false,
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
       generate: {
         copy: {
           // Named so it matches `test` too, which is what puts it in front of
@@ -1076,7 +1083,7 @@ describe("what a function says it wrote", () => {
     // The copy is marked with the name its generator works under, and
     // compressing declines anything already carrying one of those names, so
     // there is no `one.js.copy.js.gz`.
-    expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+    expect(Object.keys(stats.compilation.assets).toSorted()).toEqual([
       "one.js",
       "one.js.copy.js",
       "one.js.gz",
@@ -1089,7 +1096,7 @@ describe("what a function says it wrote", () => {
   it("should print the flag a function wrote in stats", async () => {
     new MinimizerPlugin({
       test: /\.js$/i,
-      minify: saying("compressed"),
+      minimizer: saying("compressed"),
     }).apply(compiler);
 
     const stats = await compile(compiler);

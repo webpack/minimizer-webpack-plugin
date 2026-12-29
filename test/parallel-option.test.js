@@ -1,21 +1,19 @@
-import os from "os";
-import path from "path";
-
-import { Worker } from "jest-worker";
+import os from "node:os";
+import path from "node:path";
 
 import { canMinifyByPath } from "../src/implementation.js";
 import MinimizerPlugin from "../src/index";
 import { minify as minifyWorker, transform } from "../src/minify.js";
 import serialize from "../src/serialize-javascript.js";
-import { terserMinify } from "../src/utils.js";
+import { terserMinimize } from "../src/utils.js";
 
 import {
   compile,
   getCompiler,
   getErrors,
   getWarnings,
-  hideCompilerWorker,
   readsAssets,
+  spyCompilerWorker,
 } from "./helpers";
 
 jest.mock("os", () => {
@@ -31,42 +29,6 @@ jest.mock("os", () => {
   return { ...actualOs, ...mocked };
 });
 
-// Based on https://github.com/facebook/jest/blob/edde20f75665c2b1e3c8937f758902b5cf28a7b4/packages/jest-runner/src/__tests__/test_runner.test.js
-let workerTransform;
-let workerMinify;
-let workerEnd;
-
-const ENABLE_WORKER_THREADS =
-  typeof process.env.ENABLE_WORKER_THREADS !== "undefined"
-    ? process.env.ENABLE_WORKER_THREADS === "true"
-    : true;
-
-const WORKER_THREADS_AVAILABLE = (() => {
-  try {
-    require("worker_threads");
-    return true;
-  } catch (_error) {
-    return false;
-  }
-})();
-
-const CAN_USE_WORKER_THREADS =
-  ENABLE_WORKER_THREADS && WORKER_THREADS_AVAILABLE;
-
-jest.mock("jest-worker", () => ({
-  Worker: jest.fn().mockImplementation((workerPath) => ({
-    transform: (workerTransform = jest.fn((data) =>
-      require(workerPath).transform(data),
-    )),
-    minify: (workerMinify = jest.fn((data) =>
-      require(workerPath).minify(data),
-    )),
-    end: (workerEnd = jest.fn()),
-    getStderr: jest.fn(),
-    getStdout: jest.fn(),
-  })),
-}));
-
 const workerPath = require.resolve("../src/minify");
 
 const getParallelism = () => {
@@ -77,18 +39,22 @@ const getParallelism = () => {
   return os.cpus().length;
 };
 
+/**
+ * @param {import("webpack").Stats} stats stats
+ * @returns {number} how many scripts were emitted, extracted comments aside
+ */
+const countScripts = (stats) =>
+  Object.keys(stats.compilation.assets).filter((name) => name.endsWith(".js"))
+    .length;
+
 describe("parallel option", () => {
-  // these cases cover the jest-worker pool
-  let restoreCompilerWorker;
-
-  beforeAll(() => {
-    restoreCompilerWorker = hideCompilerWorker();
-  });
-
   let compiler;
+  let createWorker;
 
   beforeEach(() => {
     jest.clearAllMocks();
+
+    createWorker = spyCompilerWorker();
 
     compiler = getCompiler({
       entry: {
@@ -100,8 +66,8 @@ describe("parallel option", () => {
     });
   });
 
-  afterAll(() => {
-    restoreCompilerWorker();
+  afterEach(() => {
+    createWorker.mockRestore();
   });
 
   it("should match snapshot when a value is not specify", async () => {
@@ -109,22 +75,12 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerTransform).not.toHaveBeenCalled();
-    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
-      {
-        path: require.resolve("../src/utils.js"),
-        export: "terserMinify",
-      },
-    ]);
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
+    expect(createWorker.minify).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -133,42 +89,39 @@ describe("parallel option", () => {
 
   it("should use transform when implementation is an inline function", async () => {
     const impl = async (input, map, options, extractComments) =>
-      terserMinify(input, map, options, extractComments);
+      terserMinimize(input, map, options, extractComments);
 
-    new MinimizerPlugin({ parallel: true, minify: impl }).apply(compiler);
+    new MinimizerPlugin({ parallel: true, minimizer: impl }).apply(compiler);
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(workerTransform).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerMinify).not.toHaveBeenCalled();
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
+    expect(createWorker.minify).not.toHaveBeenCalled();
   });
 
   it("should minify by path when implementation is a module path string", async () => {
     new MinimizerPlugin({
       parallel: true,
-      minify: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
+      minimizer: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
     }).apply(compiler);
 
     await compile(compiler);
 
-    expect(workerMinify).toHaveBeenCalled();
-    expect(workerTransform).not.toHaveBeenCalled();
-    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
-      path.resolve(__dirname, "./fixtures/minify-default-export.js"),
-    ]);
+    expect(createWorker.minify).toHaveBeenCalled();
+    expect(createWorker.transform).not.toHaveBeenCalled();
+    expect(
+      createWorker.minify.mock.calls[0][1].minimizer.implementation,
+    ).toEqual([path.resolve(__dirname, "./fixtures/minify-default-export.js")]);
   });
 
   it("should use transform where one of several is an inline function", async () => {
     new MinimizerPlugin({
       parallel: true,
-      minify: [
+      minimizer: [
         path.resolve(__dirname, "./fixtures/minify-default-export.js"),
         async (input, map, options, extractComments) =>
-          terserMinify(input, map, options, extractComments),
+          terserMinimize(input, map, options, extractComments),
       ],
     }).apply(compiler);
 
@@ -176,8 +129,8 @@ describe("parallel option", () => {
 
     // A worker requires what it is given a path to, and rebuilds what it is
     // given a function from — one of each leaves the whole task on the second.
-    expect(workerTransform).toHaveBeenCalled();
-    expect(workerMinify).not.toHaveBeenCalled();
+    expect(createWorker.transform).toHaveBeenCalled();
+    expect(createWorker.minify).not.toHaveBeenCalled();
   });
 
   it("should cache a path minimizer apart from another path", async () => {
@@ -198,7 +151,7 @@ describe("parallel option", () => {
       });
       new MinimizerPlugin({
         parallel: true,
-        minify: path.resolve(__dirname, fixture),
+        minimizer: path.resolve(__dirname, fixture),
       }).apply(own);
 
       await compile(own);
@@ -219,6 +172,7 @@ describe("parallel option", () => {
 
   it("should use transform when `extractComments` is a function", async () => {
     new MinimizerPlugin({
+      minimizer: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
       parallel: true,
       extractComments: (astNode, comment) => comment.value.includes("@license"),
     }).apply(compiler);
@@ -227,23 +181,29 @@ describe("parallel option", () => {
 
     // The payload reaches a required minimizer as it is, and a structured
     // clone throws on a function rather than dropping it.
-    expect(workerTransform).toHaveBeenCalled();
-    expect(workerMinify).not.toHaveBeenCalled();
+    expect(createWorker.transform).toHaveBeenCalled();
+    expect(createWorker.minify).not.toHaveBeenCalled();
     expect(getErrors(stats)).toEqual([]);
   });
 
   it("should use transform when a minimizer's own options hold a function", async () => {
     new MinimizerPlugin({
       parallel: true,
-      minimizerOptions: {
-        format: { comments: (astNode, comment) => comment.value.length > 0 },
+      minimizer: {
+        implementation: {
+          path: require.resolve("../src/utils.js"),
+          export: "terserMinimize",
+        },
+        options: {
+          format: { comments: (astNode, comment) => comment.value.length > 0 },
+        },
       },
     }).apply(compiler);
 
     const stats = await compile(compiler);
 
-    expect(workerTransform).toHaveBeenCalled();
-    expect(workerMinify).not.toHaveBeenCalled();
+    expect(createWorker.transform).toHaveBeenCalled();
+    expect(createWorker.minify).not.toHaveBeenCalled();
     expect(getErrors(stats)).toEqual([]);
   });
 
@@ -251,17 +211,13 @@ describe("parallel option", () => {
     new MinimizerPlugin({
       parallel: true,
       extractComments: /license/i,
+      minimizer: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
     }).apply(compiler);
 
     await compile(compiler);
 
-    if (CAN_USE_WORKER_THREADS) {
-      expect(workerMinify).toHaveBeenCalled();
-      expect(workerTransform).not.toHaveBeenCalled();
-    } else {
-      expect(workerTransform).toHaveBeenCalled();
-      expect(workerMinify).not.toHaveBeenCalled();
-    }
+    expect(createWorker.minify).toHaveBeenCalled();
+    expect(createWorker.transform).not.toHaveBeenCalled();
   });
 
   it('should match snapshot for the "false" value', async () => {
@@ -269,7 +225,7 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -281,15 +237,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -301,15 +253,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -321,15 +269,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: 2,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -345,15 +289,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(1, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -373,15 +313,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -401,15 +337,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -440,38 +372,15 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
-  });
-
-  it("should end the worker pool when an asset fails after the worker ran", async () => {
-    new MinimizerPlugin({
-      parallel: true,
-      extractComments: {
-        condition: "all",
-        banner: () => {
-          throw new Error("banner failed");
-        },
-      },
-    }).apply(compiler);
-
-    await expect(compile(compiler)).rejects.toThrow("banner failed");
-
-    // Whatever the pool was started for has to be shut down again — this
-    // failure used to leave its workers running.
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(workerEnd).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -483,7 +392,7 @@ describe("worker", () => {
       minimizer: {
         implementation: {
           path: require.resolve("../src/utils.js"),
-          export: "terserMinify",
+          export: "terserMinimize",
         },
       },
       extractComments: false,
@@ -503,7 +412,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: false,
     };
@@ -518,7 +427,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: true,
     };
@@ -533,7 +442,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: /hello/,
     };
@@ -548,7 +457,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: () => true,
     };
@@ -563,7 +472,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {},
     };
@@ -578,7 +487,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {
         condition: true,
@@ -595,7 +504,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {
         condition: "some",
@@ -612,7 +521,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {
         condition: "all",
@@ -629,7 +538,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: "all",
     };
@@ -644,7 +553,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: "some",
     };
@@ -659,7 +568,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "all",
@@ -678,7 +587,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           compress: true,
         },
@@ -695,7 +604,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           compress: {
             passes: 2,
@@ -714,7 +623,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "some",
@@ -733,7 +642,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "some",
@@ -752,7 +661,7 @@ describe("worker", () => {
       name: "test5.js",
       input: "/******/ function hello(a) {console.log(a)}",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "all",
@@ -774,7 +683,7 @@ describe("worker", () => {
   it("should match snapshot with options.inputSourceMap", async () => {
     const options = {
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       name: "test6.js",
       input: "function foo(x) { if (x) { return bar(); not_called1(); } }",
@@ -815,7 +724,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           mangle: null,
         },
@@ -832,7 +741,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           mangle: true,
         },
@@ -849,7 +758,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           mangle: { toplevel: true },
         },

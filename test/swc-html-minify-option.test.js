@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 
 import MinimizerPlugin from "../src";
 
@@ -14,15 +14,17 @@ import {
 // `testPathIgnorePatterns` in `jest.config.js` on older Node versions.
 
 describe("swc html minify option", () => {
-  it("should work using when the `minify` option is `swcMinifyHtml`", async () => {
+  it("should work using when the `minimizer` option is `swcMinifyHtml`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.swcMinifyHtml,
+      minimizer: MinimizerPlugin.swcMinifyHtml,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -32,17 +34,21 @@ describe("swc html minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinifyHtml` and allows to set `@swc/html` options", async () => {
+  it("should work using when the `minimizer` option is `swcMinifyHtml` and allows to set `@swc/html` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.swcMinifyHtml,
-      minimizerOptions: {
-        removeComments: false,
+      minimizer: {
+        implementation: MinimizerPlugin.swcMinifyHtml,
+        options: {
+          removeComments: false,
+        },
       },
     }).apply(compiler);
 
@@ -53,15 +59,17 @@ describe("swc html minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinifyHtmlFragment`", async () => {
+  it("should work using when the `minimizer` option is `swcMinifyHtmlFragment`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html-fragment.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.swcMinifyHtmlFragment,
+      minimizer: MinimizerPlugin.swcMinifyHtmlFragment,
     }).apply(compiler);
 
     const stats = await compile(compiler);

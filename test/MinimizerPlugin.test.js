@@ -1,6 +1,6 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 
-import path from "path";
+import path from "node:path";
 
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import del from "del";
@@ -35,7 +35,7 @@ expect.addSnapshotSerializer({
 
     try {
       return typeof JSON.parse(value) === "object";
-    } catch (_err) {
+    } catch {
       return false;
     }
   },
@@ -475,7 +475,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: true,
-      minify(input) {
+      minimizer(input) {
         return require("terser").minify(`${input}1()2()3()`);
       },
     }).apply(compiler);
@@ -494,7 +494,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify(input) {
+      minimizer(input) {
         return require("terser").minify(`${input}1()2()3()`);
       },
     }).apply(compiler);
@@ -634,18 +634,6 @@ describe("MinimizerPlugin", () => {
       ),
     ).toMatchSnapshot();
 
-    // A webpack whose webpack-sources predates 3.7.0 has no `util.sourceMap`,
-    // so the error stays at its minified position.
-    expect(
-      MinimizerPlugin.buildError(
-        errorWithLineAndColumn,
-        "test.js",
-        rawSourceMap,
-        new RequestShortener("/example.com/www/js/"),
-        /** @type {EXPECTED_ANY} */ ({ util: {} }),
-      ).message,
-    ).toBe("test.js from minimizer-webpack-plugin\nMessage [test.js:1,5]");
-
     const errorWithStack = new Error("Message");
 
     errorWithStack.stack = "Stack";
@@ -775,7 +763,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: true,
-      minify: () => {
+      minimizer: () => {
         process.stdout.write("stdout\n");
 
         process.stderr.write("stderr\n");
@@ -820,7 +808,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: () => {
+      minimizer: () => {
         process.stdout.write("stdout\n");
 
         process.stderr.write("stderr\n");
@@ -1055,7 +1043,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1094,7 +1082,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1133,7 +1121,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1142,7 +1130,7 @@ describe("MinimizerPlugin", () => {
 
     const newStats = await compile(compiler);
 
-    expect(newStats.compilation.emittedAssets.size).toBe(1);
+    expect(newStats.compilation.emittedAssets.size).toBe(2);
     expect(readsAssets(compiler, newStats)).toMatchSnapshot("assets");
     expect(getWarnings(newStats)).toMatchSnapshot("errors");
     expect(getErrors(newStats)).toMatchSnapshot("warnings");
@@ -1175,7 +1163,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(10);
+    expect(stats.compilation.emittedAssets.size).toBe(11);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1215,7 +1203,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(10);
+    expect(stats.compilation.emittedAssets.size).toBe(11);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1224,7 +1212,7 @@ describe("MinimizerPlugin", () => {
 
     const newStats = await compile(compiler);
 
-    expect(newStats.compilation.emittedAssets.size).toBe(2);
+    expect(newStats.compilation.emittedAssets.size).toBe(3);
     expect(readsAssets(compiler, newStats)).toMatchSnapshot("assets");
     expect(getWarnings(newStats)).toMatchSnapshot("errors");
     expect(getErrors(newStats)).toMatchSnapshot("warnings");
@@ -1400,14 +1388,14 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
 
     const newStats = await compile(compiler);
 
-    expect(newStats.compilation.emittedAssets.size).toBe(5);
+    expect(newStats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, newStats)).toMatchSnapshot("assets");
     expect(getWarnings(newStats)).toMatchSnapshot("errors");
     expect(getErrors(newStats)).toMatchSnapshot("warnings");
@@ -2166,7 +2154,7 @@ describe("MinimizerPlugin", () => {
     });
   });
 
-  it('should work with "filesystem" value for the "cache.type" option when the `minify` options is custom option and keep warnings', async () => {
+  it('should work with "filesystem" value for the "cache.type" option when the `minimizer` options is custom option and keep warnings', async () => {
     const compiler = getCompiler({
       cache: {
         type: "filesystem",
@@ -2175,7 +2163,7 @@ describe("MinimizerPlugin", () => {
     });
 
     new MinimizerPlugin({
-      minify(input) {
+      minimizer(input) {
         const [[, code]] = Object.entries(input);
         const isOldNodeJs = process.version.match(/^v(\d+)/)[1] === "10";
 
@@ -2247,7 +2235,7 @@ describe("MinimizerPlugin", () => {
     });
   });
 
-  it('should work with "filesystem" value for the "cache.type" option when the `minify` options is custom option and keep errors', async () => {
+  it('should work with "filesystem" value for the "cache.type" option when the `minimizer` options is custom option and keep errors', async () => {
     const compiler = getCompiler({
       cache: {
         type: "filesystem",
@@ -2256,7 +2244,7 @@ describe("MinimizerPlugin", () => {
     });
 
     new MinimizerPlugin({
-      minify(input) {
+      minimizer(input) {
         const [[, code]] = Object.entries(input);
         const isOldNodeJs = process.version.match(/^v(\d+)/)[1] === "10";
 
