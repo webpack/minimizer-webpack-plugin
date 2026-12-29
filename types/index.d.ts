@@ -1,8 +1,8 @@
 export = MinimizerPlugin;
 /**
- * @template [T=import("terser").MinifyOptions]
+ * @template [T=CustomOptions]
  */
-declare class MinimizerPlugin<T = import("terser").MinifyOptions> {
+declare class MinimizerPlugin<T = CustomOptions> {
   /**
    * @private
    * @param {unknown} input Input to check
@@ -33,15 +33,12 @@ declare class MinimizerPlugin<T = import("terser").MinifyOptions> {
    */
   private static getAvailableNumberOfCores;
   /**
-   * @param {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>=} options options
+   * @param {PluginOptions<T>=} options options
    */
-  constructor(
-    options?:
-      (BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>) | undefined,
-  );
+  constructor(options?: PluginOptions<T> | undefined);
   /**
    * @private
-   * @type {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>}
+   * @type {PluginOptions<T>}
    */
   private rawOptions;
   /**
@@ -94,7 +91,6 @@ declare class MinimizerPlugin<T = import("terser").MinifyOptions> {
    * @private
    * @param {string | undefined} name the preset it is written under, where it has one
    * @param {EXPECTED_ANY} entry what was written there
-   * @param {EXPECTED_ANY} declared what `generatorOptions` says for it
    * @returns {{ name: string | undefined, implementation: EXPECTED_ANY, options: EXPECTED_ANY, type: string | undefined, filename: string | ((pathData: EXPECTED_ANY) => string) | undefined, filter: ((name: string) => boolean) | undefined, deleteOriginalAssets: boolean | ((name: string) => boolean) | undefined, threshold: number | undefined, minRatio: number | undefined, relatedName: string | false | undefined }} the generator
    */
   private describeGenerator;
@@ -225,15 +221,7 @@ declare class MinimizerPlugin<T = import("terser").MinifyOptions> {
    */
   private generate;
   /**
-   * The same check as `validateGenerators`, for a minimizer: its options
-   * cannot come from `minify` and the deprecated `minimizerOptions` both.
-   * @private
-   * @returns {void}
-   */
-  private validateMinimizers;
-  /**
-   * Cross-field checks the schema cannot make: options given twice for one
-   * generator, and a `generatorOptions` key naming no generator.
+   * The check the schema cannot make: what only an `asset` generator reads.
    * @private
    * @returns {void}
    */
@@ -253,7 +241,7 @@ declare class MinimizerPlugin<T = import("terser").MinifyOptions> {
 }
 declare namespace MinimizerPlugin {
   export {
-    terserMinify,
+    terserMinimize,
     uglifyJsMinify,
     swcMinify,
     esbuildMinify,
@@ -311,15 +299,16 @@ declare namespace MinimizerPlugin {
     Parallel,
     GeneratorImplementation,
     GeneratorDescriptor,
+    GeneratorChainEntry,
     Generate,
     BasePluginOptions,
     MinimizerDescriptor,
-    Minify,
-    DefinedDefaultMinimizerAndOptions,
+    Minimizer,
+    PluginOptions,
     InternalPluginOptions,
   };
 }
-import { terserMinify } from "./utils";
+import { terserMinimize } from "./utils";
 import { uglifyJsMinify } from "./utils";
 import { swcMinify } from "./utils";
 import { esbuildMinify } from "./utils";
@@ -508,7 +497,7 @@ type MinimizeFunctionHelpers = {
    */
   export?: string | undefined;
   /**
-   * true when minimizer support worker, otherwise false
+   * false when the minimizer cannot run on a worker thread, so it stays in the webpack process
    */
   supportsWorker?: (() => boolean | undefined) | undefined;
   /**
@@ -642,7 +631,7 @@ type GeneratorDescriptor = {
    */
   implementation: GeneratorImplementation<EXPECTED_ANY>;
   /**
-   * options for this generator, preferred over the deprecated `generatorOptions`
+   * options for this generator
    */
   options?: MinimizerOptions<EXPECTED_ANY> | undefined;
   /**
@@ -675,17 +664,30 @@ type GeneratorDescriptor = {
   relatedName?: (string | false) | undefined;
 };
 /**
+ * One generator of a list, which run as a chain.
+ */
+type GeneratorChainEntry = {
+  /**
+   * the generator itself
+   */
+  implementation: GeneratorImplementation<EXPECTED_ANY>;
+  /**
+   * options for this generator
+   */
+  options?: MinimizerOptions<EXPECTED_ANY> | undefined;
+};
+/**
  * What `generate` may be written as: one generator, a list of them, a
  * descriptor, or an object naming descriptors an asset asks for with `?as=`.
  */
 type Generate =
   | GeneratorImplementation<EXPECTED_ANY>
-  | GeneratorImplementation<EXPECTED_ANY>[]
+  | (GeneratorImplementation<EXPECTED_ANY> | GeneratorChainEntry)[]
   | GeneratorDescriptor
   | {
       [preset: string]:
         | GeneratorImplementation<EXPECTED_ANY>
-        | GeneratorImplementation<EXPECTED_ANY>[]
+        | (GeneratorImplementation<EXPECTED_ANY> | GeneratorChainEntry)[]
         | GeneratorDescriptor;
     };
 type BasePluginOptions = {
@@ -713,10 +715,6 @@ type BasePluginOptions = {
    * rewrites a module's own bytes as it is built, so a re-encoding can rename the asset, or writes a new file beside one already emitted
    */
   generate?: Generate | undefined;
-  /**
-   * options for `generate`
-   */
-  generatorOptions?: MinimizerOptions<EXPECTED_ANY> | undefined;
 };
 /**
  * One minimizer, written as an object stating how to run it.
@@ -727,7 +725,7 @@ type MinimizerDescriptor<T> = {
    */
   implementation: MinimizerImplementation<T>;
   /**
-   * options for this minimizer, preferred over the deprecated `minimizerOptions`
+   * options for this minimizer
    */
   options?: MinimizerOptions<T> | undefined;
   /**
@@ -736,25 +734,16 @@ type MinimizerDescriptor<T> = {
   filter?: ((name: string, info: AssetInfo) => boolean | undefined) | undefined;
 };
 /**
- * What `minify` may be written as: one minimizer, a list of them — empty for
+ * What `minimizer` may be written as: one minimizer, a list of them — empty for
  * nothing to minify — or a descriptor.
  */
-type Minify<T> =
+type Minimizer<T> =
   | MinimizerImplementation<T>
   | (MinimizerImplementation<T> | MinimizerDescriptor<T>)[]
   | MinimizerDescriptor<T>;
-type DefinedDefaultMinimizerAndOptions<T> =
-  T extends import("terser").MinifyOptions
-    ? {
-        minify?: Minify<T> | undefined;
-        minimizerOptions?: MinimizerOptions<T> | undefined;
-        terserOptions?: MinimizerOptions<T> | undefined;
-      }
-    : {
-        minify: Minify<T>;
-        minimizerOptions?: MinimizerOptions<T> | undefined;
-        terserOptions?: MinimizerOptions<T> | undefined;
-      };
+type PluginOptions<T> = BasePluginOptions & {
+  minimizer?: Minimizer<T> | undefined;
+};
 type InternalPluginOptions<T> = BasePluginOptions & {
   minimizer: {
     implementation: MinimizerImplementation<T>;

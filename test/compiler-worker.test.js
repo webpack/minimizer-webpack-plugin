@@ -120,7 +120,7 @@ describe("compiler.worker", () => {
 
       applyWithCores(
         new MinimizerPlugin({
-          minify: require.resolve("./fixtures/minify-thread.js"),
+          minimizer: require.resolve("./fixtures/minify-thread.js"),
         }),
         compiler,
       );
@@ -199,7 +199,7 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+        applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
 
         const stats = await compile(compiler);
 
@@ -232,7 +232,7 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker });
 
-        applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+        applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
 
         const stats = await compile(compiler);
 
@@ -261,7 +261,7 @@ describe("compiler.worker", () => {
           MinimizerPlugin.minifyHtmlNode,
           MinimizerPlugin.jsonMinify,
           MinimizerPlugin.lightningCssMinify,
-          MinimizerPlugin.terserMinify,
+          MinimizerPlugin.terserMinimize,
         ]) {
           expect(prefers(fn)).toBe(false);
         }
@@ -279,7 +279,7 @@ describe("compiler.worker", () => {
 
           Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-          applyWithCores(new MinimizerPlugin({ minify: impl }), compiler);
+          applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
 
           const stats = await compile(compiler);
 
@@ -302,8 +302,8 @@ describe("compiler.worker", () => {
 
           applyWithCores(
             new MinimizerPlugin({
-              minify: [MinimizerPlugin.terserMinify, impl],
               parallel: true,
+              minimizer: [MinimizerPlugin.terserMinimize, impl],
             }),
             compiler,
           );
@@ -334,7 +334,7 @@ describe("compiler.worker", () => {
         Object.assign(compiler, { worker });
 
         applyWithCores(
-          new MinimizerPlugin({ minify: [outer, native] }),
+          new MinimizerPlugin({ minimizer: [outer, native] }),
           compiler,
         );
 

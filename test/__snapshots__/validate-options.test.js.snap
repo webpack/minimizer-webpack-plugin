@@ -3,7 +3,7 @@
 exports[`validation should validate a minimizer added through \`optimization.minimizer\` 1`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options has an unknown property 'unknown'. These properties are valid:
-   object { test?, include?, exclude?, minimizerOptions?, terserOptions?, extractComments?, parallel?, minify?, generate?, generatorOptions? }"
+   object { test?, include?, exclude?, extractComments?, parallel?, minimizer?, generate? }"
 `;
 
 exports[`validation validate 1`] = `
@@ -128,44 +128,26 @@ exports[`validation validate 8`] = `
 
 exports[`validation validate 9`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
- - options.minify should be one of these:
+ - options.minimizer should be one of these:
    function | non-empty string | object { path: non-empty string, export?: non-empty string } | [function | non-empty string | object { path: non-empty string, export?: non-empty string } | object { implementation, options?, filter?: function }, ...] | object { implementation, options?, filter?: function }
-   -> Allows you to override default minify function. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
-   -> Read more at https://github.com/webpack/minimizer-webpack-plugin#number
+   -> Allows you to override the default minimizer. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
+   -> Read more at https://github.com/webpack/minimizer-webpack-plugin#minimizer
    Details:
-    * options.minify should be one of these:
+    * options.minimizer should be one of these:
       function | non-empty string | object { path: non-empty string, export?: non-empty string }
       -> The minimizer itself: a function, a module path string (worker \`require\`s it), or \`{ path, export }\` for a named export.
       Details:
-       * options.minify should be an instance of function.
-       * options.minify should be a non-empty string.
-       * options.minify should be an object:
+       * options.minimizer should be an instance of function.
+       * options.minimizer should be a non-empty string.
+       * options.minimizer should be an object:
          object { path: non-empty string, export?: non-empty string }
-    * options.minify should be an array:
+    * options.minimizer should be an array:
       [function | non-empty string | object { path: non-empty string, export?: non-empty string } | object { implementation, options?, filter?: function }, ...]
-    * options.minify should be an object:
+    * options.minimizer should be an object:
       object { implementation, options?, filter?: function }"
 `;
 
 exports[`validation validate 10`] = `
-"Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
- - options.terserOptions should be a non-empty array."
-`;
-
-exports[`validation validate 11`] = `
-"Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
- - options.terserOptions should be one of these:
-   object { … } | [object { … }, ...] (should not have fewer than 1 item)
-   -> Deprecated alias for \`minimizerOptions\`. Options for \`terser\` (by default) or custom \`minify\` function.
-   -> Read more at https://github.com/webpack/minimizer-webpack-plugin#terseroptions
-   Details:
-    * options.terserOptions should be an object:
-      object { … }
-    * options.terserOptions should be an array:
-      [object { … }, ...] (should not have fewer than 1 item)"
-`;
-
-exports[`validation validate 12`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.extractComments should be one of these:
    boolean | non-empty string | RegExp | function | object { condition?, filename?, banner? }
@@ -183,7 +165,7 @@ exports[`validation validate 12`] = `
        * options.extractComments.condition should be an instance of function."
 `;
 
-exports[`validation validate 13`] = `
+exports[`validation validate 11`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.extractComments should be one of these:
    boolean | non-empty string | RegExp | function | object { condition?, filename?, banner? }
@@ -199,7 +181,7 @@ exports[`validation validate 13`] = `
        * options.extractComments.filename should be an instance of function."
 `;
 
-exports[`validation validate 14`] = `
+exports[`validation validate 12`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.extractComments should be one of these:
    boolean | non-empty string | RegExp | function | object { condition?, filename?, banner? }
@@ -216,53 +198,35 @@ exports[`validation validate 14`] = `
        * options.extractComments.banner should be an instance of function."
 `;
 
-exports[`validation validate 15`] = `
+exports[`validation validate 13`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.extractComments has an unknown property 'unknown'. These properties are valid:
    object { condition?, filename?, banner? }"
 `;
 
-exports[`validation validate 16`] = `
+exports[`validation validate 14`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options has an unknown property 'unknown'. These properties are valid:
-   object { test?, include?, exclude?, minimizerOptions?, terserOptions?, extractComments?, parallel?, minify?, generate?, generatorOptions? }"
+   object { test?, include?, exclude?, extractComments?, parallel?, minimizer?, generate? }"
 `;
 
-exports[`validation validate 17`] = `
+exports[`validation validate 15`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
- - options.minimizerOptions should be a non-empty array."
-`;
-
-exports[`validation validate 18`] = `
-"Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
- - options.minimizerOptions should be one of these:
-   object { … } | [object { … }, ...] (should not have fewer than 1 item)
-   -> Deprecated way of giving a \`minify\` minimizer its options, to be removed in the next major release. Prefer a minimizer's own \`options\`.
-   -> Read more at https://github.com/webpack/minimizer-webpack-plugin#minimizeroptions
-   Details:
-    * options.minimizerOptions should be an object:
-      object { … }
-    * options.minimizerOptions should be an array:
-      [object { … }, ...] (should not have fewer than 1 item)"
-`;
-
-exports[`validation validate 19`] = `
-"Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
- - options.minify should be one of these:
+ - options.minimizer should be one of these:
    function | non-empty string | object { path: non-empty string, export?: non-empty string } | [function | non-empty string | object { path: non-empty string, export?: non-empty string } | object { implementation, options?, filter?: function }, ...] | object { implementation, options?, filter?: function }
-   -> Allows you to override default minify function. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
-   -> Read more at https://github.com/webpack/minimizer-webpack-plugin#number
+   -> Allows you to override the default minimizer. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
+   -> Read more at https://github.com/webpack/minimizer-webpack-plugin#minimizer
    Details:
-    * options.minify should be one of these:
+    * options.minimizer should be one of these:
       function | non-empty string | object { path: non-empty string, export?: non-empty string }
       -> The minimizer itself: a function, a module path string (worker \`require\`s it), or \`{ path, export }\` for a named export.
       Details:
-       * options.minify should be an instance of function.
-       * options.minify should be a non-empty string.
-       * options.minify should be an object:
+       * options.minimizer should be an instance of function.
+       * options.minimizer should be a non-empty string.
+       * options.minimizer should be an object:
          object { path: non-empty string, export?: non-empty string }
-    * options.minify should be an array:
+    * options.minimizer should be an array:
       [function | non-empty string | object { path: non-empty string, export?: non-empty string } | object { implementation, options?, filter?: function }, ...]
-    * options.minify should be an object:
+    * options.minimizer should be an object:
       object { implementation, options?, filter?: function }"
 `;

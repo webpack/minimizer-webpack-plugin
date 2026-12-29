@@ -461,7 +461,9 @@ describe("MinimizerPlugin", () => {
       entry: path.resolve(__dirname, "./fixtures/multi-asset.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
 
     const stats = await compile(compiler);
 
@@ -475,7 +477,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: true,
-      minify(input) {
+      minimizer(input) {
         return require("terser").minify(`${input}1()2()3()`);
       },
     }).apply(compiler);
@@ -494,7 +496,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify(input) {
+      minimizer(input) {
         return require("terser").minify(`${input}1()2()3()`);
       },
     }).apply(compiler);
@@ -763,7 +765,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: true,
-      minify: () => {
+      minimizer: () => {
         process.stdout.write("stdout\n");
 
         process.stderr.write("stderr\n");
@@ -808,7 +810,7 @@ describe("MinimizerPlugin", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: () => {
+      minimizer: () => {
         process.stdout.write("stdout\n");
 
         process.stderr.write("stderr\n");
@@ -2154,7 +2156,7 @@ describe("MinimizerPlugin", () => {
     });
   });
 
-  it('should work with "filesystem" value for the "cache.type" option when the `minify` options is custom option and keep warnings', async () => {
+  it('should work with "filesystem" value for the "cache.type" option when the `minimizer` options is custom option and keep warnings', async () => {
     const compiler = getCompiler({
       cache: {
         type: "filesystem",
@@ -2163,7 +2165,7 @@ describe("MinimizerPlugin", () => {
     });
 
     new MinimizerPlugin({
-      minify(input) {
+      minimizer(input) {
         const [[, code]] = Object.entries(input);
         const isOldNodeJs = process.version.match(/^v(\d+)/)[1] === "10";
 
@@ -2235,7 +2237,7 @@ describe("MinimizerPlugin", () => {
     });
   });
 
-  it('should work with "filesystem" value for the "cache.type" option when the `minify` options is custom option and keep errors', async () => {
+  it('should work with "filesystem" value for the "cache.type" option when the `minimizer` options is custom option and keep errors', async () => {
     const compiler = getCompiler({
       cache: {
         type: "filesystem",
@@ -2244,7 +2246,7 @@ describe("MinimizerPlugin", () => {
     });
 
     new MinimizerPlugin({
-      minify(input) {
+      minimizer(input) {
         const [[, code]] = Object.entries(input);
         const isOldNodeJs = process.version.match(/^v(\d+)/)[1] === "10";
 

@@ -398,7 +398,7 @@ function throttleAll(limit, tasks) {
  * @param {ExtractCommentsOptions=} extractComments extract comments option
  * @returns {Promise<MinimizedResult>} minimized result
  */
-async function terserMinify(
+async function terserMinimize(
   input,
   sourceMap,
   minimizerOptions,
@@ -662,7 +662,7 @@ async function terserMinify(
 
   return {
     code: /** @type {string} * */ (result.code),
-    map: result.map ? /** @type {RawSourceMap} * */ (result.map) : undefined,
+    map: /** @type {RawSourceMap | undefined} * */ (result.map || undefined),
     extractedComments,
   };
 }
@@ -670,14 +670,14 @@ async function terserMinify(
 /**
  * @returns {string | undefined} the minimizer version
  */
-terserMinify.getMinimizerVersion = () => packageVersion("terser");
+terserMinimize.getMinimizerVersion = () => packageVersion("terser");
 
 /**
  * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
  * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-terserMinify.getMinPoolInputSize = (workers) =>
+terserMinimize.getMinPoolInputSize = (workers) =>
   byWorkers(workers, 240 * KIB, 384 * KIB, 96 * KIB);
 
 /**
@@ -685,13 +685,13 @@ terserMinify.getMinPoolInputSize = (workers) =>
  * no filename of its own.
  * @returns {string[]} the languages
  */
-terserMinify.getTypes = () => ["javascript"];
+terserMinimize.getTypes = () => ["javascript"];
 
 /**
  * @param {string} name asset name
  * @returns {boolean} true if `name` looks like a JavaScript file
  */
-terserMinify.filter = (name) => JS_FILE_RE.test(name);
+terserMinimize.filter = (name) => JS_FILE_RE.test(name);
 
 /* istanbul ignore next */
 /**
@@ -1207,7 +1207,7 @@ async function swcMinify(input, sourceMap, minimizerOptions, extractComments) {
   if (result.map) {
     map = JSON.parse(result.map);
 
-    // TODO workaround for swc because `filename` is not preset as in `swc` signature as for `terser`
+    // swc takes no name for its input and writes `<anon>`
     map.sources = [filename];
 
     delete map.sourcesContent;
@@ -2807,52 +2807,29 @@ function isDescriptor(entry) {
 }
 
 /**
- * Flattens the objects `minify` may hold into the implementation-and-options
- * pair the rest of the plugin reads, so a descriptor's own `options` and the
- * deprecated `minimizerOptions` end up in one place, aligned by position.
- * `filters` is parallel to `implementation`, and holds only what a descriptor
- * stated: an entry left undefined falls back to the function's own `filter`.
- * @param {EXPECTED_ANY} minify what `minify` was set to
- * @param {EXPECTED_ANY} declared what `minimizerOptions` says
+ * Flattens what `minimizer` may hold into the implementation-and-options pair
+ * the rest of the plugin reads, aligned by position. `filters` is parallel to
+ * `implementation`, and holds only what a descriptor stated: an entry left
+ * undefined falls back to the function's own `filter`.
+ * @param {EXPECTED_ANY} minimizer what `minimizer` was set to
  * @returns {{ implementation: EXPECTED_ANY, options: EXPECTED_ANY, filters?: (((name: string, info: EXPECTED_ANY) => boolean | undefined) | undefined)[] }} the pair, and the filters descriptors stated
  */
-function normalizeMinimizers(minify, declared) {
-  // TODO drop the `declared` fallback in the next major release, with the
-  // deprecated `minimizerOptions` it carries.
-  if (Array.isArray(minify)) {
-    if (!minify.some(isDescriptor)) {
-      return { implementation: minify, options: declared };
-    }
+function normalizeMinimizers(minimizer) {
+  const written = Array.isArray(minimizer) ? minimizer : [minimizer];
+  const each = written.map((one) =>
+    isDescriptor(one) ? one : { implementation: one },
+  );
+  const implementation = each.map((one) => one.implementation);
+  const options = each.map((one) => one.options || {});
+  const filters = each.map((one) => one.filter);
 
-    const filters = minify.map((one) =>
-      isDescriptor(one) ? one.filter : undefined,
-    );
-
-    return {
-      implementation: minify.map((one) =>
-        isDescriptor(one) ? one.implementation : one,
-      ),
-      options: minify.map((one, index) =>
-        isDescriptor(one) && typeof one.options !== "undefined"
-          ? one.options
-          : getMinimizerOptionsAt(declared, index),
-      ),
-      ...(filters.some((one) => typeof one === "function") ? { filters } : {}),
-    };
-  }
-
-  if (isDescriptor(minify)) {
-    return {
-      implementation: minify.implementation,
-      options:
-        typeof minify.options === "undefined" ? declared : minify.options,
-      ...(typeof minify.filter === "function"
-        ? { filters: [minify.filter] }
-        : {}),
-    };
-  }
-
-  return { implementation: minify, options: declared };
+  return {
+    implementation: Array.isArray(minimizer)
+      ? implementation
+      : implementation[0],
+    options: Array.isArray(minimizer) ? options : options[0],
+    ...(filters.some((one) => typeof one === "function") ? { filters } : {}),
+  };
 }
 
 /**
@@ -4177,7 +4154,7 @@ module.exports = {
   swcMinifyCss,
   swcMinifyHtml,
   swcMinifyHtmlFragment,
-  terserMinify,
+  terserMinimize,
   throttleAll,
   uglifyJsMinify,
 };

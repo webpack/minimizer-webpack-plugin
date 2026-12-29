@@ -587,19 +587,14 @@ export namespace napiRsImageMinify {
   function filter(name: string): boolean;
 }
 /**
- * Flattens the objects `minify` may hold into the implementation-and-options
- * pair the rest of the plugin reads, so a descriptor's own `options` and the
- * deprecated `minimizerOptions` end up in one place, aligned by position.
- * `filters` is parallel to `implementation`, and holds only what a descriptor
- * stated: an entry left undefined falls back to the function's own `filter`.
- * @param {EXPECTED_ANY} minify what `minify` was set to
- * @param {EXPECTED_ANY} declared what `minimizerOptions` says
+ * Flattens what `minimizer` may hold into the implementation-and-options pair
+ * the rest of the plugin reads, aligned by position. `filters` is parallel to
+ * `implementation`, and holds only what a descriptor stated: an entry left
+ * undefined falls back to the function's own `filter`.
+ * @param {EXPECTED_ANY} minimizer what `minimizer` was set to
  * @returns {{ implementation: EXPECTED_ANY, options: EXPECTED_ANY, filters?: (((name: string, info: EXPECTED_ANY) => boolean | undefined) | undefined)[] }} the pair, and the filters descriptors stated
  */
-export function normalizeMinimizers(
-  minify: EXPECTED_ANY,
-  declared: EXPECTED_ANY,
-): {
+export function normalizeMinimizers(minimizer: EXPECTED_ANY): {
   implementation: EXPECTED_ANY;
   options: EXPECTED_ANY;
   filters?: (
@@ -907,13 +902,13 @@ export namespace swcMinifyHtmlFragment {
  * @param {ExtractCommentsOptions=} extractComments extract comments option
  * @returns {Promise<MinimizedResult>} minimized result
  */
-export function terserMinify(
+export function terserMinimize(
   input: Input,
   sourceMap?: RawSourceMap | undefined,
   minimizerOptions?: CustomOptions | undefined,
   extractComments?: ExtractCommentsOptions | undefined,
 ): Promise<MinimizedResult>;
-export namespace terserMinify {
+export namespace terserMinimize {
   /**
    * @returns {string | undefined} the minimizer version
    */
