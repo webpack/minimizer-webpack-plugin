@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const os = require("os");
 const path = require("path");
 
+const { DEFAULT_TEST, getDefaultMinimizer } = require("./defaults");
 const {
   canMinifyByPath,
   getImplementationModuleRef,
@@ -507,21 +508,26 @@ class MinimizerPlugin {
       (options || {});
 
     const {
-      // Named by module path rather than handed over as a function, so a
-      // worker requires it instead of rebuilding it from its source.
-      minimizer = /** @type {Minimizer<T>} */ (
-        /** @type {unknown} */ ({
-          path: require.resolve("./utils.js"),
-          export: "terserMinimize",
-        })
-      ),
-      test = /^[^?#]*\.[cm]?js(?:[?#].*)?$/i,
+      minimizer,
+      // Only the default minimizers read more than JavaScript: one written
+      // without a `filter` would be handed whatever `test` lets through.
+      test = typeof minimizer === "undefined"
+        ? DEFAULT_TEST
+        : /^[^?#]*\.[cm]?js(?:[?#].*)?$/i,
       extractComments = true,
       parallel = "auto",
       include,
       exclude,
       generate,
     } = this.rawOptions;
+
+    /**
+     * What the default minimizers resolved to, by compiler: they come from its
+     * webpack and are set up for its `target`, and compilers share an instance.
+     * @private
+     * @type {WeakMap<Compiler, InternalPluginOptions<T>["minimizer"]>}
+     */
+    this.defaultMinimizers = new WeakMap();
 
     /**
      * @private
@@ -535,7 +541,9 @@ class MinimizerPlugin {
       exclude,
       minimizer:
         /** @type {InternalPluginOptions<T>["minimizer"]} */
-        (normalizeMinimizers(minimizer)),
+        (
+          normalizeMinimizers(typeof minimizer === "undefined" ? [] : minimizer)
+        ),
       // Absent unless asked for: it runs while modules build, where the plugin
       // otherwise does nothing.
       generator: generate
@@ -611,8 +619,14 @@ class MinimizerPlugin {
     }
 
     if (/** @type {ErrorObject} */ (error).line) {
-      const { line, column } =
-        /** @type {ErrorObject & { line: number, column: number }} */ (error);
+      const {
+        line,
+        // webpack's `jsMinify` names it as terser does
+        col,
+        column = col,
+      } = /** @type {ErrorObject & { line: number, column: number, col?: number }} */ (
+        error
+      );
       const original =
         sourceMap &&
         sources &&
@@ -742,7 +756,7 @@ class MinimizerPlugin {
 
     // One slot per configured minimizer: keep the option value for the worker
     // (path / function) and the loaded function for filter / capabilities.
-    const minimizerSlots = this.getMinimizerSlots();
+    const minimizerSlots = this.getMinimizerSlots(compiler);
 
     // What each minimizer marks an asset with, asked once here rather than
     // again for every asset it is offered.
@@ -782,7 +796,7 @@ class MinimizerPlugin {
      */
     const matchingMinimizers = (name, info) => {
       const matched = [];
-      const { filters } = this.options.minimizer;
+      const { filters } = this.getMinimizer(compiler);
       const written = optimizeOptions.written.get(name);
       const says = /** @type {Record<string, EXPECTED_ANY>} */ (info);
 
@@ -1088,7 +1102,7 @@ class MinimizerPlugin {
           const assetImplementation =
             /** @type {MinimizerImplementation<T>} */
             (matched.map((i) => minimizerSlots[i].implementation));
-          const sourceOptions = this.options.minimizer.options;
+          const sourceOptions = this.getMinimizer(compiler).options;
           const assetMinimizerOptions =
             /** @type {MinimizerOptions<T>} */
             (
@@ -1109,7 +1123,7 @@ class MinimizerPlugin {
               options: assetMinimizerOptions,
             },
             extractComments: this.options.extractComments,
-            embedded: this.embeddedFromSlots(matched, minimizerSlots),
+            embedded: this.embeddedFromSlots(compiler, matched, minimizerSlots),
             info,
           };
 
@@ -1510,13 +1524,37 @@ class MinimizerPlugin {
   }
 
   /**
+   * The minimizers and their options, the default ones where none were set.
+   * @private
+   * @param {Compiler} compiler compiler
+   * @returns {InternalPluginOptions<T>["minimizer"]} them
+   */
+  getMinimizer(compiler) {
+    if (typeof this.rawOptions.minimizer !== "undefined") {
+      return this.options.minimizer;
+    }
+
+    let minimizer = this.defaultMinimizers.get(compiler);
+
+    if (!minimizer) {
+      minimizer = /** @type {InternalPluginOptions<T>["minimizer"]} */ (
+        /** @type {unknown} */ (getDefaultMinimizer(compiler))
+      );
+      this.defaultMinimizers.set(compiler, minimizer);
+    }
+
+    return minimizer;
+  }
+
+  /**
    * One slot per configured minimizer: the option value for workers (path /
    * function) and the loaded function for helpers (`getTypes`, `filter`, …).
    * @private
+   * @param {Compiler} compiler compiler
    * @returns {{ implementation: MinimizerImplementationValue<EXPECTED_ANY>, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} loaded slots
    */
-  getMinimizerSlots() {
-    const { implementation } = this.options.minimizer;
+  getMinimizerSlots(compiler) {
+    const { implementation } = this.getMinimizer(compiler);
     const list = Array.isArray(implementation)
       ? implementation
       : [implementation];
@@ -1533,12 +1571,13 @@ class MinimizerPlugin {
    * Build the embedded minimizer payload from already-loaded slots (path or
    * function kept as configured; `fn` supplies claims / offers).
    * @private
+   * @param {Compiler} compiler compiler
    * @param {number[]} matched indices of the minimizers this input's own entry holds
    * @param {{ implementation: unknown, fn: BasicMinimizerImplementation<EXPECTED_ANY> & MinimizeFunctionHelpers }[]} slots loaded minimizer slots
    * @returns {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] } | undefined} every configured minimizer, or undefined when nothing nested could be reached
    */
-  embeddedFromSlots(matched, slots) {
-    const { options } = this.options.minimizer;
+  embeddedFromSlots(compiler, matched, slots) {
+    const { options } = this.getMinimizer(compiler);
     // `claims` / `offers` are duplicated as data so the serialize worker path
     // still knows each entry's languages (function source drops helpers). Path
     // `implementation` values are kept as configured so the worker can `require`
@@ -1715,12 +1754,13 @@ class MinimizerPlugin {
    * Every name the functions this plugin runs mark an asset with, which is
    * what stats have to know how to print.
    * @private
+   * @param {Compiler} compiler compiler
    * @returns {Set<string>} the names
    */
-  assetFlags() {
+  assetFlags(compiler) {
     const flags = new Set();
 
-    for (const { fn } of this.getMinimizerSlots()) {
+    for (const { fn } of this.getMinimizerSlots(compiler)) {
       for (const flag of declaredFlags(fn, "minimized")) {
         flags.add(flag);
       }
@@ -2099,7 +2139,7 @@ class MinimizerPlugin {
   minimizersByStage(compiler) {
     // The loaded functions rather than what was configured: a module reference
     // carries none of the helpers that say where its minimizer runs.
-    const each = this.getMinimizerSlots();
+    const each = this.getMinimizerSlots(compiler);
     const fallback = this.defaultStage(compiler);
     /** @type {Map<number, number[]>} */
     const byStage = new Map();
@@ -2135,7 +2175,7 @@ class MinimizerPlugin {
    */
   async renderEmbeddedSource(compiler, compilation, variesOn, source, info) {
     const { type, hostType, module, as } = info;
-    const minimizerSlots = this.getMinimizerSlots();
+    const minimizerSlots = this.getMinimizerSlots(compiler);
     const matched = [];
 
     // A minimizer that declares nothing takes no embedded source: such source
@@ -2208,7 +2248,7 @@ class MinimizerPlugin {
                 (
                   matched.map((i) => {
                     const options = getMinimizerOptionsAt(
-                      this.options.minimizer.options,
+                      this.getMinimizer(compiler).options,
                       i,
                     );
 
@@ -2219,7 +2259,7 @@ class MinimizerPlugin {
                 )
               ),
           },
-          embedded: this.embeddedFromSlots(matched, minimizerSlots),
+          embedded: this.embeddedFromSlots(compiler, matched, minimizerSlots),
           ecma: getEcmaVersion(
             /** @type {NonNullable<NonNullable<import("webpack").Configuration["output"]>["environment"]>} */
             (compiler.options.output.environment),
@@ -2537,7 +2577,7 @@ class MinimizerPlugin {
 
         return `${version}|${where}|${ref.export || ""}${banner}`;
       };
-      const { minimizer } = this.options;
+      const minimizer = this.getMinimizer(compiler);
       const data = getSerializeJavascript()({
         minimizer: Array.isArray(minimizer.implementation)
           ? minimizer.implementation.map(getVersion)
@@ -2556,7 +2596,7 @@ class MinimizerPlugin {
       hooks.chunkHash.tap(pluginName, (chunk, hash) => {
         // Nothing minifying rewrites nothing, so no name owes it a hash of its
         // own.
-        if (this.getMinimizerSlots().length === 0) {
+        if (this.getMinimizerSlots(compiler).length === 0) {
           return;
         }
 
@@ -2580,7 +2620,7 @@ class MinimizerPlugin {
       // `processAssets` therefore never sees. Nothing minifying rewrites none
       // of it either, and salting the module hash would rename a file this
       // instance never touches.
-      if (this.getMinimizerSlots().length > 0) {
+      if (this.getMinimizerSlots(compiler).length > 0) {
         // Wrapped once so the etag it yields is computed once per build.
         const variesOn = new compiler.webpack.sources.RawSource(data);
 
@@ -2682,7 +2722,7 @@ class MinimizerPlugin {
       compilation.hooks.statsPrinter.tap(pluginName, (stats) => {
         // Whatever the functions this plugin runs work under, rather than the
         // names this file happens to know: one naming itself prints itself.
-        for (const flag of this.assetFlags()) {
+        for (const flag of this.assetFlags(compiler)) {
           stats.hooks.print
             .for(`asset.info.${flag}`)
             .tap("minimizer-webpack-plugin", (marked, { green, formatFlag }) =>

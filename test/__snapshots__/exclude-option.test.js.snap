@@ -2,7 +2,10 @@
 
 exports[`exclude option should match snapshot for a single RegExp value: assets 1`] = `
 {
-  "entry.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -51,7 +54,7 @@ module.exports = function Bar1() {
 /******/ 	
 /******/ })()
 ;",
-  "excluded2.js": "(()=>{var r={93(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(93)})();",
+  "excluded2.js": "(()=>{var r={93(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(93)})();",
 }
 `;
 
@@ -61,7 +64,10 @@ exports[`exclude option should match snapshot for a single RegExp value: warning
 
 exports[`exclude option should match snapshot for a single String value: assets 1`] = `
 {
-  "entry.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -110,7 +116,7 @@ module.exports = function Bar1() {
 /******/ 	
 /******/ })()
 ;",
-  "excluded2.js": "(()=>{var r={93(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(93)})();",
+  "excluded2.js": "(()=>{var r={93(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(93)})();",
 }
 `;
 
@@ -120,7 +126,10 @@ exports[`exclude option should match snapshot for a single String value: warning
 
 exports[`exclude option should match snapshot for multiple RegExp values: assets 1`] = `
 {
-  "entry.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -226,7 +235,10 @@ exports[`exclude option should match snapshot for multiple RegExp values: warnin
 
 exports[`exclude option should match snapshot for multiple String values: assets 1`] = `
 {
-  "entry.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
+  "entry.js": "/*! For license information please see entry.js.LICENSE.txt */
+(()=>{var r={921(r){r.exports=function(){console.log(7)}}},n={};function o(t){var e=n[t];if(e!==void 0)return e.exports;var s=n[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(921)})();",
+  "entry.js.LICENSE.txt": "/* @preserve*/
+",
   "excluded1.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 

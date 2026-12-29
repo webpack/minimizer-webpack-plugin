@@ -138,7 +138,7 @@ describe("compiler.worker", () => {
   // The stub stands in for `compiler.worker()`.
   describe("stubbed", () => {
     describe("with worker_threads", () => {
-      it("sends minify calls to compiler.worker with numWorkers", async () => {
+      it("sends the default minimizers to compiler.worker with numWorkers", async () => {
         const inline = getCompiler();
 
         new MinimizerPlugin({ parallel: false }).apply(inline);
@@ -164,7 +164,8 @@ describe("compiler.worker", () => {
           { numWorkers: expect.any(Number) },
         );
         expect(run).toHaveBeenCalled();
-        expect(run.mock.calls.every(([method]) => method === "minify")).toBe(
+        // functions of the compiler's webpack, so they travel as source
+        expect(run.mock.calls.every(([method]) => method === "transform")).toBe(
           true,
         );
       });

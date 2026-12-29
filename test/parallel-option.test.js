@@ -75,6 +75,14 @@ const removeEntries = (dir, entries) => {
   fs.rmdirSync(dir);
 };
 
+/**
+ * @param {import("webpack").Stats} stats stats
+ * @returns {number} how many scripts were emitted, extracted comments aside
+ */
+const countScripts = (stats) =>
+  Object.keys(stats.compilation.assets).filter((name) => name.endsWith(".js"))
+    .length;
+
 describe("parallel option", () => {
   let compiler;
   let createWorker;
@@ -103,8 +111,6 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(createWorker).not.toHaveBeenCalled();
-
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
@@ -119,9 +125,7 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(createWorker).toHaveBeenCalledTimes(1);
-    expect(createWorker.transform).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
     expect(createWorker.minify).not.toHaveBeenCalled();
   });
 
@@ -229,6 +233,7 @@ describe("parallel option", () => {
 
   it("should use transform when `extractComments` is a function", async () => {
     new MinimizerPlugin({
+      minimizer: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
       parallel: true,
       extractComments: (astNode, comment) => comment.value.includes("@license"),
     }).apply(compiler);
@@ -267,6 +272,7 @@ describe("parallel option", () => {
     new MinimizerPlugin({
       parallel: true,
       extractComments: /license/i,
+      minimizer: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
     }).apply(compiler);
 
     await compile(compiler);
@@ -296,9 +302,7 @@ describe("parallel option", () => {
     expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(createWorker.minify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -309,8 +313,6 @@ describe("parallel option", () => {
     new MinimizerPlugin({ parallel: undefined }).apply(compiler);
 
     const stats = await compile(compiler);
-
-    expect(createWorker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -326,9 +328,7 @@ describe("parallel option", () => {
     expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: 2,
     });
-    expect(createWorker.minify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -348,9 +348,7 @@ describe("parallel option", () => {
     expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(1, os.cpus().length - 1),
     });
-    expect(createWorker.minify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -374,9 +372,7 @@ describe("parallel option", () => {
     expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(createWorker.minify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -400,9 +396,7 @@ describe("parallel option", () => {
     expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(createWorker.minify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -437,9 +431,7 @@ describe("parallel option", () => {
     expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(createWorker.minify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
+    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -450,10 +442,17 @@ describe("parallel option", () => {
     ["not specified", {}],
     ["undefined", { parallel: undefined }],
   ])("should be auto when a value is %s", async (name, options) => {
+    const minimizer = MinimizerPlugin.terserMinimize;
+
+    new MinimizerPlugin({ minimizer, ...options }).apply(compiler);
+
+    expect(getErrors(await compile(compiler))).toEqual([]);
+    expect(createWorker).not.toHaveBeenCalled();
+
     const { dir, entries } = writeLargeEntries();
 
     compiler = getCompiler({ entry: entries });
-    new MinimizerPlugin(options).apply(compiler);
+    new MinimizerPlugin({ minimizer, ...options }).apply(compiler);
 
     expect(getErrors(await compile(compiler))).toEqual([]);
     expect(createWorker).toHaveBeenCalledTimes(1);
@@ -483,7 +482,13 @@ describe("parallel option", () => {
       },
     });
 
-    new MinimizerPlugin({ parallel: "auto" }).apply(compiler);
+    new MinimizerPlugin({
+      minimizer: {
+        path: require.resolve("../src/utils.js"),
+        export: "terserMinimize",
+      },
+      parallel: "auto",
+    }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -496,7 +501,13 @@ describe("parallel option", () => {
 
     compiler = getCompiler({ entry: entries });
 
-    new MinimizerPlugin({ parallel: "auto" }).apply(compiler);
+    new MinimizerPlugin({
+      minimizer: {
+        path: require.resolve("../src/utils.js"),
+        export: "terserMinimize",
+      },
+      parallel: "auto",
+    }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -726,7 +737,10 @@ describe("parallel option", () => {
     compiler = getCompiler({ entry: entries });
 
     try {
-      new MinimizerPlugin({ parallel: "auto" }).apply(compiler);
+      new MinimizerPlugin({
+        minimizer: MinimizerPlugin.terserMinimize,
+        parallel: "auto",
+      }).apply(compiler);
     } finally {
       cores.mockRestore();
     }

@@ -1045,7 +1045,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1084,7 +1084,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1123,7 +1123,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1132,7 +1132,7 @@ describe("MinimizerPlugin", () => {
 
     const newStats = await compile(compiler);
 
-    expect(newStats.compilation.emittedAssets.size).toBe(1);
+    expect(newStats.compilation.emittedAssets.size).toBe(2);
     expect(readsAssets(compiler, newStats)).toMatchSnapshot("assets");
     expect(getWarnings(newStats)).toMatchSnapshot("errors");
     expect(getErrors(newStats)).toMatchSnapshot("warnings");
@@ -1165,7 +1165,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(10);
+    expect(stats.compilation.emittedAssets.size).toBe(11);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1205,7 +1205,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(10);
+    expect(stats.compilation.emittedAssets.size).toBe(11);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -1214,7 +1214,7 @@ describe("MinimizerPlugin", () => {
 
     const newStats = await compile(compiler);
 
-    expect(newStats.compilation.emittedAssets.size).toBe(2);
+    expect(newStats.compilation.emittedAssets.size).toBe(3);
     expect(readsAssets(compiler, newStats)).toMatchSnapshot("assets");
     expect(getWarnings(newStats)).toMatchSnapshot("errors");
     expect(getErrors(newStats)).toMatchSnapshot("warnings");
@@ -1390,14 +1390,14 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.emittedAssets.size).toBe(5);
+    expect(stats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
     expect(getErrors(stats)).toMatchSnapshot("errors");
 
     const newStats = await compile(compiler);
 
-    expect(newStats.compilation.emittedAssets.size).toBe(5);
+    expect(newStats.compilation.emittedAssets.size).toBe(6);
     expect(readsAssets(compiler, newStats)).toMatchSnapshot("assets");
     expect(getWarnings(newStats)).toMatchSnapshot("errors");
     expect(getErrors(newStats)).toMatchSnapshot("warnings");

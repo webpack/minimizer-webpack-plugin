@@ -182,7 +182,7 @@
       ]
     },
     "minimizer": {
-      "description": "Allows you to override the default minimizer. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its `generate`. A string or `{ path, export }` loads the minimizer by module path in workers (like sass-loader `implementation`).",
+      "description": "Allows you to override the default minimizers. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its `generate`. A string or `{ path, export }` loads the minimizer by module path in workers (like sass-loader `implementation`).",
       "link": "https://github.com/webpack/minimizer-webpack-plugin#minimizer",
       "anyOf": [
         {
