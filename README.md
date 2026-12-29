@@ -27,7 +27,7 @@ JavaScript minimizers:
 
 JSON minimizer:
 
-- `JSON.stringify` — `MinimizerPlugin.jsonMinify`. Built in (no extra dependency); supports `space` and `replacer` options.
+- `MinimizerPlugin.jsonMinify`. Built in (no extra dependency). Drops the whitespace and leaves every value as written; `space` and `replacer` options go through `JSON.stringify`.
 
 HTML minimizers:
 
@@ -1752,7 +1752,12 @@ module.exports = {
 
 ### JSON
 
-Uses `JSON.stringify()` to minify your JSON files during the build process.
+Drops the whitespace from your JSON files during the build process: numbers,
+escapes and duplicate keys stay as written. A file that is not valid JSON, one
+holding comments for example, is left as written with a warning.
+
+With `space` or `replacer` the file goes through `JSON.parse()` and
+`JSON.stringify()` instead.
 
 **webpack.config.js**
 
@@ -1765,7 +1770,7 @@ module.exports = {
       "...",
       // Will minify JSON files (they can come from copy-webpack-plugin or when you are using asset modules)
       new MinimizerPlugin({
-        test: /\.json$/,
+        test: /\.(?:json|webmanifest)$/i,
         minify: {
           implementation: MinimizerPlugin.jsonMinify,
           // We are supporting `space` and `replacer` options, you can set them below
@@ -3011,11 +3016,12 @@ module.exports = {
 
 ## Migrating from v5
 
-| v5                                       | v6                                                                                  |
-| :--------------------------------------- | :---------------------------------------------------------------------------------- |
-| webpack `^5.1.0`                         | webpack `^5.114.0`                                                                  |
-| `jest-worker` processes or threads       | webpack's worker threads only                                                       |
-| `supportsWorkerThreads()` on a minimizer | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread |
+| v5                                                                   | v6                                                                                  |
+| :------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| webpack `^5.1.0`                                                     | webpack `^5.114.0`                                                                  |
+| `jest-worker` processes or threads                                   | webpack's worker threads only                                                       |
+| `supportsWorkerThreads()` on a minimizer                             | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread |
+| `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning            |
 
 ## Migrating from `image-minimizer-webpack-plugin`
 
