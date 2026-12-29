@@ -69,10 +69,6 @@ export namespace cleanCssMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which a pool it starts cold is not worth its memory. Measured
    * on 6 assets and 3 workers: minifying takes 1157 ms here and 1167 ms on a cold pool at 4.1 MB, 1545 ms and 1253 ms at 6.2 MB.
    * @returns {number} the size
@@ -131,10 +127,6 @@ export namespace compress {
    * @returns {boolean} false, the bytes have no way across to a worker
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
 }
 /**
  * Minify CSS using `cssnano` (via `postcss`).
@@ -153,10 +145,6 @@ export namespace cssnanoMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which a pool it starts cold is not worth its memory. Measured
    * on 6 assets and 3 workers: minifying takes 3084 ms here and 2891 ms on a cold pool at 4.1 MB, 3969 ms and 3353 ms at 6.2 MB.
@@ -193,10 +181,6 @@ export namespace cssoMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which this runs faster here than on a pool it starts cold. Measured
    * on 6 assets and 3 workers: 931 ms here and 950 ms on a cold pool at 2.1 MB, 1568 ms and 1406 ms at 4.1 MB.
    * @returns {number} the size
@@ -231,10 +215,6 @@ export namespace esbuildMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -267,10 +247,6 @@ export namespace esbuildMinifyCss {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `esbuild` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -336,10 +312,6 @@ export namespace htmlMinifierTerser {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which a pool it starts cold is not worth its memory. Measured
    * on 6 assets and 3 workers: minifying takes 254 ms here and 287 ms on a cold pool at 1 MB, 411 ms and 359 ms at 2.1 MB.
    * @returns {number} the size
@@ -391,10 +363,6 @@ export namespace imageminGenerate {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if `name` looks like an image
    */
@@ -428,10 +396,6 @@ export namespace imageminMinify {
    * @returns {boolean} false
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * @param {string} name asset name
    * @returns {boolean} true if `name` looks like an image
@@ -491,7 +455,6 @@ export function jsonMinify(
 export namespace jsonMinify {
   function getMinimizerVersion(): string;
   function supportsWorker(): boolean;
-  function supportsWorkerThreads(): boolean;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -521,10 +484,6 @@ export namespace lightningCssMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `lightningcss` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which this runs faster here than on a pool it starts cold. Measured
    * on 6 assets and 3 workers: the pool never won, 295 ms here and 355 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
@@ -570,10 +529,6 @@ export namespace minifyHtmlNode {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `@minify-html/node` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which this runs faster here than on a pool it starts cold. Measured
    * on 6 assets and 3 workers: the pool never won, 177 ms here and 324 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
@@ -621,10 +576,6 @@ export namespace napiRsImageMinify {
    * @returns {boolean} false
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * @param {string} name asset name
    * @returns {boolean} true if `@napi-rs/image` can re-encode `name` as its own format
@@ -735,10 +686,6 @@ export namespace sharpGenerate {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if sharp can read `name`
    */
@@ -773,10 +720,6 @@ export namespace sharpMinify {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if sharp can re-encode `name` as its own format
    */
@@ -799,10 +742,6 @@ export namespace svgoMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean} true
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * Bytes below which this runs faster here than on a pool it starts cold. Measured
    * on 6 assets and 3 workers: 453 ms here and 541 ms on a cold pool at 2 MB, 819 ms and 727 ms at 4.1 MB.
@@ -840,10 +779,6 @@ export namespace swcMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -877,10 +812,6 @@ export namespace swcMinifyCss {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@swc/css` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -913,10 +844,6 @@ export namespace swcMinifyHtml {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `@swc/html` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -954,10 +881,6 @@ export namespace swcMinifyHtmlFragment {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@swc/html` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -991,10 +914,6 @@ export namespace terserMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which a pool it starts cold is not worth its memory. Measured
    * on 6 assets and 3 workers: minifying takes 760 ms here and 697 ms on a cold pool at 526 kB, 1308 ms and 1100 ms at 1 MB.
@@ -1039,10 +958,6 @@ export namespace uglifyJsMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which this runs faster here than on a pool it starts cold. Measured
    * on 6 assets and 3 workers: 424 ms here and 429 ms on a cold pool at 75 kB, 636 ms and 597 ms at 140 kB.

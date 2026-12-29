@@ -84,7 +84,6 @@ function svgMinify(input) {
 svgMinify.getTypes = () => ["svg"];
 svgMinify.getMinimizerVersion = () => "1.0.0";
 svgMinify.supportsWorker = () => false;
-svgMinify.supportsWorkerThreads = () => false;
 svgMinify.filter = (name) => /\.svg(\?.*)?$/i.test(name);
 
 /**
@@ -97,7 +96,6 @@ function brokenMinify() {
 brokenMinify.getTypes = () => ["css"];
 brokenMinify.getMinimizerVersion = () => "1.0.0";
 brokenMinify.supportsWorker = () => false;
-brokenMinify.supportsWorkerThreads = () => false;
 brokenMinify.filter = (name) => /\.css(\?.*)?$/i.test(name);
 
 /**
@@ -110,7 +108,6 @@ function failingMinify() {
 failingMinify.getTypes = () => ["javascript"];
 failingMinify.getMinimizerVersion = () => "1.0.0";
 failingMinify.supportsWorker = () => false;
-failingMinify.supportsWorkerThreads = () => false;
 failingMinify.filter = (name) => /\.[cm]?js(\?.*)?$/i.test(name);
 
 /** @type {boolean[]} */
@@ -140,7 +137,6 @@ strangeLanguageMinify.getTypes = () => ["html"];
 strangeLanguageMinify.getEmbeddedTypes = () => ["wasm"];
 strangeLanguageMinify.getMinimizerVersion = () => "1.0.0";
 strangeLanguageMinify.supportsWorker = () => false;
-strangeLanguageMinify.supportsWorkerThreads = () => false;
 strangeLanguageMinify.filter = (name) => /\.html(\?.*)?$/i.test(name);
 
 /**
@@ -159,7 +155,6 @@ function reportingMinify() {
 reportingMinify.getTypes = () => ["css"];
 reportingMinify.getMinimizerVersion = () => "1.0.0";
 reportingMinify.supportsWorker = () => false;
-reportingMinify.supportsWorkerThreads = () => false;
 reportingMinify.filter = (name) => /\.css(\?.*)?$/i.test(name);
 
 /** @type {(string | undefined)[]} */
@@ -184,7 +179,6 @@ function asRecordingMinify(input, sourceMap, minimizerOptions) {
 asRecordingMinify.getTypes = () => ["html"];
 asRecordingMinify.getMinimizerVersion = () => "1.0.0";
 asRecordingMinify.supportsWorker = () => false;
-asRecordingMinify.supportsWorkerThreads = () => false;
 asRecordingMinify.filter = (name) => /\.html(\?.*)?$/i.test(name);
 
 describe("embedded source", () => {

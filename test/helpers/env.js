@@ -41,9 +41,23 @@ const HAS_IMAGE_MINIMIZER_PACKAGES = IMAGE_MINIMIZER_PACKAGES.every((name) => {
 });
 const RUN_IMAGE_TESTS = HAS_IMAGE_MINIMIZER_PACKAGES && RUN_ESM_IMPORT_TESTS;
 
+// Node.js 10 has `worker_threads` behind a flag only, and webpack runs its
+// workers on the main thread there.
+const RUN_THREADS_TESTS = (() => {
+  try {
+    // eslint-disable-next-line n/no-unsupported-features/node-builtins -- feature detection for Node 10
+    require("worker_threads");
+
+    return true;
+  } catch (_err) {
+    return false;
+  }
+})();
+
 module.exports = {
   RUN_CSS_TESTS,
   RUN_ESM_IMPORT_TESTS,
   RUN_IMAGE_TESTS,
   RUN_SWC_HTML_TESTS,
+  RUN_THREADS_TESTS,
 };

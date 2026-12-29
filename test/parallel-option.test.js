@@ -2,8 +2,6 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-import { Worker } from "jest-worker";
-
 import { canMinifyByPath } from "../src/implementation.js";
 import MinimizerPlugin from "../src/index";
 import { minify as minifyWorker, transform } from "../src/minify.js";
@@ -15,8 +13,8 @@ import {
   getCompiler,
   getErrors,
   getWarnings,
-  hideCompilerWorker,
   readsAssets,
+  spyCompilerWorker,
 } from "./helpers";
 
 jest.mock("os", () => {
@@ -31,42 +29,6 @@ jest.mock("os", () => {
 
   return { ...actualOs, ...mocked };
 });
-
-// Based on https://github.com/facebook/jest/blob/edde20f75665c2b1e3c8937f758902b5cf28a7b4/packages/jest-runner/src/__tests__/test_runner.test.js
-let workerTransform;
-let workerMinify;
-let workerEnd;
-
-const ENABLE_WORKER_THREADS =
-  typeof process.env.ENABLE_WORKER_THREADS !== "undefined"
-    ? process.env.ENABLE_WORKER_THREADS === "true"
-    : true;
-
-const WORKER_THREADS_AVAILABLE = (() => {
-  try {
-    require("worker_threads");
-    return true;
-  } catch (_error) {
-    return false;
-  }
-})();
-
-const CAN_USE_WORKER_THREADS =
-  ENABLE_WORKER_THREADS && WORKER_THREADS_AVAILABLE;
-
-jest.mock("jest-worker", () => ({
-  Worker: jest.fn().mockImplementation((workerPath) => ({
-    transform: (workerTransform = jest.fn((data) =>
-      require(workerPath).transform(data),
-    )),
-    minify: (workerMinify = jest.fn((data) =>
-      require(workerPath).minify(data),
-    )),
-    end: (workerEnd = jest.fn()),
-    getStderr: jest.fn(),
-    getStdout: jest.fn(),
-  })),
-}));
 
 const workerPath = require.resolve("../src/minify");
 
@@ -114,17 +76,13 @@ const removeEntries = (dir, entries) => {
 };
 
 describe("parallel option", () => {
-  // these cases cover the jest-worker pool
-  let restoreCompilerWorker;
-
-  beforeAll(() => {
-    restoreCompilerWorker = hideCompilerWorker();
-  });
-
   let compiler;
+  let createWorker;
 
   beforeEach(() => {
     jest.clearAllMocks();
+
+    createWorker = spyCompilerWorker();
 
     compiler = getCompiler({
       entry: {
@@ -136,8 +94,8 @@ describe("parallel option", () => {
     });
   });
 
-  afterAll(() => {
-    restoreCompilerWorker();
+  afterEach(() => {
+    createWorker.mockRestore();
   });
 
   it("should match snapshot when a value is not specify", async () => {
@@ -145,22 +103,22 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerTransform).not.toHaveBeenCalled();
-    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
+    expect(createWorker.transform).not.toHaveBeenCalled();
+    expect(
+      createWorker.minify.mock.calls[0][1].minimizer.implementation,
+    ).toEqual([
       {
         path: require.resolve("../src/utils.js"),
         export: "terserMinify",
       },
     ]);
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -175,12 +133,11 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(workerTransform).toHaveBeenCalledTimes(
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker.transform).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerMinify).not.toHaveBeenCalled();
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(createWorker.minify).not.toHaveBeenCalled();
   });
 
   it("should minify by path when implementation is a module path string", async () => {
@@ -191,11 +148,11 @@ describe("parallel option", () => {
 
     await compile(compiler);
 
-    expect(workerMinify).toHaveBeenCalled();
-    expect(workerTransform).not.toHaveBeenCalled();
-    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
-      path.resolve(__dirname, "./fixtures/minify-default-export.js"),
-    ]);
+    expect(createWorker.minify).toHaveBeenCalled();
+    expect(createWorker.transform).not.toHaveBeenCalled();
+    expect(
+      createWorker.minify.mock.calls[0][1].minimizer.implementation,
+    ).toEqual([path.resolve(__dirname, "./fixtures/minify-default-export.js")]);
   });
 
   it("should use transform where one of several is an inline function", async () => {
@@ -212,8 +169,8 @@ describe("parallel option", () => {
 
     // A worker requires what it is given a path to, and rebuilds what it is
     // given a function from — one of each leaves the whole task on the second.
-    expect(workerTransform).toHaveBeenCalled();
-    expect(workerMinify).not.toHaveBeenCalled();
+    expect(createWorker.transform).toHaveBeenCalled();
+    expect(createWorker.minify).not.toHaveBeenCalled();
   });
 
   it("should cache a path minimizer apart from another path", async () => {
@@ -263,8 +220,8 @@ describe("parallel option", () => {
 
     // The payload reaches a required minimizer as it is, and a structured
     // clone throws on a function rather than dropping it.
-    expect(workerTransform).toHaveBeenCalled();
-    expect(workerMinify).not.toHaveBeenCalled();
+    expect(createWorker.transform).toHaveBeenCalled();
+    expect(createWorker.minify).not.toHaveBeenCalled();
     expect(getErrors(stats)).toEqual([]);
   });
 
@@ -278,8 +235,8 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(workerTransform).toHaveBeenCalled();
-    expect(workerMinify).not.toHaveBeenCalled();
+    expect(createWorker.transform).toHaveBeenCalled();
+    expect(createWorker.minify).not.toHaveBeenCalled();
     expect(getErrors(stats)).toEqual([]);
   });
 
@@ -291,13 +248,8 @@ describe("parallel option", () => {
 
     await compile(compiler);
 
-    if (CAN_USE_WORKER_THREADS) {
-      expect(workerMinify).toHaveBeenCalled();
-      expect(workerTransform).not.toHaveBeenCalled();
-    } else {
-      expect(workerTransform).toHaveBeenCalled();
-      expect(workerMinify).not.toHaveBeenCalled();
-    }
+    expect(createWorker.minify).toHaveBeenCalled();
+    expect(createWorker.transform).not.toHaveBeenCalled();
   });
 
   it('should match snapshot for the "false" value', async () => {
@@ -305,7 +257,7 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -317,15 +269,13 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -337,15 +287,13 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: getParallelism() - 1,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -357,15 +305,13 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: 2,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -381,15 +327,13 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(1, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -409,15 +353,13 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -437,15 +379,13 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -476,38 +416,17 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: Math.min(Object.keys(entries).length, os.cpus().length - 1),
     });
-    expect(workerMinify).toHaveBeenCalledTimes(
+    expect(createWorker.minify).toHaveBeenCalledTimes(
       Object.keys(stats.compilation.assets).length,
     );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
-  });
-
-  it("should end the worker pool when an asset fails after the worker ran", async () => {
-    new MinimizerPlugin({
-      parallel: true,
-      extractComments: {
-        condition: "all",
-        banner: () => {
-          throw new Error("banner failed");
-        },
-      },
-    }).apply(compiler);
-
-    await expect(compile(compiler)).rejects.toThrow("banner failed");
-
-    // Whatever the pool was started for has to be shut down again — this
-    // failure used to leave its workers running.
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(workerEnd).toHaveBeenCalledTimes(1);
   });
 
   it('should keep a small build here with the "auto" value', async () => {
@@ -523,7 +442,7 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
   });
 
   it("should start the pool with the auto value once there is enough to minify", async () => {
@@ -536,20 +455,20 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: 2,
     });
-    expect(workerMinify).toHaveBeenCalledTimes(2);
-    expect(workerTransform).not.toHaveBeenCalled();
-    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
+    expect(createWorker.minify).toHaveBeenCalledTimes(2);
+    expect(createWorker.transform).not.toHaveBeenCalled();
+    expect(
+      createWorker.minify.mock.calls[0][1].minimizer.implementation,
+    ).toEqual([
       {
         path: require.resolve("../src/utils.js"),
         export: "terserMinify",
       },
     ]);
-    expect(workerEnd).toHaveBeenCalledTimes(1);
 
     removeEntries(dir, entries);
   });
@@ -576,7 +495,7 @@ describe("parallel option", () => {
       const stats = await compile(compiler);
 
       expect(getErrors(stats)).toEqual([]);
-      expect(Worker).toHaveBeenCalledTimes(1);
+      expect(createWorker).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -592,7 +511,7 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
 
     removeEntries(dir, entries);
   });
@@ -616,7 +535,7 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
   });
 
   it("should not count an asset that stays here toward the auto value", async () => {
@@ -640,7 +559,7 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
   });
 
   it("should send only the minimizers that pay for the pool to it with the auto value", async () => {
@@ -678,13 +597,12 @@ describe("parallel option", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(Worker).toHaveBeenCalledTimes(1);
+    expect(createWorker).toHaveBeenCalledTimes(1);
     // Two assets go there, so there is nothing for a third worker
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
+    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
       numWorkers: 2,
     });
-    expect(workerTransform).toHaveBeenCalledTimes(2);
+    expect(createWorker.transform).toHaveBeenCalledTimes(2);
     expect(here).toHaveLength(2);
     expect(here.every((name) => /small/.test(name))).toBe(true);
 
@@ -723,7 +641,7 @@ describe("parallel option", () => {
 
       // As many as there are assets, and no more than there are cores
       expect(given).toEqual([3, 7]);
-      expect(Worker).not.toHaveBeenCalled();
+      expect(createWorker).not.toHaveBeenCalled();
     } finally {
       cores.mockRestore();
     }
@@ -747,7 +665,7 @@ describe("parallel option", () => {
 
     expect(getErrors(stats)).toEqual([]);
     // One worker would only move the work off a main thread that then waits.
-    expect(Worker).not.toHaveBeenCalled();
+    expect(createWorker).not.toHaveBeenCalled();
 
     removeEntries(dir, entries);
   });
