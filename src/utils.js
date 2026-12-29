@@ -182,7 +182,7 @@ function getMinimizerOptionsAt(minimizerOptions, index) {
 }
 
 const JS_FILE_RE = /^[^?#]*\.[cm]?js(?:[?#].*)?$/i;
-const JSON_FILE_RE = /^[^?#]*\.json(?:[?#].*)?$/i;
+const JSON_FILE_RE = /^[^?#]*\.(?:json|webmanifest)(?:[?#].*)?$/i;
 const HTML_FILE_RE = /^[^?#]*\.html?(?:[?#].*)?$/i;
 const CSS_FILE_RE = /^[^?#]*\.css(?:[?#].*)?$/i;
 const SVG_FILE_RE = /^[^?#]*\.svg(?:[?#].*)?$/i;
@@ -1359,28 +1359,51 @@ esbuildMinify.filter = (name) => JS_FILE_RE.test(name);
 
 /* istanbul ignore next */
 /**
+ * Drops the whitespace between a JSON asset's tokens and keeps every token as
+ * written, where `JSON.stringify` would round `9007199254740993` and turn
+ * `1e400` into `null`. It prints only where `replacer` or `space` ask for it.
  * @param {Input} input input
  * @param {RawSourceMap=} sourceMap source map
  * @param {CustomOptions=} minimizerOptions options
  * @returns {Promise<MinimizedResult>} minimized result
  */
 async function jsonMinify(input, sourceMap, minimizerOptions) {
-  const options =
+  const { replacer, space } =
     /** @type {{ replacer?: Parameters<typeof JSON.stringify>[1], space?: Parameters<typeof JSON.stringify>[2] }} */
-    (minimizerOptions);
+    (minimizerOptions || {});
 
   const [[, source]] = Object.entries(input);
   const code = Buffer.isBuffer(source) ? source.toString() : source;
-  const result = JSON.stringify(
-    JSON.parse(code),
-    options.replacer,
-    options.space,
-  );
+  let parsed;
 
-  return { code: result };
+  try {
+    parsed = JSON.parse(code);
+  } catch (error) {
+    // A `.json` file may hold comments or the like for whoever reads it, which
+    // is no reason to fail the build.
+    return {
+      code,
+      warnings: [
+        `Left as written: the file is not valid JSON, ${/** @type {Error} */ (error).message}`,
+      ],
+    };
+  }
+
+  if (replacer || space) {
+    return { code: JSON.stringify(parsed, replacer, space) };
+  }
+
+  // A string, which is kept, or the whitespace between two tokens. The input is
+  // valid, so every quote outside a string opens one.
+  return {
+    code: code.replace(
+      /("(?:[^"\\]|\\.)*")|[\t\n\r ]+/g,
+      (_match, string) => string || "",
+    ),
+  };
 }
 
-jsonMinify.getMinimizerVersion = () => "1.0.0";
+jsonMinify.getMinimizerVersion = () => "2.0.0";
 jsonMinify.supportsWorker = () => false;
 
 /**

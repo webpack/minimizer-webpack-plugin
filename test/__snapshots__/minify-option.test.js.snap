@@ -379,8 +379,6 @@ exports[`minify option should work using when the \`minify\` option is \`jsonMin
 
 exports[`minify option should work using when the \`minify\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\` and output errors: warnings 1`] = `[]`;
-
 exports[`minify option should work using when the \`minify\` option is \`jsonMinify\`: assets 1`] = `
 {
   "__hash0__.json": "{"foo":"bar","bar":["baz"]}",
