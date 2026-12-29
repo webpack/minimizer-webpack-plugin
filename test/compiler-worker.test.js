@@ -1,5 +1,4 @@
 import { Worker } from "jest-worker";
-import webpack from "webpack";
 
 import MinimizerPlugin from "../src/index";
 
@@ -43,13 +42,7 @@ const applyWithCores = (plugin, compiler) => {
 };
 
 describe("compiler.worker", () => {
-  // `compiler.worker` arrived with webpack's `experiments.threads`.
-  const describeCompilerWorker =
-    typeof webpack.Compiler.prototype.worker === "function"
-      ? describe
-      : describe.skip;
-
-  describeCompilerWorker("real", () => {
+  describeWithThreads("real", () => {
     beforeEach(() => {
       Worker.mockClear();
     });
@@ -68,7 +61,7 @@ describe("compiler.worker", () => {
 
       try {
         const stats = await compile(compiler);
-        const pool = compiler._getWorkerPool();
+        const pool = compiler.getWorkerPool();
 
         expect(readsAssets(compiler, stats)).toEqual(expected);
         expect(getErrors(stats)).toEqual([]);
@@ -123,7 +116,7 @@ describe("compiler.worker", () => {
 
         // the configured pool stays inline; the minimizer's runs on threads,
         // unless worker_threads or a second CPU is missing
-        expect(pool).not.toBe(compiler._getWorkerPool());
+        expect(pool).not.toBe(compiler.getWorkerPool());
         expect(pool.stats.spawned).toBeLessThanOrEqual(2);
       } finally {
         await new Promise((resolve, reject) => {

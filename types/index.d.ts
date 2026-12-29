@@ -296,9 +296,7 @@ declare namespace MinimizerPlugin {
     ExtractCommentsOptions,
     ErrorObject,
     EmbeddedSourceInfo,
-    EmbeddedSourceHooks,
     LoaderResult,
-    AwaitableModuleHooks,
     MinimizedResult,
     Input,
     CustomOptions,
@@ -432,43 +430,6 @@ type EmbeddedSourceInfo = {
   as?: string | undefined;
 };
 /**
- * The two hooks webpack >= 5.110 adds. Declared here rather than read off
- * `Compilation`: the plugin supports webpack `^5.1.0`, whose types have
- * neither, and it does nothing at all where they are absent.
- */
-type EmbeddedSourceHooks = {
-  /**
-   * offers each embedded source before it is embedded
-   */
-  renderEmbeddedSource?:
-    | {
-        tapPromise: (
-          name: string,
-          fn: (
-            source: import("webpack").sources.Source,
-            info: EmbeddedSourceInfo,
-          ) => Promise<import("webpack").sources.Source>,
-        ) => void;
-      }
-    | undefined;
-  /**
-   * hashes what a `renderEmbeddedSource` tap varies on
-   */
-  embeddedSourceHash?:
-    | {
-        tap: (
-          name: string,
-          fn: (
-            module: import("webpack").Module,
-            hash: {
-              update: (data: string) => void;
-            },
-          ) => void,
-        ) => void;
-      }
-    | undefined;
-};
-/**
  * What the loaders produced for one module, as `processResult` hands it over.
  */
 type LoaderResult = [
@@ -476,25 +437,6 @@ type LoaderResult = [
   string | RawSourceMap | undefined,
   EXPECTED_ANY,
 ];
-/**
- * The `NormalModule` hook this plugin generates through. Declared here for the
- * same reason as `EmbeddedSourceHooks`: it can await only from webpack 5.111,
- * and the supported range's types still describe it as synchronous.
- */
-type AwaitableModuleHooks = {
-  /**
-   * offers each module's own bytes as it is built
-   */
-  processResult: {
-    tapPromise: (
-      name: string,
-      fn: (
-        result: LoaderResult,
-        module: import("webpack").NormalModule,
-      ) => Promise<LoaderResult>,
-    ) => void;
-  };
-};
 type MinimizedResult = {
   /**
    * code — a `Buffer` from a minimizer that declares `supportsBinary`

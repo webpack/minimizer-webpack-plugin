@@ -133,12 +133,12 @@
     "svgo": "^4.0.0",
     "typescript": "^6.0.3",
     "uglify-js": "^3.19.3",
-    "webpack": "^5.113.0",
+    "webpack": "^5.114.5",
     "webpack-cli": "^7.2.2",
     "worker-loader": "^3.0.8"
   },
   "peerDependencies": {
-    "webpack": "^5.1.0"
+    "webpack": "^5.114.0"
   },
   "peerDependenciesMeta": {
     "@minify-html/node": {

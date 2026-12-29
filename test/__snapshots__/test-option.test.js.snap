@@ -3,9 +3,9 @@
 exports[`test option should match snapshot and uglify "mjs": assets 1`] = `
 {
   "389.389.mjs?ver=__hash0__": ""use strict";(Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[389],{389(e,i,p){p.r(i);p.d(i,["default",0,"async-dep"])}}]);",
-  "AsyncImportExport.mjs?var=__hash0__": "(()=>{"use strict";var e={};const t={};function r(o){const n=t[o];if(void 0!==n)return n.exports;const i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}r.m=e,r.d=(e,t)=>{if(Array.isArray(t))for(var o=0;o<t.length;){var n=t[o++],i=t[o++],s=i?{enumerable:!0,get:i}:{enumerable:!0,value:t[o++]};r.o(e,n)||Object.defineProperty(e,n,s)}else for(var n in t)r.o(t,n)&&!r.o(e,n)&&Object.defineProperty(e,n,{enumerable:!0,get:t[n]})},r.f={},r.e=e=>{const t=[];return r.f.j(e,t),Promise.all(t)},r.u=e=>e+"."+e+".mjs?ver="+r.h(),r.h=()=>"__hash0__",r.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),(()=>{const e={},t="minimizer-webpack-plugin:";r.l=(o,n,i,s)=>{if(e[o])return void e[o].push(n);let c,a;if(void 0!==i){const e=document.getElementsByTagName("script");for(var l=0;l<e.length;l++){const r=e[l];if(r.getAttribute("src")==o||r.getAttribute("data-webpack")==t+i){c=r;break}}}c||(a=!0,c=document.createElement("script"),c.charset="utf-8",r.nc&&c.setAttribute("nonce",r.nc),c.setAttribute("data-webpack",t+i),c.src=o),e[o]=[n];const u=(t,r)=>{c.onerror=c.onload=null,clearTimeout(p);const n=e[o];if(delete e[o],c.parentNode?.removeChild(c),n?.forEach(e=>e(r)),t)return t(r)},p=setTimeout(u.bind(0,0,{type:"timeout",target:c}),12e4);c.onerror=u.bind(0,c.onerror),c.onload=u.bind(0,c.onload),a&&document.head.appendChild(c)}})(),r.r=e=>{Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}})},(()=>{let e;if("undefined"!=typeof document){const t=document.currentScript;if((!t||/^script$/i.test(t.tagName))&&(e=t?.src,!e)){const t=document.getElementsByTagName("script");let r=t.length;for(;r&&(!e||!/^https?:/.test(e));)e=t[--r].src}}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{const e={988:0};r.f.j=(t,o)=>{let n=r.o(e,t)?e[t]:void 0;if(0!==n)if(n)o.push(n[2]);else{const i=new Promise((r,o)=>n=e[t]=[r,o]);o.push(n[2]=i);const s=new Error,c=o=>{if(r.o(e,t)&&(n=e[t],0!==n&&(e[t]=void 0),n)){const e=o&&("load"===o.type?"missing":o.type),r=o?.target?.src;s.message="Loading chunk "+t+" failed.\\n("+e+": "+r+")",s.name="ChunkLoadError",s.type=e,s.request=r,s.event=o,n[1](s)}};r.l(r.p+r.u(t),c,"chunk-"+t,t)}};const t=(t,o)=>{let[n,i,s]=o;var c,a,l=0;if(n.some(t=>0!==e[t])){for(c in i)r.o(i,c)&&(r.m[c]=i[c]);if(s)s(r)}for(t&&t(o);l<n.length;l++)a=n[l],r.o(e,a)&&e[a]&&e[a][0](),e[a]=0},o=Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[];o.forEach(t.bind(null,0)),o.push=t.bind(null,o.push.bind(o))})(),r.e(389).then(()=>r(389)).then(()=>{console.log("Good")})})();",
+  "AsyncImportExport.mjs?var=__hash0__": "(()=>{"use strict";var e,r,t={},o={};function a(e){var r=o[e];if(void 0!==r)return r.exports;var i=o[e]={exports:{}};return t[e](i,i.exports,a),i.exports}a.m=t,a.d=(e,r)=>{if(Array.isArray(r))for(var t=0;t<r.length;){var o=r[t++],i=r[t++],n={enumerable:!0,[i?"get":"value"]:i||r[t++]};a.o(e,o)||Object.defineProperty(e,o,n)}else for(var o in r)a.o(r,o)&&!a.o(e,o)&&Object.defineProperty(e,o,{enumerable:!0,get:r[o]})},a.f={},a.e=e=>{var r=[];return a.f.j(e,r),Promise.all(r)},a.u=e=>e+"."+e+".mjs?ver="+a.h(),a.h=()=>"__hash0__",a.o=(e,r)=>Object.prototype.hasOwnProperty.call(e,r),e={},r="minimizer-webpack-plugin:",a.l=(t,o,i,n)=>{if(e[t])e[t].push(o);else{var s,c;if(void 0!==i)for(var p=document.getElementsByTagName("script"),u=0;u<p.length;u++){var l=p[u];if((l.getAttribute("src")==t||l.getAttribute("data-webpack")==r+i)&&/^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(l.type)){s=l;break}}s||(c=!0,(s=document.createElement("script")).charset="utf-8",a.nc&&s.setAttribute("nonce",a.nc),s.setAttribute("data-webpack",r+i),s.src=t),e[t]=[o];var d=(r,o)=>{s.onerror=s.onload=null,clearTimeout(f);var a=e[t];if(delete e[t],a?.forEach(e=>e(o)),s.parentNode?.removeChild(s),r)return r(o)},f=setTimeout(d.bind(0,0,{type:"timeout",target:s}),12e4);s.onerror=d.bind(0,s.onerror),s.onload=d.bind(0,s.onload),c&&document.head.appendChild(s)}},a.r=e=>Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}}),(()=>{var e;if("undefined"!=typeof document){var r=document.currentScript;e=r&&/^script$/i.test(r.tagName)&&r.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");a.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{var e={988:0};a.f.j=(r,t)=>{var o=a.o(e,r)?e[r]:void 0;if(0!==o)if(o)t.push(o[2]);else{var i=new Promise((t,a)=>o=e[r]=[t,a]);t.push(o[2]=i);var n=new Error;a.l(a.p+a.u(r),t=>{if(a.o(e,r)&&(0!==(o=e[r])&&(e[r]=void 0),o)){var i=t&&("load"===t.type?"missing":t.type),s=t?.target?.src;n.message="Loading chunk "+r+" failed.\\n("+i+": "+s+")",n.name="ChunkLoadError",n.type=i,n.request=s,n.event=t,o[1](n)}},"chunk-"+r,r)}};var r=(r,t)=>{let[o,i,n]=t;var s,c;if(o.some(r=>0!==e[r])){for(s in i)a.o(i,s)&&(a.m[s]=i[s]);if(n)n(a)}for(c of(r&&r(t),o))a.o(e,c)&&e[c]&&e[c][0](),e[c]=0},t=self.webpackChunkminimizer_webpack_plugin;Array.isArray(t)||(t=self.webpackChunkminimizer_webpack_plugin=[]),t.forEach(r.bind(0,0)),t.push=r.bind(0,t.push.bind(t))})(),a.e(389).then(()=>a(389)).then(()=>{console.log("Good")})})();",
   "importExport.mjs?var=__hash0__": "(()=>{"use strict";function o(){const o=\`baz\${Math.random()}\`;return()=>({a:"foobar"+o,b:"foo",baz:o})}console.log(o())})();",
-  "js.mjs?var=__hash0__": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "js.mjs?var=__hash0__": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
   "mjs.mjs?var=__hash0__": "(()=>{"use strict";function o(){console.log(11)}o()})();",
 }
 `;
@@ -38,17 +38,17 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	var __webpack_modules__ = ({});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -73,7 +73,7 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 			while(i < definition.length) {
 /******/ 				var key = definition[i++];
 /******/ 				var binding = definition[i++];
-/******/ 				var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
+/******/ 				var descriptor = { enumerable: true, [binding ? "get" : "value"]: binding || definition[i++] };
 /******/ 				if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 			}
 /******/ 		} else {
@@ -90,7 +90,7 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	// This file contains only the entry chunk.
 /******/ 	// The chunk loading function for additional chunks
 /******/ 	__webpack_require__.e = (chunkId) => {
-/******/ 		const promises = [];
+/******/ 		var promises = [];
 /******/ 		__webpack_require__.f.j(chunkId, promises);
 /******/ 		return Promise.all(promises);
 /******/ 	};
@@ -107,17 +107,17 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	
 /******/ 	/* webpack/runtime/load script */
 /******/ 	(() => {
-/******/ 		const inProgress = {};
-/******/ 		const dataWebpackPrefix = "minimizer-webpack-plugin:";
+/******/ 		var inProgress = {};
+/******/ 		var dataWebpackPrefix = "minimizer-webpack-plugin:";
 /******/ 		// loadScript function to load a script via script tag
 /******/ 		__webpack_require__.l = (url, done, key, chunkId) => {
 /******/ 			if(inProgress[url]) { inProgress[url].push(done); return; }
-/******/ 			let script, needAttach;
+/******/ 			var script, needAttach;
 /******/ 			if(key !== undefined) {
-/******/ 				const scripts = document.getElementsByTagName("script");
+/******/ 				var scripts = document.getElementsByTagName("script");
 /******/ 				for(var i = 0; i < scripts.length; i++) {
-/******/ 					const s = scripts[i];
-/******/ 					if(s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) { script = s; break; }
+/******/ 					var s = scripts[i];
+/******/ 					if((s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) && /^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(s.type)) { script = s; break; }
 /******/ 				}
 /******/ 			}
 /******/ 			if(!script) {
@@ -133,17 +133,17 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 				script.src = url;
 /******/ 			}
 /******/ 			inProgress[url] = [done];
-/******/ 			const onScriptComplete = (prev, event) => {
+/******/ 			var onScriptComplete = (prev, event) => {
 /******/ 				// avoid mem leaks in IE.
 /******/ 				script.onerror = script.onload = null;
 /******/ 				clearTimeout(timeout);
-/******/ 				const doneFns = inProgress[url];
+/******/ 				var doneFns = inProgress[url];
 /******/ 				delete inProgress[url];
-/******/ 				script.parentNode?.removeChild(script);
 /******/ 				doneFns?.forEach((fn) => (fn(event)));
+/******/ 				script.parentNode?.removeChild(script);
 /******/ 				if(prev) return prev(event);
 /******/ 			}
-/******/ 			const timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
+/******/ 			var timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
 /******/ 			script.onerror = onScriptComplete.bind(0, script.onerror);
 /******/ 			script.onload = onScriptComplete.bind(0, script.onload);
 /******/ 			needAttach && document.head.appendChild(script);
@@ -152,23 +152,14 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	
 /******/ 	/* webpack/runtime/make namespace object */
 /******/ 	// define __esModule on exports
-/******/ 	__webpack_require__.r = (exports) => {
-/******/ 		Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } });
-/******/ 	};
+/******/ 	__webpack_require__.r = (exports) => (Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } }));
 /******/ 	
 /******/ 	/* webpack/runtime/publicPath */
 /******/ 	(() => {
-/******/ 		let scriptUrl;
+/******/ 		var scriptUrl;
 /******/ 		if (typeof document !== "undefined") {
-/******/ 			const currentScript = document.currentScript;
-/******/ 			if (!currentScript || /^script$/i.test(currentScript.tagName)) {
-/******/ 				scriptUrl = currentScript?.src;
-/******/ 				if (!scriptUrl) {
-/******/ 					const scripts = document.getElementsByTagName("script");
-/******/ 					let i = scripts.length;
-/******/ 					while (i && (!scriptUrl || !/^https?:/.test(scriptUrl))) scriptUrl = scripts[--i].src;
-/******/ 				}
-/******/ 			}
+/******/ 			var currentScript = document.currentScript;
+/******/ 			scriptUrl = currentScript && /^script$/i.test(currentScript.tagName) && currentScript.src || document.baseURI;
 /******/ 		} else if (typeof importScripts !== "undefined") scriptUrl = location + "";
 /******/ 		// When supporting browsers where an automatic publicPath is not supported you must specify an output.publicPath manually via configuration
 /******/ 		// or pass an empty string ("") and set the __webpack_public_path__ variable from your code to use your own logic.
@@ -183,13 +174,13 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 		// object to store loaded and loading chunks
 /******/ 		// undefined = chunk not loaded, null = chunk preloaded/prefetched
 /******/ 		// [resolve, reject, Promise] = chunk loading, 0 = chunk loaded
-/******/ 		const installedChunks = {
+/******/ 		var installedChunks = {
 /******/ 			988: 0
 /******/ 		};
 /******/ 		
 /******/ 		__webpack_require__.f.j = (chunkId, promises) => {
 /******/ 				// JSONP chunk loading for javascript
-/******/ 				let installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
+/******/ 				var installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
 /******/ 				if(installedChunkData !== 0) { // 0 means "already installed".
 /******/ 		
 /******/ 					// a Promise means "currently loading".
@@ -198,18 +189,18 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 					} else {
 /******/ 						if(true) { // all chunks have JS
 /******/ 							// setup Promise in chunk cache
-/******/ 							const promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
+/******/ 							var promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
 /******/ 							promises.push(installedChunkData[2] = promise);
 /******/ 		
 /******/ 							// create error before stack unwound to get useful stacktrace later
-/******/ 							const error = new Error();
-/******/ 							const loadingEnded = (event) => {
+/******/ 							var error = new Error();
+/******/ 							var loadingEnded = (event) => {
 /******/ 								if(__webpack_require__.o(installedChunks, chunkId)) {
 /******/ 									installedChunkData = installedChunks[chunkId];
 /******/ 									if(installedChunkData !== 0) installedChunks[chunkId] = undefined;
 /******/ 									if(installedChunkData) {
-/******/ 										const errorType = event && (event.type === 'load' ? 'missing' : event.type);
-/******/ 										const realSrc = event?.target?.src;
+/******/ 										var errorType = event && (event.type === 'load' ? 'missing' : event.type);
+/******/ 										var realSrc = event?.target?.src;
 /******/ 										error.message = 'Loading chunk ' + chunkId + ' failed.\\n(' + errorType + ': ' + realSrc + ')';
 /******/ 										error.name = 'ChunkLoadError';
 /******/ 										error.type = errorType;
@@ -236,11 +227,11 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 		// no on chunks loaded
 /******/ 		
 /******/ 		// install a JSONP callback for chunk loading
-/******/ 		const webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
+/******/ 		var webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
 /******/ 			let [chunkIds, moreModules, runtime] = data;
 /******/ 			// add "moreModules" to the modules object,
 /******/ 			// then flag all "chunkIds" as loaded and fire callback
-/******/ 			var moduleId, chunkId, i = 0;
+/******/ 			var moduleId, chunkId;
 /******/ 			if(chunkIds.some((id) => (installedChunks[id] !== 0))) {
 /******/ 				for(moduleId in moreModules) {
 /******/ 					if(__webpack_require__.o(moreModules, moduleId)) {
@@ -250,8 +241,7 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 				if(runtime) var result = runtime(__webpack_require__);
 /******/ 			}
 /******/ 			if(parentChunkLoadingFunction) parentChunkLoadingFunction(data);
-/******/ 			for(;i < chunkIds.length; i++) {
-/******/ 				chunkId = chunkIds[i];
+/******/ 			for(chunkId of chunkIds) {
 /******/ 				if(__webpack_require__.o(installedChunks, chunkId) && installedChunks[chunkId]) {
 /******/ 					installedChunks[chunkId][0]();
 /******/ 				}
@@ -260,9 +250,10 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 		
 /******/ 		}
 /******/ 		
-/******/ 		const chunkLoadingGlobal = Array.isArray(self["webpackChunkminimizer_webpack_plugin"]) ? self["webpackChunkminimizer_webpack_plugin"] : (self["webpackChunkminimizer_webpack_plugin"] = []);
-/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(null, 0));
-/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(null, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
+/******/ 		var chunkLoadingGlobal = self["webpackChunkminimizer_webpack_plugin"];
+/******/ 		if(!Array.isArray(chunkLoadingGlobal)) chunkLoadingGlobal = self["webpackChunkminimizer_webpack_plugin"] = [];
+/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(0, 0));
+/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(0, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
 /******/ 	})();
 /******/ 	
 /************************************************************************/
@@ -297,7 +288,7 @@ console.log(Foo());
 
 /******/ })()
 ;",
-  "js.js?var=__hash0__": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "js.js?var=__hash0__": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
   "mjs.js?var=__hash0__": "/******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
 // foo
@@ -346,17 +337,17 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	var __webpack_modules__ = ({});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -381,7 +372,7 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 			while(i < definition.length) {
 /******/ 				var key = definition[i++];
 /******/ 				var binding = definition[i++];
-/******/ 				var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
+/******/ 				var descriptor = { enumerable: true, [binding ? "get" : "value"]: binding || definition[i++] };
 /******/ 				if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 			}
 /******/ 		} else {
@@ -398,7 +389,7 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	// This file contains only the entry chunk.
 /******/ 	// The chunk loading function for additional chunks
 /******/ 	__webpack_require__.e = (chunkId) => {
-/******/ 		const promises = [];
+/******/ 		var promises = [];
 /******/ 		__webpack_require__.f.j(chunkId, promises);
 /******/ 		return Promise.all(promises);
 /******/ 	};
@@ -415,17 +406,17 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	
 /******/ 	/* webpack/runtime/load script */
 /******/ 	(() => {
-/******/ 		const inProgress = {};
-/******/ 		const dataWebpackPrefix = "minimizer-webpack-plugin:";
+/******/ 		var inProgress = {};
+/******/ 		var dataWebpackPrefix = "minimizer-webpack-plugin:";
 /******/ 		// loadScript function to load a script via script tag
 /******/ 		__webpack_require__.l = (url, done, key, chunkId) => {
 /******/ 			if(inProgress[url]) { inProgress[url].push(done); return; }
-/******/ 			let script, needAttach;
+/******/ 			var script, needAttach;
 /******/ 			if(key !== undefined) {
-/******/ 				const scripts = document.getElementsByTagName("script");
+/******/ 				var scripts = document.getElementsByTagName("script");
 /******/ 				for(var i = 0; i < scripts.length; i++) {
-/******/ 					const s = scripts[i];
-/******/ 					if(s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) { script = s; break; }
+/******/ 					var s = scripts[i];
+/******/ 					if((s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) && /^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(s.type)) { script = s; break; }
 /******/ 				}
 /******/ 			}
 /******/ 			if(!script) {
@@ -441,17 +432,17 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 				script.src = url;
 /******/ 			}
 /******/ 			inProgress[url] = [done];
-/******/ 			const onScriptComplete = (prev, event) => {
+/******/ 			var onScriptComplete = (prev, event) => {
 /******/ 				// avoid mem leaks in IE.
 /******/ 				script.onerror = script.onload = null;
 /******/ 				clearTimeout(timeout);
-/******/ 				const doneFns = inProgress[url];
+/******/ 				var doneFns = inProgress[url];
 /******/ 				delete inProgress[url];
-/******/ 				script.parentNode?.removeChild(script);
 /******/ 				doneFns?.forEach((fn) => (fn(event)));
+/******/ 				script.parentNode?.removeChild(script);
 /******/ 				if(prev) return prev(event);
 /******/ 			}
-/******/ 			const timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
+/******/ 			var timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
 /******/ 			script.onerror = onScriptComplete.bind(0, script.onerror);
 /******/ 			script.onload = onScriptComplete.bind(0, script.onload);
 /******/ 			needAttach && document.head.appendChild(script);
@@ -460,23 +451,14 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 	
 /******/ 	/* webpack/runtime/make namespace object */
 /******/ 	// define __esModule on exports
-/******/ 	__webpack_require__.r = (exports) => {
-/******/ 		Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } });
-/******/ 	};
+/******/ 	__webpack_require__.r = (exports) => (Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } }));
 /******/ 	
 /******/ 	/* webpack/runtime/publicPath */
 /******/ 	(() => {
-/******/ 		let scriptUrl;
+/******/ 		var scriptUrl;
 /******/ 		if (typeof document !== "undefined") {
-/******/ 			const currentScript = document.currentScript;
-/******/ 			if (!currentScript || /^script$/i.test(currentScript.tagName)) {
-/******/ 				scriptUrl = currentScript?.src;
-/******/ 				if (!scriptUrl) {
-/******/ 					const scripts = document.getElementsByTagName("script");
-/******/ 					let i = scripts.length;
-/******/ 					while (i && (!scriptUrl || !/^https?:/.test(scriptUrl))) scriptUrl = scripts[--i].src;
-/******/ 				}
-/******/ 			}
+/******/ 			var currentScript = document.currentScript;
+/******/ 			scriptUrl = currentScript && /^script$/i.test(currentScript.tagName) && currentScript.src || document.baseURI;
 /******/ 		} else if (typeof importScripts !== "undefined") scriptUrl = location + "";
 /******/ 		// When supporting browsers where an automatic publicPath is not supported you must specify an output.publicPath manually via configuration
 /******/ 		// or pass an empty string ("") and set the __webpack_public_path__ variable from your code to use your own logic.
@@ -491,13 +473,13 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 		// object to store loaded and loading chunks
 /******/ 		// undefined = chunk not loaded, null = chunk preloaded/prefetched
 /******/ 		// [resolve, reject, Promise] = chunk loading, 0 = chunk loaded
-/******/ 		const installedChunks = {
+/******/ 		var installedChunks = {
 /******/ 			988: 0
 /******/ 		};
 /******/ 		
 /******/ 		__webpack_require__.f.j = (chunkId, promises) => {
 /******/ 				// JSONP chunk loading for javascript
-/******/ 				let installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
+/******/ 				var installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
 /******/ 				if(installedChunkData !== 0) { // 0 means "already installed".
 /******/ 		
 /******/ 					// a Promise means "currently loading".
@@ -506,18 +488,18 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 					} else {
 /******/ 						if(true) { // all chunks have JS
 /******/ 							// setup Promise in chunk cache
-/******/ 							const promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
+/******/ 							var promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
 /******/ 							promises.push(installedChunkData[2] = promise);
 /******/ 		
 /******/ 							// create error before stack unwound to get useful stacktrace later
-/******/ 							const error = new Error();
-/******/ 							const loadingEnded = (event) => {
+/******/ 							var error = new Error();
+/******/ 							var loadingEnded = (event) => {
 /******/ 								if(__webpack_require__.o(installedChunks, chunkId)) {
 /******/ 									installedChunkData = installedChunks[chunkId];
 /******/ 									if(installedChunkData !== 0) installedChunks[chunkId] = undefined;
 /******/ 									if(installedChunkData) {
-/******/ 										const errorType = event && (event.type === 'load' ? 'missing' : event.type);
-/******/ 										const realSrc = event?.target?.src;
+/******/ 										var errorType = event && (event.type === 'load' ? 'missing' : event.type);
+/******/ 										var realSrc = event?.target?.src;
 /******/ 										error.message = 'Loading chunk ' + chunkId + ' failed.\\n(' + errorType + ': ' + realSrc + ')';
 /******/ 										error.name = 'ChunkLoadError';
 /******/ 										error.type = errorType;
@@ -544,11 +526,11 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 		// no on chunks loaded
 /******/ 		
 /******/ 		// install a JSONP callback for chunk loading
-/******/ 		const webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
+/******/ 		var webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
 /******/ 			let [chunkIds, moreModules, runtime] = data;
 /******/ 			// add "moreModules" to the modules object,
 /******/ 			// then flag all "chunkIds" as loaded and fire callback
-/******/ 			var moduleId, chunkId, i = 0;
+/******/ 			var moduleId, chunkId;
 /******/ 			if(chunkIds.some((id) => (installedChunks[id] !== 0))) {
 /******/ 				for(moduleId in moreModules) {
 /******/ 					if(__webpack_require__.o(moreModules, moduleId)) {
@@ -558,8 +540,7 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 				if(runtime) var result = runtime(__webpack_require__);
 /******/ 			}
 /******/ 			if(parentChunkLoadingFunction) parentChunkLoadingFunction(data);
-/******/ 			for(;i < chunkIds.length; i++) {
-/******/ 				chunkId = chunkIds[i];
+/******/ 			for(chunkId of chunkIds) {
 /******/ 				if(__webpack_require__.o(installedChunks, chunkId) && installedChunks[chunkId]) {
 /******/ 					installedChunks[chunkId][0]();
 /******/ 				}
@@ -568,9 +549,10 @@ __webpack_require__.r(__webpack_exports__);
 /******/ 		
 /******/ 		}
 /******/ 		
-/******/ 		const chunkLoadingGlobal = Array.isArray(self["webpackChunkminimizer_webpack_plugin"]) ? self["webpackChunkminimizer_webpack_plugin"] : (self["webpackChunkminimizer_webpack_plugin"] = []);
-/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(null, 0));
-/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(null, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
+/******/ 		var chunkLoadingGlobal = self["webpackChunkminimizer_webpack_plugin"];
+/******/ 		if(!Array.isArray(chunkLoadingGlobal)) chunkLoadingGlobal = self["webpackChunkminimizer_webpack_plugin"] = [];
+/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(0, 0));
+/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(0, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
 /******/ 	})();
 /******/ 	
 /************************************************************************/
@@ -605,7 +587,7 @@ console.log(Foo());
 
 /******/ })()
 ;",
-  "js.js?var=__hash0__": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "js.js?var=__hash0__": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
   "mjs.js?var=__hash0__": "(()=>{"use strict";function o(){console.log(11)}o()})();",
 }
 `;
@@ -633,7 +615,7 @@ __webpack_require__.r(__webpack_exports__);
 /***/ }
 
 }]);",
-  "AsyncImportExport.js?var=__hash0__": "(()=>{"use strict";var e={};const t={};function r(o){const n=t[o];if(void 0!==n)return n.exports;const i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}r.m=e,r.d=(e,t)=>{if(Array.isArray(t))for(var o=0;o<t.length;){var n=t[o++],i=t[o++],s=i?{enumerable:!0,get:i}:{enumerable:!0,value:t[o++]};r.o(e,n)||Object.defineProperty(e,n,s)}else for(var n in t)r.o(t,n)&&!r.o(e,n)&&Object.defineProperty(e,n,{enumerable:!0,get:t[n]})},r.f={},r.e=e=>{const t=[];return r.f.j(e,t),Promise.all(t)},r.u=e=>e+"."+e+".js?ver="+r.h(),r.h=()=>"__hash0__",r.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),(()=>{const e={},t="minimizer-webpack-plugin:";r.l=(o,n,i,s)=>{if(e[o])return void e[o].push(n);let c,a;if(void 0!==i){const e=document.getElementsByTagName("script");for(var l=0;l<e.length;l++){const r=e[l];if(r.getAttribute("src")==o||r.getAttribute("data-webpack")==t+i){c=r;break}}}c||(a=!0,c=document.createElement("script"),c.charset="utf-8",r.nc&&c.setAttribute("nonce",r.nc),c.setAttribute("data-webpack",t+i),c.src=o),e[o]=[n];const u=(t,r)=>{c.onerror=c.onload=null,clearTimeout(p);const n=e[o];if(delete e[o],c.parentNode?.removeChild(c),n?.forEach(e=>e(r)),t)return t(r)},p=setTimeout(u.bind(0,0,{type:"timeout",target:c}),12e4);c.onerror=u.bind(0,c.onerror),c.onload=u.bind(0,c.onload),a&&document.head.appendChild(c)}})(),r.r=e=>{Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}})},(()=>{let e;if("undefined"!=typeof document){const t=document.currentScript;if((!t||/^script$/i.test(t.tagName))&&(e=t?.src,!e)){const t=document.getElementsByTagName("script");let r=t.length;for(;r&&(!e||!/^https?:/.test(e));)e=t[--r].src}}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{const e={988:0};r.f.j=(t,o)=>{let n=r.o(e,t)?e[t]:void 0;if(0!==n)if(n)o.push(n[2]);else{const i=new Promise((r,o)=>n=e[t]=[r,o]);o.push(n[2]=i);const s=new Error,c=o=>{if(r.o(e,t)&&(n=e[t],0!==n&&(e[t]=void 0),n)){const e=o&&("load"===o.type?"missing":o.type),r=o?.target?.src;s.message="Loading chunk "+t+" failed.\\n("+e+": "+r+")",s.name="ChunkLoadError",s.type=e,s.request=r,s.event=o,n[1](s)}};r.l(r.p+r.u(t),c,"chunk-"+t,t)}};const t=(t,o)=>{let[n,i,s]=o;var c,a,l=0;if(n.some(t=>0!==e[t])){for(c in i)r.o(i,c)&&(r.m[c]=i[c]);if(s)s(r)}for(t&&t(o);l<n.length;l++)a=n[l],r.o(e,a)&&e[a]&&e[a][0](),e[a]=0},o=Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[];o.forEach(t.bind(null,0)),o.push=t.bind(null,o.push.bind(o))})(),r.e(389).then(()=>r(389)).then(()=>{console.log("Good")})})();",
+  "AsyncImportExport.js?var=__hash0__": "(()=>{"use strict";var e,r,t={},o={};function a(e){var r=o[e];if(void 0!==r)return r.exports;var i=o[e]={exports:{}};return t[e](i,i.exports,a),i.exports}a.m=t,a.d=(e,r)=>{if(Array.isArray(r))for(var t=0;t<r.length;){var o=r[t++],i=r[t++],n={enumerable:!0,[i?"get":"value"]:i||r[t++]};a.o(e,o)||Object.defineProperty(e,o,n)}else for(var o in r)a.o(r,o)&&!a.o(e,o)&&Object.defineProperty(e,o,{enumerable:!0,get:r[o]})},a.f={},a.e=e=>{var r=[];return a.f.j(e,r),Promise.all(r)},a.u=e=>e+"."+e+".js?ver="+a.h(),a.h=()=>"__hash0__",a.o=(e,r)=>Object.prototype.hasOwnProperty.call(e,r),e={},r="minimizer-webpack-plugin:",a.l=(t,o,i,n)=>{if(e[t])e[t].push(o);else{var s,p;if(void 0!==i)for(var u=document.getElementsByTagName("script"),c=0;c<u.length;c++){var d=u[c];if((d.getAttribute("src")==t||d.getAttribute("data-webpack")==r+i)&&/^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(d.type)){s=d;break}}s||(p=!0,(s=document.createElement("script")).charset="utf-8",a.nc&&s.setAttribute("nonce",a.nc),s.setAttribute("data-webpack",r+i),s.src=t),e[t]=[o];var l=(r,o)=>{s.onerror=s.onload=null,clearTimeout(f);var a=e[t];if(delete e[t],a?.forEach(e=>e(o)),s.parentNode?.removeChild(s),r)return r(o)},f=setTimeout(l.bind(0,0,{type:"timeout",target:s}),12e4);s.onerror=l.bind(0,s.onerror),s.onload=l.bind(0,s.onload),p&&document.head.appendChild(s)}},a.r=e=>Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}}),(()=>{var e;if("undefined"!=typeof document){var r=document.currentScript;e=r&&/^script$/i.test(r.tagName)&&r.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");a.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{var e={988:0};a.f.j=(r,t)=>{var o=a.o(e,r)?e[r]:void 0;if(0!==o)if(o)t.push(o[2]);else{var i=new Promise((t,a)=>o=e[r]=[t,a]);t.push(o[2]=i);var n=new Error;a.l(a.p+a.u(r),t=>{if(a.o(e,r)&&(0!==(o=e[r])&&(e[r]=void 0),o)){var i=t&&("load"===t.type?"missing":t.type),s=t?.target?.src;n.message="Loading chunk "+r+" failed.\\n("+i+": "+s+")",n.name="ChunkLoadError",n.type=i,n.request=s,n.event=t,o[1](n)}},"chunk-"+r,r)}};var r=(r,t)=>{let[o,i,n]=t;var s,p;if(o.some(r=>0!==e[r])){for(s in i)a.o(i,s)&&(a.m[s]=i[s]);if(n)n(a)}for(p of(r&&r(t),o))a.o(e,p)&&e[p]&&e[p][0](),e[p]=0},t=self.webpackChunkminimizer_webpack_plugin;Array.isArray(t)||(t=self.webpackChunkminimizer_webpack_plugin=[]),t.forEach(r.bind(0,0)),t.push=r.bind(0,t.push.bind(t))})(),a.e(389).then(()=>a(389)).then(()=>{console.log("Good")})})();",
   "importExport.js?var=__hash0__": "/******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
 
@@ -656,7 +638,7 @@ console.log(Foo());
 
 /******/ })()
 ;",
-  "js.js?var=__hash0__": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "js.js?var=__hash0__": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
   "mjs.js?var=__hash0__": "(()=>{"use strict";function o(){console.log(11)}o()})();",
 }
 `;
@@ -684,7 +666,7 @@ __webpack_require__.r(__webpack_exports__);
 /***/ }
 
 }]);",
-  "AsyncImportExport.js?var=__hash0__": "(()=>{"use strict";var e={};const t={};function r(o){const n=t[o];if(void 0!==n)return n.exports;const i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}r.m=e,r.d=(e,t)=>{if(Array.isArray(t))for(var o=0;o<t.length;){var n=t[o++],i=t[o++],s=i?{enumerable:!0,get:i}:{enumerable:!0,value:t[o++]};r.o(e,n)||Object.defineProperty(e,n,s)}else for(var n in t)r.o(t,n)&&!r.o(e,n)&&Object.defineProperty(e,n,{enumerable:!0,get:t[n]})},r.f={},r.e=e=>{const t=[];return r.f.j(e,t),Promise.all(t)},r.u=e=>e+"."+e+".js?ver="+r.h(),r.h=()=>"__hash0__",r.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),(()=>{const e={},t="minimizer-webpack-plugin:";r.l=(o,n,i,s)=>{if(e[o])return void e[o].push(n);let c,a;if(void 0!==i){const e=document.getElementsByTagName("script");for(var l=0;l<e.length;l++){const r=e[l];if(r.getAttribute("src")==o||r.getAttribute("data-webpack")==t+i){c=r;break}}}c||(a=!0,c=document.createElement("script"),c.charset="utf-8",r.nc&&c.setAttribute("nonce",r.nc),c.setAttribute("data-webpack",t+i),c.src=o),e[o]=[n];const u=(t,r)=>{c.onerror=c.onload=null,clearTimeout(p);const n=e[o];if(delete e[o],c.parentNode?.removeChild(c),n?.forEach(e=>e(r)),t)return t(r)},p=setTimeout(u.bind(0,0,{type:"timeout",target:c}),12e4);c.onerror=u.bind(0,c.onerror),c.onload=u.bind(0,c.onload),a&&document.head.appendChild(c)}})(),r.r=e=>{Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}})},(()=>{let e;if("undefined"!=typeof document){const t=document.currentScript;if((!t||/^script$/i.test(t.tagName))&&(e=t?.src,!e)){const t=document.getElementsByTagName("script");let r=t.length;for(;r&&(!e||!/^https?:/.test(e));)e=t[--r].src}}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{const e={988:0};r.f.j=(t,o)=>{let n=r.o(e,t)?e[t]:void 0;if(0!==n)if(n)o.push(n[2]);else{const i=new Promise((r,o)=>n=e[t]=[r,o]);o.push(n[2]=i);const s=new Error,c=o=>{if(r.o(e,t)&&(n=e[t],0!==n&&(e[t]=void 0),n)){const e=o&&("load"===o.type?"missing":o.type),r=o?.target?.src;s.message="Loading chunk "+t+" failed.\\n("+e+": "+r+")",s.name="ChunkLoadError",s.type=e,s.request=r,s.event=o,n[1](s)}};r.l(r.p+r.u(t),c,"chunk-"+t,t)}};const t=(t,o)=>{let[n,i,s]=o;var c,a,l=0;if(n.some(t=>0!==e[t])){for(c in i)r.o(i,c)&&(r.m[c]=i[c]);if(s)s(r)}for(t&&t(o);l<n.length;l++)a=n[l],r.o(e,a)&&e[a]&&e[a][0](),e[a]=0},o=Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[];o.forEach(t.bind(null,0)),o.push=t.bind(null,o.push.bind(o))})(),r.e(389).then(()=>r(389)).then(()=>{console.log("Good")})})();",
+  "AsyncImportExport.js?var=__hash0__": "(()=>{"use strict";var e,r,t={},o={};function a(e){var r=o[e];if(void 0!==r)return r.exports;var i=o[e]={exports:{}};return t[e](i,i.exports,a),i.exports}a.m=t,a.d=(e,r)=>{if(Array.isArray(r))for(var t=0;t<r.length;){var o=r[t++],i=r[t++],n={enumerable:!0,[i?"get":"value"]:i||r[t++]};a.o(e,o)||Object.defineProperty(e,o,n)}else for(var o in r)a.o(r,o)&&!a.o(e,o)&&Object.defineProperty(e,o,{enumerable:!0,get:r[o]})},a.f={},a.e=e=>{var r=[];return a.f.j(e,r),Promise.all(r)},a.u=e=>e+"."+e+".js?ver="+a.h(),a.h=()=>"__hash0__",a.o=(e,r)=>Object.prototype.hasOwnProperty.call(e,r),e={},r="minimizer-webpack-plugin:",a.l=(t,o,i,n)=>{if(e[t])e[t].push(o);else{var s,c;if(void 0!==i)for(var p=document.getElementsByTagName("script"),u=0;u<p.length;u++){var l=p[u];if((l.getAttribute("src")==t||l.getAttribute("data-webpack")==r+i)&&/^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(l.type)){s=l;break}}s||(c=!0,(s=document.createElement("script")).charset="utf-8",a.nc&&s.setAttribute("nonce",a.nc),s.setAttribute("data-webpack",r+i),s.src=t),e[t]=[o];var d=(r,o)=>{s.onerror=s.onload=null,clearTimeout(f);var a=e[t];if(delete e[t],a?.forEach(e=>e(o)),s.parentNode?.removeChild(s),r)return r(o)},f=setTimeout(d.bind(0,0,{type:"timeout",target:s}),12e4);s.onerror=d.bind(0,s.onerror),s.onload=d.bind(0,s.onload),c&&document.head.appendChild(s)}},a.r=e=>Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}}),(()=>{var e;if("undefined"!=typeof document){var r=document.currentScript;e=r&&/^script$/i.test(r.tagName)&&r.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");a.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{var e={988:0};a.f.j=(r,t)=>{var o=a.o(e,r)?e[r]:void 0;if(0!==o)if(o)t.push(o[2]);else{var i=new Promise((t,a)=>o=e[r]=[t,a]);t.push(o[2]=i);var n=new Error;a.l(a.p+a.u(r),t=>{if(a.o(e,r)&&(0!==(o=e[r])&&(e[r]=void 0),o)){var i=t&&("load"===t.type?"missing":t.type),s=t?.target?.src;n.message="Loading chunk "+r+" failed.\\n("+i+": "+s+")",n.name="ChunkLoadError",n.type=i,n.request=s,n.event=t,o[1](n)}},"chunk-"+r,r)}};var r=(r,t)=>{let[o,i,n]=t;var s,c;if(o.some(r=>0!==e[r])){for(s in i)a.o(i,s)&&(a.m[s]=i[s]);if(n)n(a)}for(c of(r&&r(t),o))a.o(e,c)&&e[c]&&e[c][0](),e[c]=0},t=self.webpackChunkminimizer_webpack_plugin;Array.isArray(t)||(t=self.webpackChunkminimizer_webpack_plugin=[]),t.forEach(r.bind(0,0)),t.push=r.bind(0,t.push.bind(t))})(),a.e(389).then(()=>a(389)).then(()=>{console.log("Good")})})();",
   "importExport.js?var=__hash0__": "/******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
 
@@ -707,7 +689,7 @@ console.log(Foo());
 
 /******/ })()
 ;",
-  "js.js?var=__hash0__": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "js.js?var=__hash0__": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
   "mjs.js?var=__hash0__": "/******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
 // foo
@@ -735,9 +717,9 @@ exports[`test option should match snapshot for multiple "test" values ({String})
 exports[`test option should match snapshot with empty value: assets 1`] = `
 {
   "389.389.js?ver=__hash0__": ""use strict";(Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[389],{389(e,i,p){p.r(i);p.d(i,["default",0,"async-dep"])}}]);",
-  "AsyncImportExport.js?var=__hash0__": "(()=>{"use strict";var e={};const t={};function r(o){const n=t[o];if(void 0!==n)return n.exports;const i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}r.m=e,r.d=(e,t)=>{if(Array.isArray(t))for(var o=0;o<t.length;){var n=t[o++],i=t[o++],s=i?{enumerable:!0,get:i}:{enumerable:!0,value:t[o++]};r.o(e,n)||Object.defineProperty(e,n,s)}else for(var n in t)r.o(t,n)&&!r.o(e,n)&&Object.defineProperty(e,n,{enumerable:!0,get:t[n]})},r.f={},r.e=e=>{const t=[];return r.f.j(e,t),Promise.all(t)},r.u=e=>e+"."+e+".js?ver="+r.h(),r.h=()=>"__hash0__",r.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),(()=>{const e={},t="minimizer-webpack-plugin:";r.l=(o,n,i,s)=>{if(e[o])return void e[o].push(n);let c,a;if(void 0!==i){const e=document.getElementsByTagName("script");for(var l=0;l<e.length;l++){const r=e[l];if(r.getAttribute("src")==o||r.getAttribute("data-webpack")==t+i){c=r;break}}}c||(a=!0,c=document.createElement("script"),c.charset="utf-8",r.nc&&c.setAttribute("nonce",r.nc),c.setAttribute("data-webpack",t+i),c.src=o),e[o]=[n];const u=(t,r)=>{c.onerror=c.onload=null,clearTimeout(p);const n=e[o];if(delete e[o],c.parentNode?.removeChild(c),n?.forEach(e=>e(r)),t)return t(r)},p=setTimeout(u.bind(0,0,{type:"timeout",target:c}),12e4);c.onerror=u.bind(0,c.onerror),c.onload=u.bind(0,c.onload),a&&document.head.appendChild(c)}})(),r.r=e=>{Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}})},(()=>{let e;if("undefined"!=typeof document){const t=document.currentScript;if((!t||/^script$/i.test(t.tagName))&&(e=t?.src,!e)){const t=document.getElementsByTagName("script");let r=t.length;for(;r&&(!e||!/^https?:/.test(e));)e=t[--r].src}}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{const e={988:0};r.f.j=(t,o)=>{let n=r.o(e,t)?e[t]:void 0;if(0!==n)if(n)o.push(n[2]);else{const i=new Promise((r,o)=>n=e[t]=[r,o]);o.push(n[2]=i);const s=new Error,c=o=>{if(r.o(e,t)&&(n=e[t],0!==n&&(e[t]=void 0),n)){const e=o&&("load"===o.type?"missing":o.type),r=o?.target?.src;s.message="Loading chunk "+t+" failed.\\n("+e+": "+r+")",s.name="ChunkLoadError",s.type=e,s.request=r,s.event=o,n[1](s)}};r.l(r.p+r.u(t),c,"chunk-"+t,t)}};const t=(t,o)=>{let[n,i,s]=o;var c,a,l=0;if(n.some(t=>0!==e[t])){for(c in i)r.o(i,c)&&(r.m[c]=i[c]);if(s)s(r)}for(t&&t(o);l<n.length;l++)a=n[l],r.o(e,a)&&e[a]&&e[a][0](),e[a]=0},o=Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[];o.forEach(t.bind(null,0)),o.push=t.bind(null,o.push.bind(o))})(),r.e(389).then(()=>r(389)).then(()=>{console.log("Good")})})();",
+  "AsyncImportExport.js?var=__hash0__": "(()=>{"use strict";var e,r,t={},o={};function a(e){var r=o[e];if(void 0!==r)return r.exports;var i=o[e]={exports:{}};return t[e](i,i.exports,a),i.exports}a.m=t,a.d=(e,r)=>{if(Array.isArray(r))for(var t=0;t<r.length;){var o=r[t++],i=r[t++],n={enumerable:!0,[i?"get":"value"]:i||r[t++]};a.o(e,o)||Object.defineProperty(e,o,n)}else for(var o in r)a.o(r,o)&&!a.o(e,o)&&Object.defineProperty(e,o,{enumerable:!0,get:r[o]})},a.f={},a.e=e=>{var r=[];return a.f.j(e,r),Promise.all(r)},a.u=e=>e+"."+e+".js?ver="+a.h(),a.h=()=>"__hash0__",a.o=(e,r)=>Object.prototype.hasOwnProperty.call(e,r),e={},r="minimizer-webpack-plugin:",a.l=(t,o,i,n)=>{if(e[t])e[t].push(o);else{var s,p;if(void 0!==i)for(var u=document.getElementsByTagName("script"),c=0;c<u.length;c++){var l=u[c];if((l.getAttribute("src")==t||l.getAttribute("data-webpack")==r+i)&&/^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(l.type)){s=l;break}}s||(p=!0,(s=document.createElement("script")).charset="utf-8",a.nc&&s.setAttribute("nonce",a.nc),s.setAttribute("data-webpack",r+i),s.src=t),e[t]=[o];var d=(r,o)=>{s.onerror=s.onload=null,clearTimeout(f);var a=e[t];if(delete e[t],a?.forEach(e=>e(o)),s.parentNode?.removeChild(s),r)return r(o)},f=setTimeout(d.bind(0,0,{type:"timeout",target:s}),12e4);s.onerror=d.bind(0,s.onerror),s.onload=d.bind(0,s.onload),p&&document.head.appendChild(s)}},a.r=e=>Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}}),(()=>{var e;if("undefined"!=typeof document){var r=document.currentScript;e=r&&/^script$/i.test(r.tagName)&&r.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");a.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),(()=>{var e={988:0};a.f.j=(r,t)=>{var o=a.o(e,r)?e[r]:void 0;if(0!==o)if(o)t.push(o[2]);else{var i=new Promise((t,a)=>o=e[r]=[t,a]);t.push(o[2]=i);var n=new Error;a.l(a.p+a.u(r),t=>{if(a.o(e,r)&&(0!==(o=e[r])&&(e[r]=void 0),o)){var i=t&&("load"===t.type?"missing":t.type),s=t?.target?.src;n.message="Loading chunk "+r+" failed.\\n("+i+": "+s+")",n.name="ChunkLoadError",n.type=i,n.request=s,n.event=t,o[1](n)}},"chunk-"+r,r)}};var r=(r,t)=>{let[o,i,n]=t;var s,p;if(o.some(r=>0!==e[r])){for(s in i)a.o(i,s)&&(a.m[s]=i[s]);if(n)n(a)}for(p of(r&&r(t),o))a.o(e,p)&&e[p]&&e[p][0](),e[p]=0},t=self.webpackChunkminimizer_webpack_plugin;Array.isArray(t)||(t=self.webpackChunkminimizer_webpack_plugin=[]),t.forEach(r.bind(0,0)),t.push=r.bind(0,t.push.bind(t))})(),a.e(389).then(()=>a(389)).then(()=>{console.log("Good")})})();",
   "importExport.js?var=__hash0__": "(()=>{"use strict";function o(){const o=\`baz\${Math.random()}\`;return()=>({a:"foobar"+o,b:"foo",baz:o})}console.log(o())})();",
-  "js.js?var=__hash0__": "(()=>{var o={921(o){o.exports=function(){console.log(7)}}};const t={};(function n(r){const s=t[r];if(void 0!==s)return s.exports;const e=t[r]={exports:{}};return o[r](e,e.exports,n),e.exports})(921)})();",
+  "js.js?var=__hash0__": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
   "mjs.js?var=__hash0__": "(()=>{"use strict";function o(){console.log(11)}o()})();",
 }
 `;

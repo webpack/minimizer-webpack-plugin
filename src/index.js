@@ -9,7 +9,6 @@ const {
   resolveImplementationModule,
 } = require("./implementation");
 const { minify } = require("./minify");
-const { getSourceMapUtil } = require("./sources");
 const {
   cleanCssMinify,
   compress,
@@ -182,25 +181,8 @@ const toSourceMapSource = (
  */
 
 /**
- * The two hooks webpack >= 5.110 adds. Declared here rather than read off
- * `Compilation`: the plugin supports webpack `^5.1.0`, whose types have
- * neither, and it does nothing at all where they are absent.
- * @typedef {object} EmbeddedSourceHooks
- * @property {{ tapPromise: (name: string, fn: (source: import("webpack").sources.Source, info: EmbeddedSourceInfo) => Promise<import("webpack").sources.Source>) => void }=} renderEmbeddedSource offers each embedded source before it is embedded
- * @property {{ tap: (name: string, fn: (module: import("webpack").Module, hash: { update: (data: string) => void }) => void) => void }=} embeddedSourceHash hashes what a `renderEmbeddedSource` tap varies on
- */
-
-/**
  * What the loaders produced for one module, as `processResult` hands it over.
  * @typedef {[string | Buffer, string | RawSourceMap | undefined, EXPECTED_ANY]} LoaderResult
- */
-
-/**
- * The `NormalModule` hook this plugin generates through. Declared here for the
- * same reason as `EmbeddedSourceHooks`: it can await only from webpack 5.111,
- * and the supported range's types still describe it as synchronous.
- * @typedef {object} AwaitableModuleHooks
- * @property {{ tapPromise: (name: string, fn: (result: LoaderResult, module: import("webpack").NormalModule) => Promise<LoaderResult>) => void }} processResult offers each module's own bytes as it is built
  */
 
 /**
@@ -676,17 +658,11 @@ class MinimizerPlugin {
     if (/** @type {ErrorObject} */ (error).line) {
       const { line, column } =
         /** @type {ErrorObject & { line: number, column: number }} */ (error);
-      // A webpack whose webpack-sources predates 3.7.0 cannot read the map,
-      // and the error is reported at its minified position.
-      const sourceMapUtil = sourceMap && getSourceMapUtil(sources);
       const original =
-        sourceMapUtil &&
+        sourceMap &&
+        sources &&
         typeof column === "number" &&
-        sourceMapUtil.originalPositionFor(
-          /** @type {RawSourceMap} */ (sourceMap),
-          line,
-          column,
-        );
+        sources.util.sourceMap.originalPositionFor(sourceMap, line, column);
 
       if (original && original.source && requestShortener) {
         builtError = new Error(
@@ -2666,35 +2642,14 @@ class MinimizerPlugin {
    * @returns {void}
    */
   validateOptions(compiler) {
-    if (typeof compiler.validate === "function") {
-      // The precompiled check validates valid options without `ajv`, webpack
-      // only compiles the schema to report what is wrong with invalid ones
-      compiler.validate(
-        () => /** @type {Schema} */ (require("./options.json")),
-        this.rawOptions,
-        VALIDATION_CONFIGURATION,
-        require("./options.check.js"),
-      );
-      this.validateMinimizers();
-      this.validateGenerators();
-
-      return;
-    }
-
-    // TODO remove in the next major release, when webpack >= 5.106 is the
-    // minimum and `compiler.validate` is always there.
-    // The check runs first, so valid options load neither `schema-utils` nor
-    // the schema, as with `compiler.validate`
-    if (!require("./options.check.js")(this.rawOptions)) {
-      const { validate } = require("schema-utils");
-
-      validate(
-        /** @type {Schema} */ (require("./options.json")),
-        this.rawOptions,
-        VALIDATION_CONFIGURATION,
-      );
-    }
-
+    // The precompiled check validates valid options without `ajv`, webpack
+    // only compiles the schema to report what is wrong with invalid ones
+    compiler.validate(
+      () => /** @type {Schema} */ (require("./options.json")),
+      this.rawOptions,
+      VALIDATION_CONFIGURATION,
+      require("./options.check.js"),
+    );
     this.validateMinimizers();
     this.validateGenerators();
   }
@@ -2718,14 +2673,10 @@ class MinimizerPlugin {
       this.validateOptions(compiler);
     };
 
-    if (compiler.hooks.validate) {
-      compiler.hooks.validate.tap(pluginName, validateOptions);
-    }
-
-    // TODO remove in the next major release, once every supported webpack calls
-    // `validate` after it applies `optimization.minimizer`. Until then that hook
-    // reaches this plugin only where it sits in `plugins`, and webpack < 5.106
-    // has no such hook at all; `initialize` runs after either placement.
+    compiler.hooks.validate.tap(pluginName, validateOptions);
+    // webpack calls `validate` before it applies `optimization.minimizer`, so
+    // that hook reaches this plugin only where it sits in `plugins`;
+    // `initialize` runs after either placement.
     compiler.hooks.initialize.tap(pluginName, validateOptions);
 
     const availableNumberOfCores = MinimizerPlugin.getAvailableNumberOfCores(
@@ -2819,23 +2770,15 @@ class MinimizerPlugin {
         hash.update(data);
       });
 
-      // Added in webpack 5.110: source one language embeds in another, which no
-      // asset carries and `processAssets` therefore never sees.
-      const embeddedHooks =
-        /** @type {EmbeddedSourceHooks} */
-        (/** @type {unknown} */ (compilation.hooks));
-
-      // Nothing minifying rewrites no embedded source either, and salting the
-      // module hash would rename a file this instance never touches.
-      if (
-        this.getMinimizerSlots().length > 0 &&
-        embeddedHooks.renderEmbeddedSource &&
-        embeddedHooks.embeddedSourceHash
-      ) {
+      // Source one language embeds in another, which no asset carries and
+      // `processAssets` therefore never sees. Nothing minifying rewrites none
+      // of it either, and salting the module hash would rename a file this
+      // instance never touches.
+      if (this.getMinimizerSlots().length > 0) {
         // Wrapped once so the etag it yields is computed once per build.
         const variesOn = new compiler.webpack.sources.RawSource(data);
 
-        embeddedHooks.renderEmbeddedSource.tapPromise(
+        compilation.hooks.renderEmbeddedSource.tapPromise(
           pluginName,
           (source, info) =>
             this.renderEmbeddedSource(
@@ -2848,7 +2791,7 @@ class MinimizerPlugin {
         );
         // Module hashes are taken before code generation, so what this tap
         // varies on cannot reach the code generation cache key on its own.
-        embeddedHooks.embeddedSourceHash.tap(pluginName, (module, hash) => {
+        compilation.hooks.embeddedSourceHash.tap(pluginName, (module, hash) => {
           hash.update("TerserPlugin");
           hash.update(data);
         });
@@ -2869,31 +2812,12 @@ class MinimizerPlugin {
           options: moduleGenerator.options,
         });
         const variesOn = new compiler.webpack.sources.RawSource(generatorData);
-        const moduleHooks =
-          /** @type {AwaitableModuleHooks} */
-          (
-            /** @type {unknown} */
-            (compiler.webpack.NormalModule.getCompilationHooks(compilation))
-          );
 
-        try {
-          moduleHooks.processResult.tapPromise(pluginName, (result, module) =>
-            this.generate(compiler, compilation, variesOn, result, module),
-          );
-        } catch (error) {
-          // Before webpack 5.110 the hook is a `SyncWaterfallHook`, which
-          // rejects a promise tap. Nothing here can run without awaiting.
-          compilation.errors.push(
-            MinimizerPlugin.buildError(
-              new Error(
-                `The \`generate\` option needs a webpack whose \`NormalModule\` \`processResult\` hook can await (>= 5.111); this one cannot: ${
-                  /** @type {Error} */ (error).message
-                }`,
-              ),
-              pluginName,
-            ),
-          );
-        }
+        compiler.webpack.NormalModule.getCompilationHooks(
+          compilation,
+        ).processResult.tapPromise(pluginName, (result, module) =>
+          this.generate(compiler, compilation, variesOn, result, module),
+        );
       }
 
       const fallback = this.defaultStage(compiler);
