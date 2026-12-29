@@ -1,3 +1,4 @@
+export type EXPECTED_ANY = import("./index.js").EXPECTED_ANY;
 export type MinimizedResult = import("./index.js").MinimizedResult;
 export type CustomOptions = import("./index.js").CustomOptions;
 export type MinimizeFunctionHelpers =
@@ -26,6 +27,7 @@ export function canMinifyByPath<T>(
       }
     | undefined,
 ): boolean;
+/** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 /** @typedef {import("./index.js").MinimizedResult} MinimizedResult */
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */

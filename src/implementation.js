@@ -1,3 +1,7 @@
+const fs = require("fs");
+const Module = require("module");
+
+/** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 /** @typedef {import("./index.js").MinimizedResult} MinimizedResult */
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
@@ -31,6 +35,53 @@ function getImplementationModuleRef(implementation) {
   return undefined;
 }
 
+const WEBPACK_LIB_REGEXP = /^(.*[\\/])lib[\\/]/;
+
+/** @type {Map<string, boolean>} */
+const webpackFiles = new Map();
+
+/**
+ * @param {string} file absolute path of a module
+ * @returns {boolean} true when webpack's own `lib` holds it
+ */
+function isWebpackFile(file) {
+  let result = webpackFiles.get(file);
+
+  if (typeof result === "undefined") {
+    const match = WEBPACK_LIB_REGEXP.exec(file);
+
+    result = false;
+
+    if (match) {
+      try {
+        result =
+          JSON.parse(fs.readFileSync(`${match[1]}package.json`, "utf8"))
+            .name === "webpack";
+      } catch (_err) {
+        // No package there, so not webpack's
+      }
+    }
+
+    webpackFiles.set(file, result);
+  }
+
+  return result;
+}
+
+/**
+ * `require` makes a module a child of this one, and the persistent cache walks
+ * children to find what a build depends on. webpack already tracks itself, so
+ * its own minimizers are loaded without that link: each reaches `webpack`, and
+ * the walk would go through every file of it.
+ * @param {string} request a module path
+ * @returns {EXPECTED_ANY} its exports
+ */
+function requireModule(request) {
+  const file = require.resolve(request);
+
+  return isWebpackFile(file) ? new Module(file).require(file) : require(file);
+}
+
 /**
  * @param {unknown} implementation a minify function, module path, or path ref
  * @returns {MinimizerFn} the minify function
@@ -48,7 +99,7 @@ function loadImplementation(implementation) {
     );
   }
 
-  const mod = require(ref.path);
+  const mod = requireModule(ref.path);
 
   const loaded =
     typeof ref.export === "string"

@@ -1,3 +1,4 @@
+import { execFileSync } from "child_process";
 import path from "path";
 
 import {
@@ -45,6 +46,42 @@ describe("getImplementationModuleRef", () => {
 });
 
 describe("loadImplementation", () => {
+  it("should link only modules outside webpack to the plugin", () => {
+    // jest has its own module registry, so node's is read in a process
+    const load = (file) => {
+      const implementation = require.resolve("../src/implementation.js");
+      const code = `
+        const { loadImplementation } = require(${JSON.stringify(implementation)});
+        const loaded = loadImplementation(${JSON.stringify(file)});
+        const { children } = require.cache[${JSON.stringify(implementation)}];
+
+        console.log(JSON.stringify({
+          same: loaded === require(${JSON.stringify(file)}),
+          linked: children.some(({ filename }) => filename === ${JSON.stringify(file)}),
+        }));
+      `;
+
+      return JSON.parse(
+        execFileSync(process.execPath, ["-e", code], { encoding: "utf8" }),
+      );
+    };
+
+    // Any module of webpack that exports a function
+    expect(load(require.resolve("webpack/lib/Compiler.js"))).toEqual({
+      same: true,
+      linked: false,
+    });
+    expect(
+      load(require.resolve("./fixtures/minify-default-export.js")),
+    ).toEqual({ same: true, linked: true });
+  });
+
+  it("should load a module of webpack", () => {
+    expect(
+      typeof loadImplementation(require.resolve("webpack/lib/Compiler.js")),
+    ).toBe("function");
+  });
+
   it("should return a function implementation as-is", () => {
     expect(loadImplementation(terserMinify)).toBe(terserMinify);
   });
