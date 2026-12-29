@@ -21,17 +21,6 @@ import { RUN_IMAGE_TESTS } from "./helpers/env";
  * @returns {jest.Describe} describe, or describe.skip
  */
 const describeIf = (condition) => (condition ? describe : describe.skip);
-// Renaming an asset needs `NormalModule`'s `processResult` hook to be able to
-// await. Read off what the build did rather than off a version number: the
-// release carrying it is not out yet, so a version test would claim the
-// capability on every webpack released before it.
-/**
- * @param {import("webpack").Stats} stats stats
- * @returns {boolean} true when the plugin reported that it cannot await
- */
-function reportedNoAwait(stats) {
-  return getErrors(stats).join("\n").includes("hook can await");
-}
 
 const IMAGE_RULES = [
   {
@@ -207,10 +196,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -248,10 +233,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -270,10 +251,6 @@ describe("generate option", () => {
     );
 
     const stats = await compile(compiler);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     const names = Object.keys(stats.compilation.assets);
 
@@ -302,10 +279,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     const names = Object.keys(stats.compilation.assets);
 
     expect(getErrors(stats)).toEqual([]);
@@ -332,10 +305,6 @@ describe("generate option", () => {
 
     const stats = await compile(compiler);
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     expect(getErrors(stats)).toEqual([]);
 
     // Nothing is emitted for an inlined asset, so the rename shows up as the
@@ -359,10 +328,6 @@ describe("generate option", () => {
     }).apply(compiler);
 
     const stats = await compile(compiler);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     const names = Object.keys(stats.compilation.assets);
 
@@ -411,18 +376,18 @@ describe("generatorOptions", () => {
       compiler,
     );
 
-    return compile(compiler);
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+
+    return stats;
   }
 
   it("should hand one object to the generator", async () => {
-    const stats = await build(
+    await build(
       { generatorOptions: { encodeOptions: { webp: { quality: 90 } } } },
       records,
     );
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(records.seen).toHaveLength(1);
     expect(records.seen[0]).toMatchObject({
@@ -431,11 +396,7 @@ describe("generatorOptions", () => {
   });
 
   it("should default to an empty object", async () => {
-    const stats = await build({}, records);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
+    await build({}, records);
 
     expect(records.seen).toHaveLength(1);
     // `module` and `ecma` are overlaid onto a generator's options the same way
@@ -444,14 +405,10 @@ describe("generatorOptions", () => {
   });
 
   it("should match an array of options to an array of generators", async () => {
-    const stats = await build(
-      { generatorOptions: [{ first: true }, { second: true }] },
-      [records, records],
-    );
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
+    await build({ generatorOptions: [{ first: true }, { second: true }] }, [
+      records,
+      records,
+    ]);
 
     expect(records.seen).toHaveLength(2);
     expect(records.seen[0]).toMatchObject({ first: true });
@@ -460,14 +417,7 @@ describe("generatorOptions", () => {
   });
 
   it("should share one object across an array of generators", async () => {
-    const stats = await build({ generatorOptions: { shared: true } }, [
-      records,
-      records,
-    ]);
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
+    await build({ generatorOptions: { shared: true } }, [records, records]);
 
     expect(records.seen).toHaveLength(2);
     expect(records.seen[0]).toMatchObject({ shared: true });
@@ -631,10 +581,6 @@ describe("generate presets", () => {
       generate: { webp, avif },
     });
 
-    if (reportedNoAwait(stats)) {
-      return;
-    }
-
     expect(getErrors(stats)).toEqual([]);
     // `query-image.js` imports `./image.jpg?w=100#frag`, which names no preset.
     expect(webp.calls).toBe(0);
@@ -648,10 +594,6 @@ describe("generate presets", () => {
     const { stats, assets } = await build("./fixtures/preset-image.js", {
       generate: { webp, avif },
     });
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(getErrors(stats)).toEqual([]);
     expect(webp.calls).toBe(1);
@@ -682,17 +624,13 @@ describe("generate presets", () => {
     records.supportsWorker = () => false;
     records.seen = [];
 
-    const { stats } = await build("./fixtures/preset-image.js", {
+    await build("./fixtures/preset-image.js", {
       generate: { webp: records, avif: records },
       generatorOptions: {
         webp: { tag: "for-webp" },
         avif: { tag: "for-avif" },
       },
     });
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(records.seen).toEqual(["for-webp"]);
   });
@@ -702,10 +640,6 @@ describe("generate presets", () => {
     const { stats, assets } = await build("./fixtures/unknown-preset.js", {
       generate: { webp },
     });
-
-    if (reportedNoAwait(stats)) {
-      return;
-    }
 
     expect(getErrors(stats).join("\n")).toContain(
       "no 'jxl' preset in `generate`, which defines 'webp'",
@@ -717,8 +651,6 @@ describe("generate presets", () => {
 });
 
 describe("preset resolution", () => {
-  // `generate` in module mode needs a webpack that can await `processResult`,
-  // so these branches are unreachable from a build on any released one.
   it("should read the preset an asset's own name asks for", () => {
     expect(readPreset("image.jpg?as=webp")).toBe("webp");
     expect(readPreset("image.jpg?as=webp#fragment")).toBe("webp");
@@ -1407,10 +1339,6 @@ describe("generate option in watch mode", () => {
 
     const first = await watcher.next();
 
-    if (reportedNoAwait(first)) {
-      return;
-    }
-
     expect(getErrors(first)).toEqual([]);
     expect(Object.keys(first.compilation.assets)).toContain("image.webp");
     expect(readBytes(compiler, first, "image.webp").toString()).toBe(
@@ -1441,10 +1369,6 @@ describe("generate option in watch mode", () => {
     watcher = new Watcher(compiler);
 
     const first = await watcher.next();
-
-    if (reportedNoAwait(first)) {
-      return;
-    }
 
     expect(Object.keys(first.compilation.assets)).toContain("image.webp");
 
@@ -1658,10 +1582,6 @@ describe("generate option with the filesystem cache", () => {
   it("should keep the rename when the module is restored from the pack", async () => {
     const first = await run();
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
     expect(getErrors(first.stats)).toEqual([]);
     expect(first.assets).toContain("image.webp");
     expect(toWebp.calls).toBe(1);
@@ -1690,10 +1610,6 @@ describe("generate option with the filesystem cache", () => {
   it("should re-encode when the image changed between runs", async () => {
     const first = await run();
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
     expect(first.assets).toContain("image.webp");
 
     fs.writeFileSync(path.join(context, "image.jpg"), Buffer.from("second"));
@@ -1712,10 +1628,6 @@ describe("generate option with the filesystem cache", () => {
   it("should re-run a changed generator against a warm pack", async () => {
     const first = await run();
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
     expect(first.assets).toContain("image.webp");
 
     const second = await run({ generate: toAvif });
@@ -1733,10 +1645,7 @@ describe("generate option with the filesystem cache", () => {
   it("should re-run the generator when only its options changed", async () => {
     const first = await run({ generatorOptions: { quality: 50 } });
 
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
-
+    expect(getErrors(first.stats)).toEqual([]);
     expect(toWebp.calls).toBe(1);
 
     const second = await run({ generatorOptions: { quality: 90 } });
@@ -1775,10 +1684,6 @@ describe("generate option with the filesystem cache", () => {
 
   it("should read an array of generators for the identity too", async () => {
     const first = await run({ generate: [toWebp] });
-
-    if (reportedNoAwait(first.stats)) {
-      return;
-    }
 
     expect(first.assets).toContain("image.webp");
     expect(toWebp.calls).toBe(1);

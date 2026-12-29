@@ -3,6 +3,7 @@ import path from "path";
 
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
 import del from "del";
+import webpack from "webpack";
 
 import MinimizerPlugin from "../src";
 
@@ -16,31 +17,12 @@ import {
 } from "./helpers";
 import { RUN_IMAGE_TESTS } from "./helpers/env";
 
-// `renderEmbeddedSource` landed in webpack 5.110; see `jest.config.js`, which
-// skips this file where the installed webpack has no such hook. Its minify
-// functions are required by a deep path at call time for the same reason: an
-// older webpack has no such file for a static import to resolve.
-const WEBPACK_CSS_MINIFY = "webpack/lib/css/cssMinify";
-const WEBPACK_HTML_MINIFY = "webpack/lib/html/htmlMinify";
-
-const cssMinify = require(WEBPACK_CSS_MINIFY);
-const htmlMinify = require(WEBPACK_HTML_MINIFY);
+const {
+  css: { cssMinify },
+  html: { htmlMinify },
+} = webpack;
 
 const fixture = (name) => path.resolve(__dirname, "./fixtures/embedded", name);
-
-// What webpack offers of an `asset/source` module's text: through 5.112 every
-// language its name names; 5.113.0 none, since a text import is data the
-// program reads; from webpack/webpack#23500 on SVG only, which is markup to
-// render. Read off the generator rather than the version, so a release that
-// carries the fix needs no change here.
-const AssetSourceGenerator = require("webpack/lib/asset/AssetSourceGenerator");
-
-const offersAssetSource =
-  typeof AssetSourceGenerator._renderEmbedded !== "function"
-    ? "none"
-    : typeof AssetSourceGenerator._isOffered === "function"
-      ? "svg"
-      : "all";
 
 const readFixture = (name) => fs.readFileSync(fixture(name), "utf8");
 
@@ -53,8 +35,8 @@ const readFixture = (name) => fs.readFileSync(fixture(name), "utf8");
 const describeIf = (condition) => (condition ? describe : describe.skip);
 
 /**
- * A one-rule stylesheet with its declarations sorted: webpack 5.112's CSS
- * minimizer emits them in a different order than 5.110 and 5.111 did.
+ * A one-rule stylesheet with its declarations sorted: webpack
+ * releases emit them in different orders.
  * @param {string} css minified stylesheet
  * @returns {string} the stylesheet with sorted declarations
  */
@@ -243,7 +225,7 @@ describe("embedded source", () => {
     expect(exported(compiler, stats)).toBe("<div><p>hello</div>");
   });
 
-  it("minifies the text an `asset/source` module embeds, where webpack offers it", async () => {
+  it("minifies the SVG an `asset/source` module embeds", async () => {
     const compiler = getCompiler({
       entry: fixture("entry-asset-source.js"),
       target: "node",
@@ -264,16 +246,13 @@ describe("embedded source", () => {
 
     expect(getErrors(stats)).toEqual([]);
     expect(exported(compiler, stats)).toEqual({
-      icon:
-        offersAssetSource === "none"
-          ? readFixture("icon.svg")
-          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> <rect width="10" height="10" /> </svg>',
+      icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"> <rect width="10" height="10" /> </svg>',
       // `.txt` names no language webpack knows, so it is never offered.
       note: "   plain   text   names   no   language   \n",
     });
   });
 
-  it("minifies the JavaScript an `asset/source` module embeds, where webpack offers it", async () => {
+  it("leaves the JavaScript an `asset/source` module embeds as written", async () => {
     const compiler = getCompiler({
       entry: fixture("entry-asset-source-js.js"),
       target: "node",
@@ -287,14 +266,8 @@ describe("embedded source", () => {
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    // terser's, reached by the file's own name — the plugin's default `test`
-    // already claims it.
-    expect(exported(compiler, stats)).toBe(
-      offersAssetSource !== "all"
-        ? readFixture("script.js")
-        : // eslint-disable-next-line no-template-curly-in-string
-          'function greet(e){return`hello, ${e}`}greet("world");',
-    );
+    // A text import other than SVG is data the program reads
+    expect(exported(compiler, stats)).toBe(readFixture("script.js"));
   });
 
   // svgo is one of the image minimizers the legacy rows never get, see
@@ -333,9 +306,7 @@ describe("embedded source", () => {
         /\.svg(?:\?|$)/.test(name),
       );
 
-      expect(source).toBe(
-        offersAssetSource === "none" ? readFixture("icon.svg") : minified,
-      );
+      expect(source).toBe(minified);
       expect(Buffer.from(base64, "base64").toString("utf8")).toBe(minified);
       expect(resource).toBe(`/${file}`);
       expect(readAsset(file, compiler, stats)).toBe(minified);
