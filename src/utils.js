@@ -259,8 +259,8 @@ const notSettled = Symbol("not-settled");
  * @typedef {() => Promise<T>} Task
  */
 
-// What a cold pool costs, in units of `getMinPoolInputSize`: that is measured
-// where 3 workers taking 1/3 of the work each only break even.
+// What a pool has to save, in units of `getMinPoolInputSize`: that is measured
+// with 3 workers taking 1/3 of the work each.
 const POOL_COST = 2 / 3;
 
 /**
@@ -649,11 +649,11 @@ terserMinify.getMinimizerVersion = () => packageVersion("terser");
 terserMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: 570 ms here and 590 ms on a cold pool at 263 kB, 885 ms and 849 ms at 519 kB.
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 760 ms here and 697 ms on a cold pool at 526 kB, 1308 ms and 1100 ms at 1 MB.
  * @returns {number} the size
  */
-terserMinify.getMinPoolInputSize = () => 384 * 1024;
+terserMinify.getMinPoolInputSize = () => 1024 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1483,11 +1483,11 @@ htmlMinifierTerser.getMinimizerVersion = () =>
 htmlMinifierTerser.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: 661 ms here and 667 ms on a cold pool at 263 kB, 1052 ms and 891 ms at 529 kB.
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 254 ms here and 287 ms on a cold pool at 1 MB, 411 ms and 359 ms at 2.1 MB.
  * @returns {number} the size
  */
-htmlMinifierTerser.getMinPoolInputSize = () => 256 * 1024;
+htmlMinifierTerser.getMinPoolInputSize = () => 2 * 1024 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1890,11 +1890,11 @@ cssnanoMinify.getMinimizerVersion = () => packageVersion("cssnano");
 cssnanoMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: 1954 ms here and 2057 ms on a cold pool at 2.1 MB, 2812 ms and 2748 ms at 4.1 MB.
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 3084 ms here and 2891 ms on a cold pool at 4.1 MB, 3969 ms and 3353 ms at 6.2 MB.
  * @returns {number} the size
  */
-cssnanoMinify.getMinPoolInputSize = () => 4 * 1024 * 1024;
+cssnanoMinify.getMinPoolInputSize = () => 6 * 1024 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -2078,11 +2078,11 @@ cleanCssMinify.getMinimizerVersion = () => packageVersion("clean-css");
 cleanCssMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: the pool never won up to 4.1 MB (1200 ms here, 1259 ms on it), the gap closing.
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 1157 ms here and 1167 ms on a cold pool at 4.1 MB, 1545 ms and 1253 ms at 6.2 MB.
  * @returns {number} the size
  */
-cleanCssMinify.getMinPoolInputSize = () => 4 * 1024 * 1024;
+cleanCssMinify.getMinPoolInputSize = () => 6 * 1024 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries

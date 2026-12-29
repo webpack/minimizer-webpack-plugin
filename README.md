@@ -264,19 +264,19 @@ module.exports = {
 
 #### `"auto"`
 
-Run in parallel only where it is faster than the main thread.
+Run in parallel only where it saves enough time to be worth the memory a pool takes.
 
-With `"auto"`, each minimizer gets the pool only where it wins there. A worker has to load a minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
+With `"auto"`, each minimizer gets the pool only where it is clearly faster there. A worker has to load a minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
 
 | Minimizer            | Main thread up to |
 | :------------------- | ----------------: |
 | `uglifyJsMinify`     |           128 KiB |
-| `htmlMinifierTerser` |           256 KiB |
-| `terserMinify`       |           384 KiB |
+| `terserMinify`       |             1 MiB |
+| `htmlMinifierTerser` |             2 MiB |
 | `cssoMinify`         |             2 MiB |
 | `svgoMinify`         |             3 MiB |
-| `cssnanoMinify`      |             4 MiB |
-| `cleanCssMinify`     |             4 MiB |
+| `cssnanoMinify`      |             6 MiB |
+| `cleanCssMinify`     |             6 MiB |
 | `lightningCssMinify` |            always |
 | `minifyHtmlNode`     |            always |
 

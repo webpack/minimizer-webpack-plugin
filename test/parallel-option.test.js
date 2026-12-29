@@ -79,7 +79,7 @@ const getParallelism = () => {
 };
 
 /**
- * Two entries of 300 kB each, past terser's `getMinPoolInputSize` together; a
+ * Two entries of 750 kB each, past terser's `getMinPoolInputSize` together; a
  * string literal keeps them quick to minify.
  * @returns {{ dir: string, entries: Record<string, string> }} where they are
  */
@@ -92,7 +92,7 @@ const writeLargeEntries = () => {
 
     fs.writeFileSync(
       file,
-      `module.exports = ${JSON.stringify(name.repeat(100 * 1024))};`,
+      `module.exports = ${JSON.stringify(name.repeat(250 * 1024))};`,
     );
     entries[name] = file;
   }
