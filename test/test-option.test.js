@@ -170,19 +170,19 @@ describe("test option", () => {
 
     // What `.mjs` / `.cjs` read as, which the name decides past the fragment.
     const moduleByName = new Map();
-    const terserMinify = (input, sourceMap, minimizerOptions) => {
+    const terserMinimize = (input, sourceMap, minimizerOptions) => {
       for (const name of Object.keys(input)) {
         moduleByName.set(name.replace(/#.*$/, ""), minimizerOptions.module);
       }
 
-      return MinimizerPlugin.terserMinify(input, sourceMap, minimizerOptions);
+      return MinimizerPlugin.terserMinimize(input, sourceMap, minimizerOptions);
     };
-    Object.assign(terserMinify, MinimizerPlugin.terserMinify);
+    Object.assign(terserMinimize, MinimizerPlugin.terserMinimize);
 
     new MinimizerPlugin({
       parallel: false,
       test: /\.(?:[cm]?js|json)$/i,
-      minify: [terserMinify, MinimizerPlugin.jsonMinify],
+      minimizer: [terserMinimize, MinimizerPlugin.jsonMinify],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -215,8 +215,8 @@ describe("test option", () => {
 
   it("should let each built-in `filter` accept a name with a fragment", () => {
     const accepted = [
-      [MinimizerPlugin.terserMinify, "main.js#abc"],
-      [MinimizerPlugin.terserMinify, "main.mjs?v=1#abc"],
+      [MinimizerPlugin.terserMinimize, "main.js#abc"],
+      [MinimizerPlugin.terserMinimize, "main.mjs?v=1#abc"],
       [MinimizerPlugin.uglifyJsMinify, "main.cjs#abc"],
       [MinimizerPlugin.swcMinify, "main.js#abc"],
       [MinimizerPlugin.esbuildMinify, "main.js#abc"],

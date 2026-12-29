@@ -41,7 +41,7 @@ describe("cached warnings and errors", () => {
 
       new MinimizerPlugin({
         parallel: false,
-        minify(input) {
+        minimizer(input) {
           const [[, code]] = Object.entries(input);
 
           return {

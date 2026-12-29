@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: assets 1`] = `
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html><html lang=en><meta charset=utf-8><title>Hello</title><body><!-- a comment -->
     <h1>Hello,    World!</h1>
@@ -9,11 +9,11 @@ exports[`swc html minify option should work using when the \`minify\` option is 
 }
 `;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: errors 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: errors 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: warnings 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\` and allows to set \`@swc/html\` options: warnings 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\`: assets 1`] = `
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\`: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html><html lang=en><meta charset=utf-8><title>Hello</title><h1>Hello,    World!</h1>
     <p>     Hello there      ",
@@ -21,11 +21,11 @@ exports[`swc html minify option should work using when the \`minify\` option is 
 }
 `;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\`: errors 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\`: errors 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtml\`: warnings 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtml\`: warnings 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtmlFragment\`: assets 1`] = `
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtmlFragment\`: assets 1`] = `
 {
   "__hash0__.html": "<div class=x>
   
@@ -36,6 +36,6 @@ exports[`swc html minify option should work using when the \`minify\` option is 
 }
 `;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtmlFragment\`: errors 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtmlFragment\`: errors 1`] = `[]`;
 
-exports[`swc html minify option should work using when the \`minify\` option is \`swcMinifyHtmlFragment\`: warnings 1`] = `[]`;
+exports[`swc html minify option should work using when the \`minimizer\` option is \`swcMinifyHtmlFragment\`: warnings 1`] = `[]`;

@@ -13,7 +13,7 @@ exports[`css minify option should minify js, json, css, and html assets emitted 
 
 exports[`css minify option should minify js, json, css, and html assets emitted in the same compilation using a single plugin instance: warnings 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` is an array of \`terserMinify\` minimizers: assets 1`] = `
+exports[`css minify option should work and merge source maps when \`minimizer\` is an array of \`terserMinimize\` minimizers: assets 1`] = `
 {
   "main.js": "(()=>{"use strict";console.log("HERE")})();
 //# sourceMappingURL=main.js.map",
@@ -21,11 +21,11 @@ exports[`css minify option should work and merge source maps when \`minify\` is 
 }
 `;
 
-exports[`css minify option should work and merge source maps when \`minify\` is an array of \`terserMinify\` minimizers: errors 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` is an array of \`terserMinimize\` minimizers: errors 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` is an array of \`terserMinify\` minimizers: warnings 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` is an array of \`terserMinimize\` minimizers: warnings 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` is an array of CSS minimizers: assets 1`] = `
+exports[`css minify option should work and merge source maps when \`minimizer\` is an array of CSS minimizers: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:blue}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();
@@ -34,11 +34,11 @@ exports[`css minify option should work and merge source maps when \`minify\` is 
 }
 `;
 
-exports[`css minify option should work and merge source maps when \`minify\` is an array of CSS minimizers: errors 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` is an array of CSS minimizers: errors 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` is an array of CSS minimizers: warnings 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` is an array of CSS minimizers: warnings 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`esbuildMinify\`: assets 1`] = `
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`esbuildMinify\`: assets 1`] = `
 {
   "main.js": "(()=>{"use strict";console.log("HERE")})();
 
@@ -47,11 +47,11 @@ exports[`css minify option should work and merge source maps when \`minify\` mix
 }
 `;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`esbuildMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`esbuildMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`esbuildMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`esbuildMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`swcMinify\`: assets 1`] = `
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`swcMinify\`: assets 1`] = `
 {
   "main.js": "(()=>{"use strict";console.log("HERE")})();
 //# sourceMappingURL=main.js.map",
@@ -59,11 +59,11 @@ exports[`css minify option should work and merge source maps when \`minify\` mix
 }
 `;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`swcMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`swcMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`swcMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`swcMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`uglifyJsMinify\`: assets 1`] = `
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`uglifyJsMinify\`: assets 1`] = `
 {
   "main.js": "console.log("HERE");
 //# sourceMappingURL=main.js.map",
@@ -71,11 +71,11 @@ exports[`css minify option should work and merge source maps when \`minify\` mix
 }
 `;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`uglifyJsMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`uglifyJsMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes \`terserMinify\` with \`uglifyJsMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes \`terserMinimize\` with \`uglifyJsMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes CSS minimizers using \`cssnano\`, \`csso\`, \`cleanCss\`, \`lightningCss\`, \`swcCss\`, and \`esbuild\`: assets 1`] = `
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes CSS minimizers using \`cssnano\`, \`csso\`, \`cleanCss\`, \`lightningCss\`, \`swcCss\`, and \`esbuild\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:#00f}.bar{margin:10px;padding:10px}
 ",
@@ -85,11 +85,11 @@ exports[`css minify option should work and merge source maps when \`minify\` mix
 }
 `;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes CSS minimizers using \`cssnano\`, \`csso\`, \`cleanCss\`, \`lightningCss\`, \`swcCss\`, and \`esbuild\`: errors 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes CSS minimizers using \`cssnano\`, \`csso\`, \`cleanCss\`, \`lightningCss\`, \`swcCss\`, and \`esbuild\`: errors 1`] = `[]`;
 
-exports[`css minify option should work and merge source maps when \`minify\` mixes CSS minimizers using \`cssnano\`, \`csso\`, \`cleanCss\`, \`lightningCss\`, \`swcCss\`, and \`esbuild\`: warnings 1`] = `[]`;
+exports[`css minify option should work and merge source maps when \`minimizer\` mixes CSS minimizers using \`cssnano\`, \`csso\`, \`cleanCss\`, \`lightningCss\`, \`swcCss\`, and \`esbuild\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cleanCssMinify\` and allows to set \`clean-css\` options: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`cleanCssMinify\` and allows to set \`clean-css\` options: assets 1`] = `
 {
   "__hash0__.css": ".foo {
   color: red;
@@ -103,66 +103,66 @@ exports[`css minify option should work using when the \`minify\` option is \`cle
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`cleanCssMinify\` and allows to set \`clean-css\` options: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cleanCssMinify\` and allows to set \`clean-css\` options: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cleanCssMinify\` and allows to set \`clean-css\` options: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cleanCssMinify\` and allows to set \`clean-css\` options: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cleanCssMinify\`: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`cleanCssMinify\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:#00f}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`cleanCssMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cleanCssMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cleanCssMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cleanCssMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssnanoMinify\` and allows to set \`cssnano\` options: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`cssnanoMinify\` and allows to set \`cssnano\` options: assets 1`] = `
 {
   "__hash0__.css": "/* a comment */.foo{color:red;background:blue}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssnanoMinify\` and allows to set \`cssnano\` options: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssnanoMinify\` and allows to set \`cssnano\` options: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssnanoMinify\` and allows to set \`cssnano\` options: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssnanoMinify\` and allows to set \`cssnano\` options: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssnanoMinify\`: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`cssnanoMinify\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:blue}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssnanoMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssnanoMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssnanoMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssnanoMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssoMinify\` and allows to set \`csso\` options: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`cssoMinify\` and allows to set \`csso\` options: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:#00f}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssoMinify\` and allows to set \`csso\` options: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssoMinify\` and allows to set \`csso\` options: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssoMinify\` and allows to set \`csso\` options: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssoMinify\` and allows to set \`csso\` options: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssoMinify\`: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`cssoMinify\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:#00f}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssoMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssoMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`cssoMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`cssoMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`esbuildMinifyCss\`: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`esbuildMinifyCss\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:#00f}.bar{margin:10px;padding:10px}
 ",
@@ -170,39 +170,39 @@ exports[`css minify option should work using when the \`minify\` option is \`esb
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`esbuildMinifyCss\`: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`esbuildMinifyCss\`: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`esbuildMinifyCss\`: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`esbuildMinifyCss\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`lightningCssMinify\`: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`lightningCssMinify\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:#00f}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`lightningCssMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`lightningCssMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`lightningCssMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`lightningCssMinify\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`swcMinifyCss\`: assets 1`] = `
+exports[`css minify option should work using when the \`minimizer\` option is \`swcMinifyCss\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:blue}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work using when the \`minify\` option is \`swcMinifyCss\`: errors 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`swcMinifyCss\`: errors 1`] = `[]`;
 
-exports[`css minify option should work using when the \`minify\` option is \`swcMinifyCss\`: warnings 1`] = `[]`;
+exports[`css minify option should work using when the \`minimizer\` option is \`swcMinifyCss\`: warnings 1`] = `[]`;
 
-exports[`css minify option should work when \`minify\` is an array of functions using \`cssnanoMinify\`: assets 1`] = `
+exports[`css minify option should work when \`minimizer\` is an array of functions using \`cssnanoMinify\`: assets 1`] = `
 {
   "__hash0__.css": ".foo{color:red;background:blue}.bar{margin:10px;padding:10px}",
   "main.js": "(()=>{var e={292(e,t,r){"use strict";e.exports=r.p+"__hash0__.css"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var s=t[o]={exports:{}};return e[o](s,s.exports,r),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(292),r.b))})();",
 }
 `;
 
-exports[`css minify option should work when \`minify\` is an array of functions using \`cssnanoMinify\`: errors 1`] = `[]`;
+exports[`css minify option should work when \`minimizer\` is an array of functions using \`cssnanoMinify\`: errors 1`] = `[]`;
 
-exports[`css minify option should work when \`minify\` is an array of functions using \`cssnanoMinify\`: warnings 1`] = `[]`;
+exports[`css minify option should work when \`minimizer\` is an array of functions using \`cssnanoMinify\`: warnings 1`] = `[]`;

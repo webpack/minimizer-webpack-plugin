@@ -27,7 +27,19 @@ async function build(minify, minimizerOptions, parallel = false) {
     entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
   });
 
-  new MinimizerPlugin({ minify, minimizerOptions, parallel }).apply(compiler);
+  new MinimizerPlugin({
+    minimizer: (Array.isArray(minify) ? minify : [minify]).map(
+      (implementation, i) => ({
+        implementation,
+        options: Array.isArray(minimizerOptions)
+          ? minimizerOptions[i]
+          : i === 0
+            ? minimizerOptions || {}
+            : undefined,
+      }),
+    ),
+    parallel,
+  }).apply(compiler);
 
   const stats = await compile(compiler);
 
@@ -76,24 +88,24 @@ function checkNames(rawMap) {
 
 describe("source maps through a chain of minimizers", () => {
   it.each([
-    ["one `terserMinify`", MinimizerPlugin.terserMinify, undefined],
+    ["one `terserMinimize`", MinimizerPlugin.terserMinimize, undefined],
     [
-      "two `terserMinify`",
-      [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify],
+      "two `terserMinimize`",
+      [MinimizerPlugin.terserMinimize, MinimizerPlugin.terserMinimize],
       [{ mangle: false }, { mangle: true }],
     ],
     [
-      "three `terserMinify`",
+      "three `terserMinimize`",
       [
-        MinimizerPlugin.terserMinify,
-        MinimizerPlugin.terserMinify,
-        MinimizerPlugin.terserMinify,
+        MinimizerPlugin.terserMinimize,
+        MinimizerPlugin.terserMinimize,
+        MinimizerPlugin.terserMinimize,
       ],
       [{ mangle: false }, { mangle: false }, { mangle: true }],
     ],
     [
-      "`terserMinify` then `uglifyJsMinify`",
-      [MinimizerPlugin.terserMinify, MinimizerPlugin.uglifyJsMinify],
+      "`terserMinimize` then `uglifyJsMinify`",
+      [MinimizerPlugin.terserMinimize, MinimizerPlugin.uglifyJsMinify],
       [{ mangle: false }, { mangle: true }],
     ],
   ])(
@@ -111,15 +123,15 @@ describe("source maps through a chain of minimizers", () => {
   );
 
   it.each([
-    ["first", (decoded) => [decoded, MinimizerPlugin.terserMinify]],
-    ["last", (decoded) => [MinimizerPlugin.terserMinify, decoded]],
+    ["first", (decoded) => [decoded, MinimizerPlugin.terserMinimize]],
+    ["last", (decoded) => [MinimizerPlugin.terserMinimize, decoded]],
   ])(
     "should map every name back when the %s minimizer returns decoded mappings",
     async (_name, chain) => {
       // A custom minimizer may answer with `mappings` as arrays of segments.
       /** @type {EXPECTED_ANY} */
       const decoded = async (...args) => {
-        const result = await MinimizerPlugin.terserMinify(...args);
+        const result = await MinimizerPlugin.terserMinimize(...args);
         const map =
           typeof result.map === "string" ? JSON.parse(result.map) : result.map;
 
@@ -159,11 +171,17 @@ describe("source maps through a chain of minimizers", () => {
       },
     });
 
-    const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];
-
     new MinimizerPlugin({
-      minify,
-      minimizerOptions: [{ mangle: false }, { mangle: true }],
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: false },
+        },
+        {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: { mangle: true },
+        },
+      ],
       parallel: false,
     }).apply(compiler);
 
@@ -174,7 +192,7 @@ describe("source maps through a chain of minimizers", () => {
       checkNames(JSON.parse(readAsset("main.js.map", compiler, stats))).wrong,
     ).toEqual([]);
     // One per minimizer and the asset's own, all here: a worker has no webpack.
-    expect(SourceMapSource).toHaveBeenCalledTimes(minify.length + 1);
+    expect(SourceMapSource).toHaveBeenCalledTimes(3);
   });
 
   it("should join after a minimizer that changed nothing", async () => {
@@ -190,7 +208,7 @@ describe("source maps through a chain of minimizers", () => {
     };
     const { map, errors } = await build([
       unchanged,
-      MinimizerPlugin.terserMinify,
+      MinimizerPlugin.terserMinimize,
     ]);
 
     const { named, wrong } = checkNames(map);
@@ -211,9 +229,9 @@ describe("source maps through a chain of minimizers", () => {
     const recording = (...args) => {
       received.push(args[1]);
 
-      return MinimizerPlugin.terserMinify(...args);
+      return MinimizerPlugin.terserMinimize(...args);
     };
-    const { errors } = await build([MinimizerPlugin.terserMinify, recording]);
+    const { errors } = await build([MinimizerPlugin.terserMinimize, recording]);
 
     expect(errors).toEqual([]);
     // Into the code the first minimizer read, not the original sources.
@@ -221,7 +239,10 @@ describe("source maps through a chain of minimizers", () => {
   });
 
   it("should map the same in workers as in the main thread", async () => {
-    const minify = [MinimizerPlugin.terserMinify, MinimizerPlugin.terserMinify];
+    const minify = [
+      MinimizerPlugin.terserMinimize,
+      MinimizerPlugin.terserMinimize,
+    ];
     const minimizerOptions = [{ mangle: false }, { mangle: true }];
     const inline = await build(minify, minimizerOptions, false);
     const workers = await build(minify, minimizerOptions, true);

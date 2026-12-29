@@ -81,7 +81,7 @@ The 'extractComments' option for 'swcMinify' only supports booleans, "some", "al
 
 exports[`minify option should report an error when the \`extractComments\` option for \`swcMinify\` uses a function condition: warnings 1`] = `[]`;
 
-exports[`minify option should skip assets when every minimizer in the \`minify\` array rejects them via \`filter\`: assets 1`] = `
+exports[`minify option should skip assets when every minimizer in the \`minimizer\` array rejects them via \`filter\`: assets 1`] = `
 {
   "main.js": "/******/ (() => { // webpackBootstrap
 /******/ 	"use strict";
@@ -108,9 +108,9 @@ console.log('HERE');
 }
 `;
 
-exports[`minify option should skip assets when every minimizer in the \`minify\` array rejects them via \`filter\`: errors 1`] = `[]`;
+exports[`minify option should skip assets when every minimizer in the \`minimizer\` array rejects them via \`filter\`: errors 1`] = `[]`;
 
-exports[`minify option should skip assets when every minimizer in the \`minify\` array rejects them via \`filter\`: warnings 1`] = `[]`;
+exports[`minify option should skip assets when every minimizer in the \`minimizer\` array rejects them via \`filter\`: warnings 1`] = `[]`;
 
 exports[`minify option should skip assets when the only minimizer's \`filter\` returns \`false\`: assets 1`] = `
 {
@@ -214,29 +214,29 @@ exports[`minify option should treat a \`filter\` returning \`undefined\` as acce
 
 exports[`minify option should treat a \`filter\` returning \`undefined\` as accept: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and ECMA modules output: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and ECMA modules output: assets 1`] = `
 {
   "main.js": "const s=4;function o(){console.log(11)}o();const t=o;export{t as default};
 ",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and ECMA modules output: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and ECMA modules output: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and ECMA modules output: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and ECMA modules output: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and allows to set \`esbuild\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and allows to set \`esbuild\` options: assets 1`] = `
 {
   "main.js": "(()=>{var __webpack_modules__={921(module){/* @preserve*/module.exports=function(){console.log(7)}}},__webpack_module_cache__={};function __webpack_require__(moduleId){var cachedModule=__webpack_module_cache__[moduleId];if(cachedModule!==void 0)return cachedModule.exports;var module=__webpack_module_cache__[moduleId]={exports:{}};return __webpack_modules__[moduleId](module,module.exports,__webpack_require__),module.exports}let __webpack_exports__=__webpack_require__(921)})();
 ",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and allows to set \`esbuild\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and allows to set \`esbuild\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and allows to set \`esbuild\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and allows to set \`esbuild\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and generate source maps: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and generate source maps: assets 1`] = `
 {
   "main.js": "(()=>{var t={921(e){/* @preserve*/e.exports=function(){console.log(7)}}},r={};function c(e){var o=r[e];if(o!==void 0)return o.exports;var _=r[e]={exports:{}};return t[e](_,_.exports,c),_.exports}let n=c(921)})();
 
@@ -245,11 +245,11 @@ exports[`minify option should work using when the \`minify\` option is \`esbuild
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and generate source maps: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and generate source maps: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and generate source maps: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and generate source maps: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
 {
   "203.203.js": "(Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203(e){/*! Legal Comment *//** @license Copyright 2112 Moon. **/e.exports=Math.random()}}]);
 ",
@@ -267,47 +267,47 @@ exports[`minify option should work using when the \`minify\` option is \`esbuild
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and output errors: errors 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and output errors: errors 1`] = `
 [
   "Error: broken.js from minimizer-webpack-plugin
 Transform failed with 1 error:",
 ]
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and output errors: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and output errors: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and output well formatted warnings: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and output well formatted warnings: assets 1`] = `
 {
   "main.js": "!new Array instanceof FormData&&console.log("error in form");
 ",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and output well formatted warnings: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and output well formatted warnings: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\` and output well formatted warnings: warnings 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\` and output well formatted warnings: warnings 1`] = `
 [
   "Warning: Suspicious use of the "!" operator inside the "instanceof" operator [suspicious-boolean-not]
 ",
 ]
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\`: assets 1`] = `
 {
   "main.js": "(()=>{var t={921(e){/* @preserve*/e.exports=function(){console.log(7)}}},r={};function c(e){var o=r[e];if(o!==void 0)return o.exports;var _=r[e]={exports:{}};return t[e](_,_.exports,c),_.exports}let n=c(921)})();
 ",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`esbuildMinify\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`esbuildMinify\`: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and allows to set \`html-minifier-terser\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and allows to set \`html-minifier-terser\` options: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html>
 <html lang="en">
@@ -326,44 +326,44 @@ exports[`minify option should work using when the \`minify\` option is \`htmlMin
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and allows to set \`html-minifier-terser\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and allows to set \`html-minifier-terser\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and allows to set \`html-minifier-terser\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and allows to set \`html-minifier-terser\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and the "parallel" option is "false": assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and the "parallel" option is "false": assets 1`] = `
 {
   "__hash0__.html": "<!doctype html> <html lang="en"> <head> <meta charset="utf-8"/> <title>Hello</title> </head> <body> <h1>Hello, World!</h1> <p> Hello there </p> </body> </html> ",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and the "parallel" option is "false": errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and the "parallel" option is "false": errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and the "parallel" option is "false": warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and the "parallel" option is "false": warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and the "parallel" option is "true": assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and the "parallel" option is "true": assets 1`] = `
 {
   "__hash0__.html": "<!doctype html> <html lang="en"> <head> <meta charset="utf-8"/> <title>Hello</title> </head> <body> <h1>Hello, World!</h1> <p> Hello there </p> </body> </html> ",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and the "parallel" option is "true": errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and the "parallel" option is "true": errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\` and the "parallel" option is "true": warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\` and the "parallel" option is "true": warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\`: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html> <html lang="en"> <head> <meta charset="utf-8"/> <title>Hello</title> </head> <body> <h1>Hello, World!</h1> <p> Hello there </p> </body> </html> ",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`htmlMinifierTerser\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`htmlMinifierTerser\`: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: assets 1`] = `
 {
   "__hash0__.json": "{
     "foo": "bar",
@@ -375,54 +375,54 @@ exports[`minify option should work using when the \`minify\` option is \`jsonMin
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`jsonMinify\` and allows to set \`JSON.stringify\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`jsonMinify\`: assets 1`] = `
 {
   "__hash0__.json": "{"foo":"bar","bar":["baz"]}",
   "main.js": "(()=>{var e={437(e,t,o){"use strict";e.exports=o.p+"__hash0__.json"}},t={};function o(r){var n=t[r];if(void 0!==n)return n.exports;var s=t[r]={exports:{}};return e[r](s,s.exports,o),s.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");o.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),o.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(o(437),o.b))})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`jsonMinify\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`jsonMinify\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`jsonMinify\`: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`minifyHtmlNode\` and allows to set \`@minify-html/node\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`minifyHtmlNode\` and allows to set \`@minify-html/node\` options: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html><html lang=en><meta charset=utf-8><title>Hello</title><body><!-- a comment --><h1>Hello, World!</h1><p>Hello there",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`minifyHtmlNode\` and allows to set \`@minify-html/node\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`minifyHtmlNode\` and allows to set \`@minify-html/node\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`minifyHtmlNode\` and allows to set \`@minify-html/node\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`minifyHtmlNode\` and allows to set \`@minify-html/node\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`minifyHtmlNode\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`minifyHtmlNode\`: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html><html lang=en><meta charset=utf-8><title>Hello</title><body><h1>Hello, World!</h1><p>Hello there",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`minifyHtmlNode\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`minifyHtmlNode\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`minifyHtmlNode\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`minifyHtmlNode\`: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and ECMA modules output: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and ECMA modules output: assets 1`] = `
 {
   "main.js": "function _(){console.log(11)}_();let o=_;export{o as default};",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and ECMA modules output: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and ECMA modules output: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and ECMA modules output: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and ECMA modules output: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and allows to set \`swc\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and allows to set \`swc\` options: assets 1`] = `
 {
   "main.js": "/*! For license information please see main.js.LICENSE.txt */
 (()=>{var __webpack_modules__={921(module){module.exports=function(){console.log(7)}}},__webpack_module_cache__={};!function __webpack_require__(moduleId){var cachedModule=__webpack_module_cache__[moduleId];if(void 0!==cachedModule)return cachedModule.exports;var module=__webpack_module_cache__[moduleId]={exports:{}};return __webpack_modules__[moduleId](module,module.exports,__webpack_require__),module.exports}(921)})();",
@@ -431,11 +431,11 @@ exports[`minify option should work using when the \`minify\` option is \`swcMini
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and allows to set \`swc\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and allows to set \`swc\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and allows to set \`swc\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and allows to set \`swc\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and extract comments by default: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and extract comments by default: assets 1`] = `
 {
   "203.203.js": "/*! For license information please see 203.203.js.LICENSE.txt */
 (Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203(e){e.exports=Math.random()}}]);",
@@ -467,11 +467,11 @@ exports[`minify option should work using when the \`minify\` option is \`swcMini
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and extract comments by default: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and extract comments by default: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and extract comments by default: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and extract comments by default: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and extract comments using object options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and extract comments using object options: assets 1`] = `
 {
   "203.203.js": "/*! For license information please see licenses.txt */
 (Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203(e){e.exports=Math.random()}}]);",
@@ -632,11 +632,11 @@ exports[`minify option should work using when the \`minify\` option is \`swcMini
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and extract comments using object options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and extract comments using object options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and extract comments using object options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and extract comments using object options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and generate source maps: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and generate source maps: assets 1`] = `
 {
   "main.js": "/*! For license information please see main.js.LICENSE.txt */
 (()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};!function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports}(921)})();
@@ -647,11 +647,11 @@ exports[`minify option should work using when the \`minify\` option is \`swcMini
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and generate source maps: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and generate source maps: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and generate source maps: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and generate source maps: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
 {
   "203.203.js": "(Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203(e){e.exports=Math.random()}}]);",
   "main.js": "(()=>{var e,t,r,o,a,i,n,u,c={855(e,t,r){r.e(203).then(()=>r.t(203,23)),e.exports=Math.random()}},p={};function s(e){var t=p[e];if(void 0!==t)return t.exports;var r=p[e]={exports:{}};return c[e](r,r.exports,s),r.exports}if(s.m=c,t=Object.getPrototypeOf,s.t=function(r,o){if(1&o&&(r=this(r)),8&o||"object"==typeof r&&r&&(4&o&&r.__esModule||16&o&&"function"==typeof r.then))return r;var a=Object.create(null);s.r(a);var i=Object.create(null);e=e||[null,t({}),t([]),t(t)];for(var n=2&o&&r;("object"==typeof n||"function"==typeof n)&&!~e.indexOf(n);n=t(n))Object.getOwnPropertyNames(n).forEach(e=>i[e]=()=>r[e]);return i.default=()=>r,s.d(a,i),a},s.d=(e,t)=>{for(var r in t)s.o(t,r)&&!s.o(e,r)&&Object.defineProperty(e,r,{enumerable:!0,get:t[r]})},s.f={},s.e=e=>{var t=[];return s.f.j(e,t),Promise.all(t)},s.u=e=>e+"."+e+".js",s.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),r={},o="minimizer-webpack-plugin:",s.l=(e,t,a,i)=>{if(r[e])return void r[e].push(t);if(void 0!==a)for(var n,u,c=document.getElementsByTagName("script"),p=0;p<c.length;p++){var l=c[p];if((l.getAttribute("src")==e||l.getAttribute("data-webpack")==o+a)&&/^(module|(text|application)\\/(x-)?(java|ecma)script)?$/i.test(l.type)){n=l;break}}n||(u=!0,(n=document.createElement("script")).charset="utf-8",s.nc&&n.setAttribute("nonce",s.nc),n.setAttribute("data-webpack",o+a),n.src=e),r[e]=[t];var d=(t,o)=>{n.onerror=n.onload=null,clearTimeout(f);var a=r[e];if(delete r[e],a?.forEach(e=>e(o)),n.parentNode?.removeChild(n),t)return t(o)},f=setTimeout(d.bind(0,0,{type:"timeout",target:n}),12e4);n.onerror=d.bind(0,n.onerror),n.onload=d.bind(0,n.onload),u&&document.head.appendChild(n)},s.r=e=>Object.defineProperties(e,{[Symbol.toStringTag]:{value:"Module"},__esModule:{value:!0}}),"u">typeof document){var l=document.currentScript;a=l&&/^script$/i.test(l.tagName)&&l.src||document.baseURI}else"u">typeof importScripts&&(a=location+"");if(!a)throw Error("Automatic publicPath is not supported in this browser");s.p=a.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/"),i={792:0},s.f.j=(e,t)=>{var r=s.o(i,e)?i[e]:void 0;if(0!==r)if(r)t.push(r[2]);else{var o=new Promise((t,o)=>r=i[e]=[t,o]);t.push(r[2]=o);var a=Error();s.l(s.p+s.u(e),t=>{if(s.o(i,e)&&(0!==(r=i[e])&&(i[e]=void 0),r)){var o=t&&("load"===t.type?"missing":t.type),n=t?.target?.src;a.message="Loading chunk "+e+\` failed.
@@ -659,20 +659,20 @@ exports[`minify option should work using when the \`minify\` option is \`swcMini
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and output errors: errors 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and output errors: errors 1`] = `
 [
   "Error: broken.js from minimizer-webpack-plugin
   x Unterminated template",
 ]
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\` and output errors: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\` and output errors: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\`: assets 1`] = `
 {
   "main.js": "/*! For license information please see main.js.LICENSE.txt */
 (()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};!function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports}(921)})();",
@@ -681,21 +681,21 @@ exports[`minify option should work using when the \`minify\` option is \`swcMini
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`swcMinify\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`swcMinify\`: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and ECMA modules output: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and ECMA modules output: assets 1`] = `
 {
   "main.js": "function o(){console.log(11)}o();const n=o;export{n as default};",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and ECMA modules output: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and ECMA modules output: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and ECMA modules output: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and ECMA modules output: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and allows to disable \`compress\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and allows to disable \`compress\` options: assets 1`] = `
 {
   "main.js": "/*! For license information please see main.js.LICENSE.txt */
 (()=>{var r={921(r){const n=null&&2+2;r.exports=function r(){const n=2+2;console.log(n+1+2)}}};var n={};function o(t){var e=n[t];if(e!==undefined){return e.exports}var s=n[t]={exports:{}};r[t](s,s.exports,o);return s.exports}let t=o(921)})();",
@@ -704,21 +704,21 @@ exports[`minify option should work using when the \`minify\` option is \`terserM
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and allows to disable \`compress\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and allows to disable \`compress\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and allows to disable \`compress\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and allows to disable \`compress\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and allows to set \`terser\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and allows to set \`terser\` options: assets 1`] = `
 {
   "main.js": "(()=>{var __webpack_modules__={921(module){module.exports=function(){console.log(7)}}},__webpack_module_cache__={};(function __webpack_require__(moduleId){var cachedModule=__webpack_module_cache__[moduleId];if(void 0!==cachedModule)return cachedModule.exports;var module=__webpack_module_cache__[moduleId]={exports:{}};return __webpack_modules__[moduleId](module,module.exports,__webpack_require__),module.exports})(921)})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and allows to set \`terser\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and allows to set \`terser\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and allows to set \`terser\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and allows to set \`terser\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and extract comments by default: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and extract comments by default: assets 1`] = `
 {
   "203.203.js": "/*! For license information please see 203.203.js.LICENSE.txt */
 (Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203(e){e.exports=Math.random()}}]);",
@@ -749,11 +749,11 @@ exports[`minify option should work using when the \`minify\` option is \`terserM
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and extract comments by default: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and extract comments by default: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and extract comments by default: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and extract comments by default: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and generate source maps: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and generate source maps: assets 1`] = `
 {
   "main.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();
 //# sourceMappingURL=main.js.map",
@@ -761,11 +761,11 @@ exports[`minify option should work using when the \`minify\` option is \`terserM
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and generate source maps: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and generate source maps: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and generate source maps: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and generate source maps: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and keep legal comments when extract comments is disabled: assets 1`] = `
 {
   "203.203.js": "(Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203(e){
 /*! Legal Comment */
@@ -789,40 +789,40 @@ e.exports=Math.random()}},i={};function a(e){var t=i[e];if(void 0!==t)return t.e
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and output errors: errors 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and output errors: errors 1`] = `
 [
   "Error: broken.js from minimizer-webpack-plugin
 Unterminated template [broken.js:1,undefined]",
 ]
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\` and output errors: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and output errors: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\`: assets 1`] = `
 {
   "main.js": "(()=>{var r={921(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(921)})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`terserMinify\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\`: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and allows to set \`uglify-js\` options: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and allows to set \`uglify-js\` options: assets 1`] = `
 {
   "main.js": "(()=>{var __webpack_modules__={921:function(module){module.exports=function(){console.log(7)}}},__webpack_module_cache__={};(function __webpack_require__(moduleId){var cachedModule=__webpack_module_cache__[moduleId];return void 0===cachedModule&&(cachedModule=__webpack_module_cache__[moduleId]={exports:{}},__webpack_modules__[moduleId](cachedModule,cachedModule.exports,__webpack_require__)),cachedModule.exports})(921)})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and allows to set \`uglify-js\` options: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and allows to set \`uglify-js\` options: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and allows to set \`uglify-js\` options: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and allows to set \`uglify-js\` options: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and extract comments by default: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and extract comments by default: assets 1`] = `
 {
   "203.203.js": "/*! For license information please see 203.203.js.LICENSE.txt */
 (Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203:function(i){i.exports=Math.random()}}]);",
@@ -853,11 +853,11 @@ exports[`minify option should work using when the \`minify\` option is \`uglifyJ
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and extract comments by default: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and extract comments by default: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and extract comments by default: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and extract comments by default: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and generate source maps: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and generate source maps: assets 1`] = `
 {
   "main.js": "(()=>{var t={921:function(o){o.exports=function(){console.log(7)}}},e={};(function o(n){var r=e[n];return void 0===r&&(r=e[n]={exports:{}},t[n](r,r.exports,o)),r.exports})(921)})();
 //# sourceMappingURL=main.js.map",
@@ -865,11 +865,11 @@ exports[`minify option should work using when the \`minify\` option is \`uglifyJ
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and generate source maps: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and generate source maps: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and generate source maps: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and generate source maps: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and keep legal comments when extract comments is disabled: assets 1`] = `
 {
   "203.203.js": "(Array.isArray(self.webpackChunkminimizer_webpack_plugin)?self.webpackChunkminimizer_webpack_plugin:self.webpackChunkminimizer_webpack_plugin=[]).push([[203],{203:function(i){
 /*! Legal Comment */
@@ -893,11 +893,11 @@ e.exports=Math.random()}},r={};function l(e){var t=r[e];return void 0!==t||(t=r[
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and keep legal comments when extract comments is disabled: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and keep legal comments when extract comments is disabled: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and output errors: errors 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and output errors: errors 1`] = `
 [
   "Error: broken.js from minimizer-webpack-plugin
 Minimizer doesn't return result",
@@ -906,17 +906,17 @@ Unterminated template literal [broken.js:1,undefined]",
 ]
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and output errors: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and output errors: warnings 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and output warnings: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and output warnings: assets 1`] = `
 {
   "main.js": "(()=>{var e={921(o){o.exports=function(){console.log(7)}}},n={};(function o(r){var t=n[r];return void 0===t&&(t=n[r]={exports:{}},e[r](t,t.exports,o)),t.exports})(921)})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and output warnings: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and output warnings: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\` and output warnings: warnings 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\` and output warnings: warnings 1`] = `
 [
   "Warning: WARN: Condition left of && always false [main.js:10,10]",
   "Warning: WARN: Dropping unused variable f [main.js:10,6]",
@@ -924,58 +924,58 @@ exports[`minify option should work using when the \`minify\` option is \`uglifyJ
 ]
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\`: assets 1`] = `
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\`: assets 1`] = `
 {
   "main.js": "(()=>{var t={921:function(o){o.exports=function(){console.log(7)}}},e={};(function o(n){var r=e[n];return void 0===r&&(r=e[n]={exports:{}},t[n](r,r.exports,o)),r.exports})(921)})();",
 }
 `;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\`: errors 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\`: errors 1`] = `[]`;
 
-exports[`minify option should work using when the \`minify\` option is \`uglifyJsMinify\`: warnings 1`] = `[]`;
+exports[`minify option should work using when the \`minimizer\` option is \`uglifyJsMinify\`: warnings 1`] = `[]`;
 
-exports[`minify option should work when \`minify\` and \`terserOptions\` are both arrays: assets 1`] = `
-{
-  "main.js": "(()=>{"use strict";console.log("HERE")})();",
-}
-`;
-
-exports[`minify option should work when \`minify\` and \`terserOptions\` are both arrays: errors 1`] = `[]`;
-
-exports[`minify option should work when \`minify\` and \`terserOptions\` are both arrays: warnings 1`] = `[]`;
-
-exports[`minify option should work when \`minify\` is an array of functions and dispatches by \`filter\`: assets 1`] = `
+exports[`minify option should work when \`minimizer\` is an array of functions and dispatches by \`filter\`: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html> <html lang="en"> <head> <meta charset="utf-8"/> <title>Hello</title> </head> <body> <h1>Hello, World!</h1> <p> Hello there </p> </body> </html> ",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work when \`minify\` is an array of functions and dispatches by \`filter\`: errors 1`] = `[]`;
+exports[`minify option should work when \`minimizer\` is an array of functions and dispatches by \`filter\`: errors 1`] = `[]`;
 
-exports[`minify option should work when \`minify\` is an array of functions and dispatches by \`filter\`: warnings 1`] = `[]`;
+exports[`minify option should work when \`minimizer\` is an array of functions and dispatches by \`filter\`: warnings 1`] = `[]`;
 
-exports[`minify option should work when \`minify\` is an array of functions using \`htmlMinifierTerser\`: assets 1`] = `
+exports[`minify option should work when \`minimizer\` is an array of functions using \`htmlMinifierTerser\`: assets 1`] = `
 {
   "__hash0__.html": "<!doctype html> <html lang="en"> <head> <meta charset="utf-8"/> <title>Hello</title> </head> <body> <h1>Hello, World!</h1> <p> Hello there </p> </body> </html> ",
   "main.js": "(()=>{var e={740(e,t,r){"use strict";e.exports=r.p+"__hash0__.html"}},t={};function r(o){var n=t[o];if(void 0!==n)return n.exports;var i=t[o]={exports:{}};return e[o](i,i.exports,r),i.exports}(()=>{var e;if("undefined"!=typeof document){var t=document.currentScript;e=t&&/^script$/i.test(t.tagName)&&t.src||document.baseURI}else"undefined"!=typeof importScripts&&(e=location+"");if(!e)throw new Error("Automatic publicPath is not supported in this browser");r.p=e.replace(/^blob:|[?#].*$/g,"").replace(/\\/[^/]+$/,"/")})(),r.b="undefined"!=typeof document&&"string"==typeof document.baseURI&&document.baseURI||self.location.href,console.log(new URL(r(740),r.b))})();",
 }
 `;
 
-exports[`minify option should work when \`minify\` is an array of functions using \`htmlMinifierTerser\`: errors 1`] = `[]`;
+exports[`minify option should work when \`minimizer\` is an array of functions using \`htmlMinifierTerser\`: errors 1`] = `[]`;
 
-exports[`minify option should work when \`minify\` is an array of functions using \`htmlMinifierTerser\`: warnings 1`] = `[]`;
+exports[`minify option should work when \`minimizer\` is an array of functions using \`htmlMinifierTerser\`: warnings 1`] = `[]`;
 
-exports[`minify option should work when \`minify\` is an array of functions: assets 1`] = `
+exports[`minify option should work when \`minimizer\` is an array of functions: assets 1`] = `
 {
   "main.js": "(()=>{"use strict";console.log("HERE")})();
 /* Appended by second minimizer */",
 }
 `;
 
-exports[`minify option should work when \`minify\` is an array of functions: errors 1`] = `[]`;
+exports[`minify option should work when \`minimizer\` is an array of functions: errors 1`] = `[]`;
 
-exports[`minify option should work when \`minify\` is an array of functions: warnings 1`] = `[]`;
+exports[`minify option should work when \`minimizer\` is an array of functions: warnings 1`] = `[]`;
+
+exports[`minify option should work when \`minimizer\` is an array of minimizers with their own options: assets 1`] = `
+{
+  "main.js": "(()=>{"use strict";console.log("HERE")})();",
+}
+`;
+
+exports[`minify option should work when \`minimizer\` is an array of minimizers with their own options: errors 1`] = `[]`;
+
+exports[`minify option should work when \`minimizer\` is an array of minimizers with their own options: warnings 1`] = `[]`;
 
 exports[`minify option should work when the "parallel" option is "false": assets 1`] = `
 {

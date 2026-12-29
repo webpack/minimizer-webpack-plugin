@@ -403,8 +403,11 @@ const getPageCompiler = (minify, minimizerOptions) => {
 
   new MinimizerPlugin({
     test: /\.page$/i,
-    minify,
-    minimizerOptions: minimizerOptions || minify.map(() => ({})),
+    minimizer: minify.map((implementation, i) => ({
+      implementation,
+      options: (minimizerOptions || [])[i],
+    })),
+
     parallel: false,
   }).apply(compiler);
 
@@ -444,12 +447,15 @@ describe("embedded sources", () => {
 
     new MinimizerPlugin({
       test: /\.page$/i,
-      minify: [pageMinify, recordingCssMinify, recordingJsMinify],
-      minimizerOptions: [
-        {},
-        { cssLevel: 2, dropComments: true },
-        { jsPasses: 3 },
+      minimizer: [
+        pageMinify,
+        {
+          implementation: recordingCssMinify,
+          options: { cssLevel: 2, dropComments: true },
+        },
+        { implementation: recordingJsMinify, options: { jsPasses: 3 } },
       ],
+
       parallel: false,
     }).apply(compiler);
 
@@ -530,7 +536,7 @@ describe("embedded sources", () => {
 
 // A minifier that both claims a language and can hand that same language out —
 // the shape webpack's own `cssMinify` has, and the one a single non-array
-// `minify` option takes.
+// `minimizer` option takes.
 const nestedRe = () => /<<([\s\S]*?)>>/g;
 const collapse = (text) => text.replace(/\s+/g, "");
 
@@ -603,7 +609,7 @@ describe("embedded dispatch shapes", () => {
     asked = [];
   });
 
-  it("takes a single `minify` function and a single `minimizerOptions`", async () => {
+  it("takes a single `minimizer` function", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/embedded/entry-nesting.js"),
       target: "node",
@@ -615,11 +621,11 @@ describe("embedded dispatch shapes", () => {
       module: { rules: [{ test: /\.page$/, type: "asset/resource" }] },
     });
 
-    // Neither is an array: one implementation, one options object shared by it.
+    // Not an array: one implementation, with no options of its own.
     new MinimizerPlugin({
       test: /\.page$/i,
-      minify: selfNestingCssMinify,
-      minimizerOptions: {},
+      minimizer: selfNestingCssMinify,
+
       parallel: false,
     }).apply(compiler);
 
@@ -632,7 +638,7 @@ describe("embedded dispatch shapes", () => {
     expect(readAsset("nesting.page", compiler, stats)).toContain("<<.b{}>>");
   });
 
-  it("takes an options array shorter than the minimizers it pairs with", async () => {
+  it("takes minimizers without options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/embedded/entry-page.js"),
       target: "node",
@@ -644,12 +650,11 @@ describe("embedded dispatch shapes", () => {
       module: { rules: [{ test: /\.page$/, type: "asset/resource" }] },
     });
 
-    // One entry for two implementations, and the second reads no nested source
-    // at all: the missing entry is an empty one, and it gets no overlay.
+    // One of them reads no nested source at all, and it gets no overlay.
     new MinimizerPlugin({
       test: /\.page$/i,
-      minify: [pageMinify, fakeCssMinify, passThroughMinify],
-      minimizerOptions: [{}],
+      minimizer: [pageMinify, fakeCssMinify, passThroughMinify],
+
       parallel: false,
     }).apply(compiler);
 
@@ -665,8 +670,8 @@ describe("embedded dispatch shapes", () => {
 describe("which production of JavaScript a body is written in", () => {
   it.each([
     [
-      "terserMinify",
-      MinimizerPlugin.terserMinify,
+      "terserMinimize",
+      MinimizerPlugin.terserMinimize,
       "window.ran=!0,await Promise.resolve();",
     ],
     [
@@ -701,7 +706,7 @@ describe("which production of JavaScript a body is written in", () => {
 
   it("reads one as a classic script when that is what it is handed out as", async () => {
     const compiler = getPageCompiler(
-      [moduleScriptMinify, MinimizerPlugin.terserMinify],
+      [moduleScriptMinify, MinimizerPlugin.terserMinimize],
       [{ as: "script" }, {}],
     );
     const stats = await compile(compiler);
@@ -716,7 +721,7 @@ describe("which production of JavaScript a body is written in", () => {
   });
 
   it.each([
-    ["terserMinify", MinimizerPlugin.terserMinify],
+    ["terserMinimize", MinimizerPlugin.terserMinimize],
     ["uglifyJsMinify", MinimizerPlugin.uglifyJsMinify],
     ["swcMinify", MinimizerPlugin.swcMinify],
     ["esbuildMinify", MinimizerPlugin.esbuildMinify],
@@ -744,7 +749,7 @@ describe("which production of JavaScript a body is written in", () => {
   it("leaves the production to the minimizer when none is named", async () => {
     const compiler = getPageCompiler([
       moduleScriptMinify,
-      MinimizerPlugin.terserMinify,
+      MinimizerPlugin.terserMinimize,
     ]);
     const stats = await compile(compiler);
 
@@ -757,7 +762,7 @@ describe("which production of JavaScript a body is written in", () => {
 
 describe("a body handed out as an event handler", () => {
   it.each([
-    ["terserMinify", MinimizerPlugin.terserMinify],
+    ["terserMinimize", MinimizerPlugin.terserMinimize],
     ["uglifyJsMinify", MinimizerPlugin.uglifyJsMinify],
     ["swcMinify", MinimizerPlugin.swcMinify],
     ["esbuildMinify", MinimizerPlugin.esbuildMinify],
@@ -778,7 +783,7 @@ describe("a body handed out as an event handler", () => {
 
 describe("a body handed out as a classic script", () => {
   it.each([
-    ["terserMinify", MinimizerPlugin.terserMinify],
+    ["terserMinimize", MinimizerPlugin.terserMinimize],
     ["uglifyJsMinify", MinimizerPlugin.uglifyJsMinify],
     ["swcMinify", MinimizerPlugin.swcMinify],
     ["esbuildMinify", MinimizerPlugin.esbuildMinify],
@@ -833,7 +838,7 @@ describe("the function an event handler body is minified inside", () => {
 
 describe("a handler body a minimizer does not answer with the function", () => {
   it.each([
-    ["terserMinify", MinimizerPlugin.terserMinify],
+    ["terserMinimize", MinimizerPlugin.terserMinimize],
     ["uglifyJsMinify", MinimizerPlugin.uglifyJsMinify],
     ["swcMinify", MinimizerPlugin.swcMinify],
     ["esbuildMinify", MinimizerPlugin.esbuildMinify],

@@ -2,7 +2,7 @@ import path from "path";
 import zlib from "zlib";
 
 import MinimizerPlugin from "../src/index";
-import { terserMinify } from "../src/utils.js";
+import { terserMinimize } from "../src/utils.js";
 
 import {
   compile,
@@ -61,8 +61,13 @@ describe("parallel across stages", () => {
 
   it("should keep one pool when `compress` minifies beside a worker minimizer", async () => {
     new MinimizerPlugin({
-      minify: [terserMinify, MinimizerPlugin.compress],
-      minimizerOptions: [{}, { algorithm: "gzip" }],
+      minimizer: [
+        terserMinimize,
+        {
+          implementation: MinimizerPlugin.compress,
+          options: { algorithm: "gzip" },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -76,8 +81,13 @@ describe("parallel across stages", () => {
 
   it("should compress what the worker minified", async () => {
     new MinimizerPlugin({
-      minify: [terserMinify, MinimizerPlugin.compress],
-      minimizerOptions: [{}, { algorithm: "gzip" }],
+      minimizer: [
+        terserMinimize,
+        {
+          implementation: MinimizerPlugin.compress,
+          options: { algorithm: "gzip" },
+        },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -94,8 +104,10 @@ describe("parallel across stages", () => {
 
   it("should start no pool for `compress` on its own", async () => {
     new MinimizerPlugin({
-      minify: MinimizerPlugin.compress,
-      minimizerOptions: { algorithm: "gzip" },
+      minimizer: {
+        implementation: MinimizerPlugin.compress,
+        options: { algorithm: "gzip" },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -108,7 +120,7 @@ describe("parallel across stages", () => {
 
   it("should start no pool for a generator", async () => {
     new MinimizerPlugin({
-      minify: terserMinify,
+      minimizer: terserMinimize,
       generate: {
         implementation: MinimizerPlugin.compress,
         options: { algorithm: "gzip" },
@@ -135,7 +147,7 @@ describe("parallel across stages", () => {
     late.getStage = (compilation) =>
       compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER;
 
-    new MinimizerPlugin({ minify: [terserMinify, late] }).apply(compiler);
+    new MinimizerPlugin({ minimizer: [terserMinimize, late] }).apply(compiler);
 
     const stats = await compile(compiler);
 
