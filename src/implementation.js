@@ -83,12 +83,14 @@ function webpackCompilerFile(file) {
 function requireModule(request, activeCompiler) {
   const file = require.resolve(request);
   const compilerFile = webpackCompilerFile(file);
+  const compilerModule = compilerFile && require.cache[compilerFile];
 
   // A different webpack installation is not tracked by the active compiler.
   // Link it when collecting the minimizer identity, even if a prior load
   // already put it in require.cache.
   return compilerFile &&
-    (!activeCompiler || require.cache[compilerFile]?.exports === activeCompiler)
+    (!activeCompiler ||
+      (compilerModule && compilerModule.exports === activeCompiler))
     ? new Module(file).require(file)
     : require(file);
 }
