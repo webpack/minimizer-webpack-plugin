@@ -33,6 +33,7 @@ const {
   napiRsImageMinify,
   normalizeMinimizers,
   readPreset,
+  selectPoolAssets,
   sharpGenerate,
   sharpMinify,
   svgoMinify,
@@ -250,6 +251,7 @@ const toSourceMapSource = (
  * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
+ * @property {() => number | undefined=} getMinPoolInputSize how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing gets the pool for 2 assets or more, since nothing says it is fast enough to go without
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
  * @property {(name: string, info?: AssetInfo) => boolean | undefined=} filter return true when the minimizer supports the asset, otherwise false. When an array of minimizers is configured, each asset is dispatched only to the minimizers whose `filter` accepts it. Assets rejected by every minimizer in the array are skipped entirely.
  * @property {() => string[] | undefined=} getTypes the languages this minimizer minifies, e.g. `["css"]`. Source that carries no filename — what a module embeds in another language's output — is dispatched by this rather than by `test` / `filter`, and a minimizer that declares nothing is never handed any
@@ -302,7 +304,7 @@ const toSourceMapSource = (
  */
 
 /**
- * @typedef {undefined | boolean | number} Parallel
+ * @typedef {undefined | boolean | "auto" | number} Parallel
  */
 
 /**
@@ -748,7 +750,9 @@ class MinimizerPlugin {
           { length: os.availableParallelism() }
         : os.cpus() || { length: 1 };
 
-    return parallel === true || typeof parallel === "undefined"
+    return parallel === true ||
+      parallel === "auto" ||
+      typeof parallel === "undefined"
       ? cpus.length - 1
       : Math.min(parallel || 0, cpus.length - 1);
   }
@@ -813,7 +817,6 @@ class MinimizerPlugin {
     const flagsByMinimizer = minimizerSlots.map(({ fn }) =>
       declaredFlags(fn, "minimized"),
     );
-
     // `additionalAssets` hands this pass whatever was emitted after it ran,
     // this plugin's own generated files included, and those are not to minify.
     const generated = this.generatedFlags();
@@ -999,14 +1002,44 @@ class MinimizerPlugin {
     const useCompilerWorker =
       typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
         "function" && workerThreadsAvailable;
+    // `experiments.threads` is shared and warm, so there is no pool to weigh.
+    const poolAssets =
+      this.options.parallel === "auto" &&
+      !(
+        useCompilerWorker &&
+        compiler.options.experiments &&
+        /** @type {{ threads?: boolean | { max?: number } }} */ (
+          compiler.options.experiments
+        ).threads
+      )
+        ? selectPoolAssets(
+            assetsForMinify
+              .filter(
+                ({ output, matched }) =>
+                  !output && matched.every((i) => workerCapable[i]),
+              )
+              .map(({ name, inputSource, matched }) => ({
+                name,
+                size: inputSource.size(),
+                matched,
+              })),
+            minimizerSlots.map(({ fn }) =>
+              typeof fn.getMinPoolInputSize === "function"
+                ? fn.getMinPoolInputSize()
+                : undefined,
+            ),
+            optimizeOptions.availableNumberOfCores,
+          )
+        : undefined;
     const needCreateWorker =
       optimizeOptions.availableNumberOfCores > 0 &&
+      (!poolAssets || poolAssets.size > 0) &&
       workerCapable.includes(true);
 
     if (needCreateWorker) {
       // Do not create unnecessary workers when the number of files is less than the available cores, it saves memory
       numberOfWorkers = Math.min(
-        numberOfAssets,
+        poolAssets ? poolAssets.size : numberOfAssets,
         optimizeOptions.availableNumberOfCores,
       );
 
@@ -1085,6 +1118,7 @@ class MinimizerPlugin {
       // just the ones it matched, so one preferring the main thread keeps it here.
       if (
         !getWorker ||
+        (poolAssets && !poolAssets.has(options.name)) ||
         !matched.every((i) => workerCapable[i]) ||
         (options.embedded && prefersMainThread)
       ) {
@@ -1111,10 +1145,21 @@ class MinimizerPlugin {
     /** @typedef {{ extractedCommentsSource: import("webpack").sources.RawSource, commentsFilename: string }} ExtractedCommentsInfo */
     /** @type {Map<string, ExtractedCommentsInfo>} */
     const allExtractedComments = new Map();
+    /** @type {(() => Promise<void>)[]} */
     const scheduledTasks = [];
+    // What `parallel: "auto"` keeps here while a pool it started does the rest.
+    /** @type {(() => Promise<void>)[]} */
+    const mainThreadTasks = [];
 
     for (const asset of assetsForMinify) {
-      scheduledTasks.push(async () => {
+      const staysHere =
+        getWorker &&
+        poolAssets &&
+        !asset.output &&
+        !poolAssets.has(asset.name) &&
+        asset.matched.every((i) => workerCapable[i]);
+
+      (staysHere ? mainThreadTasks : scheduledTasks).push(async () => {
         const { name, inputSource, info, cacheItem, matched } = asset;
         let { output } = asset;
 
@@ -1474,7 +1519,7 @@ class MinimizerPlugin {
     // per asset at the same moment.
     const limit =
       getWorker && numberOfAssets > 0
-        ? /** @type {number} */ (numberOfWorkers)
+        ? Math.min(numberOfAssets, optimizeOptions.availableNumberOfCores)
         : optimizeOptions.availableNumberOfCores > 0
           ? Math.min(
               scheduledTasks.length,
@@ -1482,7 +1527,20 @@ class MinimizerPlugin {
             )
           : scheduledTasks.length;
     try {
-      await throttleAll(limit, scheduledTasks);
+      await Promise.all([
+        throttleAll(limit, scheduledTasks),
+        // The pool is handed its assets first. These are synchronous, so each
+        // waits a turn for the workers that finished to be handed the next one.
+        throttleAll(
+          1,
+          mainThreadTasks.map((task) => async () => {
+            await new Promise((resolve) => {
+              setImmediate(resolve);
+            });
+            await task();
+          }),
+        ),
+      ]);
     } finally {
       // A task that rejects after the pool started must not leave its
       // workers running — the process would never exit.

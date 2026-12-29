@@ -259,6 +259,67 @@ const notSettled = Symbol("not-settled");
  * @typedef {() => Promise<T>} Task
  */
 
+// What a pool has to save, in units of `getMinPoolInputSize`: that is measured
+// with 3 workers taking 1/3 of the work each.
+const POOL_COST = 2 / 3;
+
+/**
+ * The assets `parallel: "auto"` sends to a cold pool. A worker loads and warms
+ * up each minimizer it runs, so each has to pay for that with its own assets:
+ * what the others bring does not make it cheaper, and the main thread is free
+ * to run the rest meanwhile. Workers finish no sooner than the largest asset,
+ * so what they save is the time beside that one.
+ * @param {{ name: string, size: number, matched: number[] }[]} assets assets that can run on a worker, with the minimizers each goes to
+ * @param {(number | undefined)[]} minPoolInputSizes what each minimizer declares
+ * @param {number} workers how many workers there may be
+ * @returns {Set<string>} names of the assets to send
+ */
+function selectPoolAssets(assets, minPoolInputSizes, workers) {
+  /** @type {Map<string, { names: string[], work: number, largest: number, measured: boolean }>} */
+  const groups = new Map();
+
+  for (const { name, size, matched } of assets) {
+    const key = matched.join();
+    let group = groups.get(key);
+
+    if (!group) {
+      group = {
+        names: [],
+        work: 0,
+        largest: 0,
+        measured: matched.every((i) => Boolean(minPoolInputSizes[i])),
+      };
+      groups.set(key, group);
+    }
+
+    // One after another over the same asset, so their time adds up
+    const work = matched.reduce(
+      (sum, i) => sum + size / /** @type {number} */ (minPoolInputSizes[i]),
+      0,
+    );
+
+    group.names.push(name);
+    group.work += work;
+    group.largest = Math.max(group.largest, work);
+  }
+
+  /** @type {Set<string>} */
+  const selected = new Set();
+
+  for (const { names, work, largest, measured } of groups.values()) {
+    const running = Math.min(names.length, workers);
+
+    if (
+      running > 1 &&
+      (!measured || work - Math.max(largest, work / running) >= POOL_COST)
+    ) {
+      for (const name of names) selected.add(name);
+    }
+  }
+
+  return selected;
+}
+
 /**
  * Run tasks with limited concurrency.
  * @template T
@@ -417,8 +478,17 @@ async function terserMinify(
           regex = /** @type {RegExp} */ (condition[key]);
 
           condition[key] = /** @type {ExtractCommentsFunction} */ (
-            (astNode, comment) =>
-              /** @type {RegExp} */ (regex).test(comment.value)
+            (astNode, comment) => {
+              // a `g` or `y` flag keeps `lastIndex` from the last comment
+              if (
+                /** @type {RegExp} */ (regex).global ||
+                /** @type {RegExp} */ (regex).sticky
+              ) {
+                /** @type {RegExp} */ (regex).lastIndex = 0;
+              }
+
+              return /** @type {RegExp} */ (regex).test(comment.value);
+            }
           );
       }
     }
@@ -579,6 +649,13 @@ terserMinify.getMinimizerVersion = () => packageVersion("terser");
 terserMinify.supportsWorkerThreads = () => true;
 
 /**
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 760 ms here and 697 ms on a cold pool at 526 kB, 1308 ms and 1100 ms at 1 MB.
+ * @returns {number} the size
+ */
+terserMinify.getMinPoolInputSize = () => 1024 * 1024;
+
+/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -700,8 +777,17 @@ async function uglifyJsMinify(
           regex = /** @type {RegExp} */ (condition[key]);
 
           condition[key] = /** @type {ExtractCommentsFunction} */ (
-            (astNode, comment) =>
-              /** @type {RegExp} */ (regex).test(comment.value)
+            (astNode, comment) => {
+              // a `g` or `y` flag keeps `lastIndex` from the last comment
+              if (
+                /** @type {RegExp} */ (regex).global ||
+                /** @type {RegExp} */ (regex).sticky
+              ) {
+                /** @type {RegExp} */ (regex).lastIndex = 0;
+              }
+
+              return /** @type {RegExp} */ (regex).test(comment.value);
+            }
           );
       }
     }
@@ -854,6 +940,13 @@ uglifyJsMinify.getMinimizerVersion = () => packageVersion("uglify-js");
  * @returns {boolean | undefined} true if worker thread is supported, false otherwise
  */
 uglifyJsMinify.supportsWorkerThreads = () => true;
+
+/**
+ * Bytes below which this runs faster here than on a pool it starts cold. Measured
+ * on 6 assets and 3 workers: 424 ms here and 429 ms on a cold pool at 75 kB, 636 ms and 597 ms at 140 kB.
+ * @returns {number} the size
+ */
+uglifyJsMinify.getMinPoolInputSize = () => 128 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1390,6 +1483,13 @@ htmlMinifierTerser.getMinimizerVersion = () =>
 htmlMinifierTerser.supportsWorkerThreads = () => true;
 
 /**
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 254 ms here and 287 ms on a cold pool at 1 MB, 411 ms and 359 ms at 2.1 MB.
+ * @returns {number} the size
+ */
+htmlMinifierTerser.getMinPoolInputSize = () => 2 * 1024 * 1024;
+
+/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -1442,6 +1542,13 @@ minifyHtmlNode.getMinimizerVersion = () => packageVersion("@minify-html/node");
  * @returns {boolean | undefined} false because `@minify-html/node` is a native binding
  */
 minifyHtmlNode.supportsWorkerThreads = () => false;
+
+/**
+ * Bytes below which this runs faster here than on a pool it starts cold. Measured
+ * on 6 assets and 3 workers: the pool never won, 177 ms here and 324 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
+ * @returns {number} the size
+ */
+minifyHtmlNode.getMinPoolInputSize = () => Number.POSITIVE_INFINITY;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1783,6 +1890,13 @@ cssnanoMinify.getMinimizerVersion = () => packageVersion("cssnano");
 cssnanoMinify.supportsWorkerThreads = () => true;
 
 /**
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 3084 ms here and 2891 ms on a cold pool at 4.1 MB, 3969 ms and 3353 ms at 6.2 MB.
+ * @returns {number} the size
+ */
+cssnanoMinify.getMinPoolInputSize = () => 6 * 1024 * 1024;
+
+/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own.
  * @returns {string[]} the languages
@@ -1857,6 +1971,13 @@ cssoMinify.getMinimizerVersion = () => packageVersion("csso");
  * @returns {boolean | undefined} true if worker threads are supported
  */
 cssoMinify.supportsWorkerThreads = () => true;
+
+/**
+ * Bytes below which this runs faster here than on a pool it starts cold. Measured
+ * on 6 assets and 3 workers: 931 ms here and 950 ms on a cold pool at 2.1 MB, 1568 ms and 1406 ms at 4.1 MB.
+ * @returns {number} the size
+ */
+cssoMinify.getMinPoolInputSize = () => 2 * 1024 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1955,6 +2076,13 @@ cleanCssMinify.getMinimizerVersion = () => packageVersion("clean-css");
  * @returns {boolean | undefined} true if worker threads are supported
  */
 cleanCssMinify.supportsWorkerThreads = () => true;
+
+/**
+ * Bytes below which a pool it starts cold is not worth its memory. Measured
+ * on 6 assets and 3 workers: minifying takes 1157 ms here and 1167 ms on a cold pool at 4.1 MB, 1545 ms and 1253 ms at 6.2 MB.
+ * @returns {number} the size
+ */
+cleanCssMinify.getMinPoolInputSize = () => 6 * 1024 * 1024;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -2191,6 +2319,13 @@ lightningCssMinify.getMinimizerVersion = () => packageVersion("lightningcss");
  * @returns {boolean | undefined} false because `lightningcss` is a native binding
  */
 lightningCssMinify.supportsWorkerThreads = () => false;
+
+/**
+ * Bytes below which this runs faster here than on a pool it starts cold. Measured
+ * on 6 assets and 3 workers: the pool never won, 295 ms here and 355 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
+ * @returns {number} the size
+ */
+lightningCssMinify.getMinPoolInputSize = () => Number.POSITIVE_INFINITY;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -3880,6 +4015,13 @@ svgoMinify.getMinimizerVersion = () => packageVersion("svgo");
 svgoMinify.supportsWorkerThreads = () => true;
 
 /**
+ * Bytes below which this runs faster here than on a pool it starts cold. Measured
+ * on 6 assets and 3 workers: 453 ms here and 541 ms on a cold pool at 2 MB, 819 ms and 727 ms at 4.1 MB.
+ * @returns {number} the size
+ */
+svgoMinify.getMinPoolInputSize = () => 3 * 1024 * 1024;
+
+/**
  * The language this minifies, for a caller dispatching source that carries
  * no filename of its own — an `asset/inline` SVG reaches this and no asset.
  * @returns {string[]} the languages
@@ -4075,6 +4217,7 @@ module.exports = {
   readPreset,
   replaceExtension,
   ruleBody,
+  selectPoolAssets,
   sharpGenerate,
   sharpMinify,
   svgoMinify,

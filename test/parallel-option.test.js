@@ -1,3 +1,4 @@
+import fs from "fs";
 import os from "os";
 import path from "path";
 
@@ -7,7 +8,7 @@ import { canMinifyByPath } from "../src/implementation.js";
 import MinimizerPlugin from "../src/index";
 import { minify as minifyWorker, transform } from "../src/minify.js";
 import serialize from "../src/serialize-javascript.js";
-import { terserMinify } from "../src/utils.js";
+import { selectPoolAssets, terserMinify } from "../src/utils.js";
 
 import {
   compile,
@@ -75,6 +76,41 @@ const getParallelism = () => {
   }
 
   return os.cpus().length;
+};
+
+/**
+ * Two entries of 750 kB each, past terser's `getMinPoolInputSize` together; a
+ * string literal keeps them quick to minify.
+ * @returns {{ dir: string, entries: Record<string, string> }} where they are
+ */
+const writeLargeEntries = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "minimizer-pool-"));
+  const entries = {};
+
+  for (const name of ["one", "two"]) {
+    const file = path.join(dir, `${name}.js`);
+
+    fs.writeFileSync(
+      file,
+      `module.exports = ${JSON.stringify(name.repeat(250 * 1024))};`,
+    );
+    entries[name] = file;
+  }
+
+  return { dir, entries };
+};
+
+/**
+ * Removes what `writeLargeEntries` wrote, without `fs.rmSync` (Node 14.14+).
+ * @param {string} dir the directory
+ * @param {Record<string, string>} entries the files in it
+ */
+const removeEntries = (dir, entries) => {
+  for (const file of Object.values(entries)) {
+    fs.unlinkSync(file);
+  }
+
+  fs.rmdirSync(dir);
 };
 
 describe("parallel option", () => {
@@ -472,6 +508,269 @@ describe("parallel option", () => {
     // failure used to leave its workers running.
     expect(Worker).toHaveBeenCalledTimes(1);
     expect(workerEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('should keep a small build here with the "auto" value', async () => {
+    compiler = getCompiler({
+      entry: {
+        one: path.resolve(__dirname, "./fixtures/entry.js"),
+        two: path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({ parallel: "auto" }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
+  });
+
+  it("should start the pool with the auto value once there is enough to minify", async () => {
+    const { dir, entries } = writeLargeEntries();
+
+    compiler = getCompiler({ entry: entries });
+
+    new MinimizerPlugin({ parallel: "auto" }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).toHaveBeenCalledTimes(1);
+    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
+      enableWorkerThreads: ENABLE_WORKER_THREADS,
+      numWorkers: 2,
+    });
+    expect(workerMinify).toHaveBeenCalledTimes(2);
+    expect(workerTransform).not.toHaveBeenCalled();
+    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
+      {
+        path: require.resolve("../src/utils.js"),
+        export: "terserMinify",
+      },
+    ]);
+    expect(workerEnd).toHaveBeenCalledTimes(1);
+
+    removeEntries(dir, entries);
+  });
+
+  it.each([
+    ["declares no cutoff", undefined],
+    ["declares no size", () => undefined],
+  ])(
+    "should start the pool with the auto value for a small build when its minimizer %s",
+    async (name, getMinPoolInputSize) => {
+      const minify = (input) => ({ code: Object.values(input)[0] });
+
+      minify.getMinPoolInputSize = getMinPoolInputSize;
+
+      compiler = getCompiler({
+        entry: {
+          one: path.resolve(__dirname, "./fixtures/entry.js"),
+          two: path.resolve(__dirname, "./fixtures/entry.js"),
+        },
+      });
+
+      new MinimizerPlugin({ minify, parallel: "auto" }).apply(compiler);
+
+      const stats = await compile(compiler);
+
+      expect(getErrors(stats)).toEqual([]);
+      expect(Worker).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("should keep the work here with the auto value when its minimizer never pays for a pool", async () => {
+    const { dir, entries } = writeLargeEntries();
+    const minify = (input) => ({ code: Object.values(input)[0] });
+
+    minify.getMinPoolInputSize = () => Number.POSITIVE_INFINITY;
+    compiler = getCompiler({ entry: entries });
+
+    new MinimizerPlugin({ minify, parallel: "auto" }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
+
+    removeEntries(dir, entries);
+  });
+
+  it("should not count an asset for a minimizer preferring the main thread toward the auto value", async () => {
+    const mainThread = (input) => ({ code: Object.values(input)[0] });
+
+    mainThread.prefersMainThread = () => true;
+
+    compiler = getCompiler({
+      entry: {
+        one: path.resolve(__dirname, "./fixtures/entry.js"),
+        two: path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({ minify: mainThread, parallel: "auto" }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
+  });
+
+  it("should not count an asset that stays here toward the auto value", async () => {
+    const inlineOnly = (input) => ({ code: Object.values(input)[0] });
+
+    inlineOnly.supportsWorker = () => false;
+    inlineOnly.filter = (name) => name.startsWith("two");
+
+    compiler = getCompiler({
+      entry: {
+        one: path.resolve(__dirname, "./fixtures/entry.js"),
+        two: path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({
+      minify: [MinimizerPlugin.terserMinify, inlineOnly],
+      parallel: "auto",
+    }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).not.toHaveBeenCalled();
+  });
+
+  it("should send only the minimizers that pay for the pool to it with the auto value", async () => {
+    const { dir, entries } = writeLargeEntries();
+    const here = [];
+    // Not serialized, as it stays here, so it may close over `here`
+    const small = (input) => {
+      const [[name, code]] = Object.entries(input);
+
+      here.push(name);
+
+      return { code };
+    };
+
+    small.filter = (name) => /small/.test(name);
+    small.getMinPoolInputSize = () => 1024 * 1024;
+
+    const large = (input) => ({ code: Object.values(input)[0] });
+
+    large.filter = (name) => !/small/.test(name);
+    large.getMinPoolInputSize = () => 384 * 1024;
+
+    compiler = getCompiler({
+      entry: {
+        ...entries,
+        "small-one": path.resolve(__dirname, "./fixtures/entry.js"),
+        "small-two": path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({ minify: [large, small], parallel: "auto" }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).toHaveBeenCalledTimes(1);
+    // Two assets go there, so there is nothing for a third worker
+    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
+      enableWorkerThreads: ENABLE_WORKER_THREADS,
+      numWorkers: 2,
+    });
+    expect(workerTransform).toHaveBeenCalledTimes(2);
+    expect(here).toHaveLength(2);
+    expect(here.every((name) => /small/.test(name))).toBe(true);
+
+    removeEntries(dir, entries);
+  });
+
+  it("should keep the work here with the auto value when only one worker is free", async () => {
+    const cores = jest
+      .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
+      .mockReturnValue(1);
+    const { dir, entries } = writeLargeEntries();
+
+    compiler = getCompiler({ entry: entries });
+
+    try {
+      new MinimizerPlugin({ parallel: "auto" }).apply(compiler);
+    } finally {
+      cores.mockRestore();
+    }
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    // One worker would only move the work off a main thread that then waits.
+    expect(Worker).not.toHaveBeenCalled();
+
+    removeEntries(dir, entries);
+  });
+});
+
+describe("selectPoolAssets", () => {
+  const asset = (name, size, ...matched) => ({ name, size, matched });
+  const select = (assets, sizes, workers = 3) => [
+    ...selectPoolAssets(assets, sizes, workers),
+  ];
+
+  it("should select assets once their minimizer pays for the pool", () => {
+    const six = (size) =>
+      ["a", "b", "c", "d", "e", "f"].map((name) => asset(name, size, 0));
+
+    expect(select(six(16), [100])).toEqual([]);
+    expect(select(six(17), [100])).toHaveLength(6);
+  });
+
+  it("should weigh each minimizer on its own", () => {
+    const assets = [
+      asset("a.js", 200, 0),
+      asset("b.js", 200, 0),
+      asset("a.css", 200, 1),
+      asset("b.css", 200, 1),
+    ];
+
+    expect(select(assets, [100, 1000])).toEqual(["a.js", "b.js"]);
+    // neither pays, though together they are past one cutoff
+    expect(select(assets, [400, 400])).toEqual([]);
+  });
+
+  it("should not wait on a pool for one large asset", () => {
+    expect(
+      select(
+        [asset("a", 1000, 0), asset("b", 10, 0), asset("c", 10, 0)],
+        [100],
+      ),
+    ).toEqual([]);
+  });
+
+  it("should not select for one asset or one worker", () => {
+    expect(select([asset("a", 1000, 0)], [100])).toEqual([]);
+    expect(select([asset("a", 1000, 0)], [undefined])).toEqual([]);
+    expect(
+      select([asset("a", 1000, 0), asset("b", 1000, 0)], [100], 1),
+    ).toEqual([]);
+  });
+
+  it("should add up minimizers that run one after another", () => {
+    const assets = [asset("a", 80, 0, 1), asset("b", 80, 0, 1)];
+
+    expect(select(assets, [200, 100])).toHaveLength(2);
+    expect(select(assets, [Infinity, 200])).toEqual([]);
+    expect(select(assets, [Infinity, undefined])).toHaveLength(2);
+  });
+
+  it("should never select for a minimizer that never pays", () => {
+    expect(
+      select([asset("a", 1e9, 0), asset("b", 1e9, 0)], [Infinity]),
+    ).toEqual([]);
   });
 });
 

@@ -573,6 +573,10 @@ type MinimizeFunctionHelpers = {
    */
   prefersMainThread?: (() => boolean | undefined) | undefined;
   /**
+   * how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing gets the pool for 2 assets or more, since nothing says it is fast enough to go without
+   */
+  getMinPoolInputSize?: (() => number | undefined) | undefined;
+  /**
    * true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
    */
   supportsBinary?: (() => boolean | undefined) | undefined;
@@ -697,7 +701,7 @@ type ThreadsCompiler<T> = {
     run(method: "transform", options: string): Promise<MinimizedResult>;
   };
 };
-type Parallel = undefined | boolean | number;
+type Parallel = undefined | boolean | "auto" | number;
 /**
  * A generator is the function itself: nothing `require`s one in a worker, and
  * the schema takes no module path for it.

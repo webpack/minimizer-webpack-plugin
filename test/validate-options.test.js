@@ -144,6 +144,10 @@ describe("validation", () => {
     }).not.toThrow();
 
     expect(() => {
+      createCompiler({ parallel: "auto" });
+    }).not.toThrow();
+
+    expect(() => {
       createCompiler({ parallel: "2" });
     }).toThrowErrorMatchingSnapshot();
 

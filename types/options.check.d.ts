@@ -2,7 +2,7 @@ export = o;
 declare function o(
   i: any,
   {
-    instancePath: t,
+    instancePath: l,
     parentData,
     parentDataProperty,
     rootData,

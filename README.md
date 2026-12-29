@@ -222,7 +222,7 @@ module.exports = {
 Type:
 
 ```ts
-type parallel = boolean | number;
+type parallel = boolean | "auto" | number;
 ```
 
 Default: `true`
@@ -256,6 +256,49 @@ module.exports = {
     minimizer: [
       new MinimizerPlugin({
         parallel: true,
+      }),
+    ],
+  },
+};
+```
+
+#### `"auto"`
+
+Run in parallel only where it saves enough time to be worth the memory a pool takes.
+
+With `"auto"`, each minimizer gets the pool only where it is clearly faster there. A worker has to load a minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
+
+| Minimizer            | Main thread up to |
+| :------------------- | ----------------: |
+| `uglifyJsMinify`     |           128 KiB |
+| `terserMinify`       |             1 MiB |
+| `htmlMinifierTerser` |             2 MiB |
+| `cssoMinify`         |             2 MiB |
+| `svgoMinify`         |             3 MiB |
+| `cssnanoMinify`      |             6 MiB |
+| `cleanCssMinify`     |             6 MiB |
+| `lightningCssMinify` |            always |
+| `minifyHtmlNode`     |            always |
+
+The choice is made for each minimizer on its own, so a build can use both:
+
+- Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
+- One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset or a single free CPU.
+- A minimizer that declares nothing, a custom function included, gets the pool for 2 assets or more.
+- A minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays on the main thread.
+- With `experiments.threads` the pool is shared and already warm, so everything goes to it.
+
+`true` and a number send everything to the pool, as before.
+
+**webpack.config.js**
+
+```js
+module.exports = {
+  optimization: {
+    minimize: true,
+    minimizer: [
+      new MinimizerPlugin({
+        parallel: "auto",
       }),
     ],
   },
