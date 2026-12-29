@@ -573,7 +573,7 @@ type MinimizeFunctionHelpers = {
    */
   prefersMainThread?: (() => boolean | undefined) | undefined;
   /**
-   * how many bytes of input this minimizer takes, measured, before a worker pool it starts cold is faster than the main thread. Only `parallel: "auto"` reads it. A minimizer that declares nothing always gets the pool, since nothing says it is fast enough to go without
+   * how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing gets the pool for 2 assets or more, since nothing says it is fast enough to go without
    */
   getMinPoolInputSize?: (() => number | undefined) | undefined;
   /**

@@ -266,7 +266,7 @@ module.exports = {
 
 Run in parallel only where it is faster than the main thread.
 
-With `"auto"`, the pool starts only where it can win: two or more assets to minify, at least two free CPUs, and enough input for the minimizers in use. Threads start, load the minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
+With `"auto"`, each minimizer gets the pool only where it wins there. A worker has to load a minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
 
 | Minimizer            | Main thread up to |
 | :------------------- | ----------------: |
@@ -280,7 +280,15 @@ With `"auto"`, the pool starts only where it can win: two or more assets to mini
 | `lightningCssMinify` |            always |
 | `minifyHtmlNode`     |            always |
 
-Each asset counts its size against the cutoff of the minimizer it goes to, so a build mixing them adds up. A minimizer that declares nothing, a custom function included, gets the pool whenever there are 2+ assets for it and 2+ free CPUs. An asset for a minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays here and does not count. `true` and a number start the pool as before.
+The choice is made for each minimizer on its own, so a build can use both:
+
+- Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
+- One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset or a single free CPU.
+- A minimizer that declares nothing, a custom function included, gets the pool for 2 assets or more.
+- A minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays on the main thread.
+- With `experiments.threads` the pool is shared and already warm, so everything goes to it.
+
+`true` and a number send everything to the pool, as before.
 
 **webpack.config.js**
 

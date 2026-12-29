@@ -259,6 +259,67 @@ const notSettled = Symbol("not-settled");
  * @typedef {() => Promise<T>} Task
  */
 
+// What a cold pool costs, in units of `getMinPoolInputSize`: that is measured
+// where 3 workers taking 1/3 of the work each only break even.
+const POOL_COST = 2 / 3;
+
+/**
+ * The assets `parallel: "auto"` sends to a cold pool. A worker loads and warms
+ * up each minimizer it runs, so each has to pay for that with its own assets:
+ * what the others bring does not make it cheaper, and the main thread is free
+ * to run the rest meanwhile. Workers finish no sooner than the largest asset,
+ * so what they save is the time beside that one.
+ * @param {{ name: string, size: number, matched: number[] }[]} assets assets that can run on a worker, with the minimizers each goes to
+ * @param {(number | undefined)[]} minPoolInputSizes what each minimizer declares
+ * @param {number} workers how many workers there may be
+ * @returns {Set<string>} names of the assets to send
+ */
+function selectPoolAssets(assets, minPoolInputSizes, workers) {
+  /** @type {Map<string, { names: string[], work: number, largest: number, measured: boolean }>} */
+  const groups = new Map();
+
+  for (const { name, size, matched } of assets) {
+    const key = matched.join();
+    let group = groups.get(key);
+
+    if (!group) {
+      group = {
+        names: [],
+        work: 0,
+        largest: 0,
+        measured: matched.every((i) => Boolean(minPoolInputSizes[i])),
+      };
+      groups.set(key, group);
+    }
+
+    // One after another over the same asset, so their time adds up
+    const work = matched.reduce(
+      (sum, i) => sum + size / /** @type {number} */ (minPoolInputSizes[i]),
+      0,
+    );
+
+    group.names.push(name);
+    group.work += work;
+    group.largest = Math.max(group.largest, work);
+  }
+
+  /** @type {Set<string>} */
+  const selected = new Set();
+
+  for (const { names, work, largest, measured } of groups.values()) {
+    const running = Math.min(names.length, workers);
+
+    if (
+      running > 1 &&
+      (!measured || work - Math.max(largest, work / running) >= POOL_COST)
+    ) {
+      for (const name of names) selected.add(name);
+    }
+  }
+
+  return selected;
+}
+
 /**
  * Run tasks with limited concurrency.
  * @template T
@@ -4156,6 +4217,7 @@ module.exports = {
   readPreset,
   replaceExtension,
   ruleBody,
+  selectPoolAssets,
   sharpGenerate,
   sharpMinify,
   svgoMinify,

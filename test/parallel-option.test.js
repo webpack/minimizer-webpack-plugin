@@ -8,7 +8,7 @@ import { canMinifyByPath } from "../src/implementation.js";
 import MinimizerPlugin from "../src/index";
 import { minify as minifyWorker, transform } from "../src/minify.js";
 import serialize from "../src/serialize-javascript.js";
-import { terserMinify } from "../src/utils.js";
+import { selectPoolAssets, terserMinify } from "../src/utils.js";
 
 import {
   compile,
@@ -643,6 +643,54 @@ describe("parallel option", () => {
     expect(Worker).not.toHaveBeenCalled();
   });
 
+  it("should send only the minimizers that pay for the pool to it with the auto value", async () => {
+    const { dir, entries } = writeLargeEntries();
+    const here = [];
+    // Not serialized, as it stays here, so it may close over `here`
+    const small = (input) => {
+      const [[name, code]] = Object.entries(input);
+
+      here.push(name);
+
+      return { code };
+    };
+
+    small.filter = (name) => /small/.test(name);
+    small.getMinPoolInputSize = () => 1024 * 1024;
+
+    const large = (input) => ({ code: Object.values(input)[0] });
+
+    large.filter = (name) => !/small/.test(name);
+    large.getMinPoolInputSize = () => 384 * 1024;
+
+    compiler = getCompiler({
+      entry: {
+        ...entries,
+        "small-one": path.resolve(__dirname, "./fixtures/entry.js"),
+        "small-two": path.resolve(__dirname, "./fixtures/entry.js"),
+      },
+    });
+
+    new MinimizerPlugin({ minify: [large, small], parallel: "auto" }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(Worker).toHaveBeenCalledTimes(1);
+    // Two assets go there, so there is nothing for a third worker
+    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
+      enableWorkerThreads: ENABLE_WORKER_THREADS,
+      numWorkers: 2,
+    });
+    expect(workerTransform).toHaveBeenCalledTimes(2);
+    expect(here).toHaveLength(2);
+    expect(here.every((name) => /small/.test(name))).toBe(true);
+
+    removeEntries(dir, entries);
+  });
+
   it("should keep the work here with the auto value when only one worker is free", async () => {
     const cores = jest
       .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
@@ -664,6 +712,65 @@ describe("parallel option", () => {
     expect(Worker).not.toHaveBeenCalled();
 
     removeEntries(dir, entries);
+  });
+});
+
+describe("selectPoolAssets", () => {
+  const asset = (name, size, ...matched) => ({ name, size, matched });
+  const select = (assets, sizes, workers = 3) => [
+    ...selectPoolAssets(assets, sizes, workers),
+  ];
+
+  it("should select assets once their minimizer pays for the pool", () => {
+    const six = (size) =>
+      ["a", "b", "c", "d", "e", "f"].map((name) => asset(name, size, 0));
+
+    expect(select(six(16), [100])).toEqual([]);
+    expect(select(six(17), [100])).toHaveLength(6);
+  });
+
+  it("should weigh each minimizer on its own", () => {
+    const assets = [
+      asset("a.js", 200, 0),
+      asset("b.js", 200, 0),
+      asset("a.css", 200, 1),
+      asset("b.css", 200, 1),
+    ];
+
+    expect(select(assets, [100, 1000])).toEqual(["a.js", "b.js"]);
+    // neither pays, though together they are past one cutoff
+    expect(select(assets, [400, 400])).toEqual([]);
+  });
+
+  it("should not wait on a pool for one large asset", () => {
+    expect(
+      select(
+        [asset("a", 1000, 0), asset("b", 10, 0), asset("c", 10, 0)],
+        [100],
+      ),
+    ).toEqual([]);
+  });
+
+  it("should not select for one asset or one worker", () => {
+    expect(select([asset("a", 1000, 0)], [100])).toEqual([]);
+    expect(select([asset("a", 1000, 0)], [undefined])).toEqual([]);
+    expect(
+      select([asset("a", 1000, 0), asset("b", 1000, 0)], [100], 1),
+    ).toEqual([]);
+  });
+
+  it("should add up minimizers that run one after another", () => {
+    const assets = [asset("a", 80, 0, 1), asset("b", 80, 0, 1)];
+
+    expect(select(assets, [200, 100])).toHaveLength(2);
+    expect(select(assets, [Infinity, 200])).toEqual([]);
+    expect(select(assets, [Infinity, undefined])).toHaveLength(2);
+  });
+
+  it("should never select for a minimizer that never pays", () => {
+    expect(
+      select([asset("a", 1e9, 0), asset("b", 1e9, 0)], [Infinity]),
+    ).toEqual([]);
   });
 });
 

@@ -1,4 +1,3 @@
-export type Task<T> = () => Promise<T>;
 export type QueryParameter = {
   spellings: string[];
   group: string;
@@ -19,6 +18,7 @@ export type RawSourceMap = import("./index.js").RawSourceMap;
 export type EXPECTED_OBJECT = import("./index.js").EXPECTED_OBJECT;
 export type EXPECTED_ANY = import("./index.js").EXPECTED_ANY;
 export type ExtractedComments = string[];
+export type Task<T> = () => Promise<T>;
 /**
  * A bag of parameters: whatever a table's `name`s are, read off a query or set
  * in `minimizerOptions`.
@@ -683,6 +683,26 @@ export function replaceExtension(name: string, extension: string): string;
  */
 export function ruleBody(answered: string | undefined): string | undefined;
 /**
+ * The assets `parallel: "auto"` sends to a cold pool. A worker loads and warms
+ * up each minimizer it runs, so each has to pay for that with its own assets:
+ * what the others bring does not make it cheaper, and the main thread is free
+ * to run the rest meanwhile. Workers finish no sooner than the largest asset,
+ * so what they save is the time beside that one.
+ * @param {{ name: string, size: number, matched: number[] }[]} assets assets that can run on a worker, with the minimizers each goes to
+ * @param {(number | undefined)[]} minPoolInputSizes what each minimizer declares
+ * @param {number} workers how many workers there may be
+ * @returns {Set<string>} names of the assets to send
+ */
+export function selectPoolAssets(
+  assets: {
+    name: string;
+    size: number;
+    matched: number[];
+  }[],
+  minPoolInputSizes: (number | undefined)[],
+  workers: number,
+): Set<string>;
+/**
  * Re-encode an image as another format with `sharp`, renaming it to match.
  *
  * The format is asked for by the asset's own name — `?as=webp` — or by the one
@@ -990,10 +1010,6 @@ export namespace terserMinify {
    */
   function filter(name: string): boolean;
 }
-/**
- * @template T
- * @typedef {() => Promise<T>} Task
- */
 /**
  * Run tasks with limited concurrency.
  * @template T
