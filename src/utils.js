@@ -302,7 +302,8 @@ function selectPoolAssets(assets, getMinPoolInputSize, workers) {
 
     const saved = total - Math.max(largest, total / running);
     // One after another over the same asset, so their time adds up. One that
-    // declares nothing divides by 0, which always pays.
+    // declares nothing divides by 0, which pays
+    // unless there is nothing to save.
     let gain = 0;
 
     for (const i of matched) {
