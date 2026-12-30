@@ -542,6 +542,7 @@ class MinimizerPlugin {
 
     // TODO handle json and etc in the next major release
     // TODO make `minimizer` option instead `minify` and `terserOptions` in the next major release, also rename `terserMinify` to `terserMinimize`
+    // TODO make `parallel: "auto"` the default instead of `true` in the next major release
     const {
       minify: declaredMinify,
       minimizerOptions,
