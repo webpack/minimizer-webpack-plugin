@@ -251,7 +251,7 @@ const toSourceMapSource = (
  * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
- * @property {() => number | undefined=} getMinPoolInputSize how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing gets the pool for 2 assets or more, since nothing says it is fast enough to go without
+ * @property {(workers: number) => number | undefined=} getMinPoolInputSize how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing gets the pool for 2 assets or more, since nothing says it is fast enough to go without. It is given how many workers the pool may run, for one that pays sooner on a machine with more of them
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
  * @property {(name: string, info?: AssetInfo) => boolean | undefined=} filter return true when the minimizer supports the asset, otherwise false. When an array of minimizers is configured, each asset is dispatched only to the minimizers whose `filter` accepts it. Assets rejected by every minimizer in the array are skipped entirely.
  * @property {() => string[] | undefined=} getTypes the languages this minimizer minifies, e.g. `["css"]`. Source that carries no filename — what a module embeds in another language's output — is dispatched by this rather than by `test` / `filter`, and a minimizer that declares nothing is never handed any
@@ -1002,6 +1002,10 @@ class MinimizerPlugin {
     const useCompilerWorker =
       typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
         "function" && workerThreadsAvailable;
+    const assetsForPool = assetsForMinify.filter(
+      ({ output, matched }) =>
+        !output && matched.every((i) => workerCapable[i]),
+    );
     // `experiments.threads` is shared and warm, so there is no pool to weigh.
     const poolAssets =
       this.options.parallel === "auto" &&
@@ -1013,19 +1017,19 @@ class MinimizerPlugin {
         ).threads
       )
         ? selectPoolAssets(
-            assetsForMinify
-              .filter(
-                ({ output, matched }) =>
-                  !output && matched.every((i) => workerCapable[i]),
-              )
-              .map(({ name, inputSource, matched }) => ({
-                name,
-                size: inputSource.size(),
-                matched,
-              })),
+            assetsForPool.map(({ name, inputSource, matched }) => ({
+              name,
+              size: inputSource.size(),
+              matched,
+            })),
             minimizerSlots.map(({ fn }) =>
               typeof fn.getMinPoolInputSize === "function"
-                ? fn.getMinPoolInputSize()
+                ? fn.getMinPoolInputSize(
+                    Math.min(
+                      assetsForPool.length,
+                      optimizeOptions.availableNumberOfCores,
+                    ),
+                  )
                 : undefined,
             ),
             optimizeOptions.availableNumberOfCores,
