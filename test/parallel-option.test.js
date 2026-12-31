@@ -111,13 +111,6 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(createWorker).toHaveBeenCalledTimes(1);
-    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
-      numWorkers: getParallelism() - 1,
-    });
-    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
-    expect(createWorker.minify).not.toHaveBeenCalled();
-
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
@@ -289,12 +282,6 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(createWorker).toHaveBeenCalledTimes(1);
-    expect(createWorker).toHaveBeenLastCalledWith(workerPath, {
-      numWorkers: getParallelism() - 1,
-    });
-    expect(createWorker.transform).toHaveBeenCalledTimes(countScripts(stats));
-
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
@@ -417,6 +404,28 @@ describe("parallel option", () => {
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
+  });
+
+  it.each([
+    ["not specified", {}],
+    ["undefined", { parallel: undefined }],
+  ])("should be auto when a value is %s", async (name, options) => {
+    const minimizer = MinimizerPlugin.terserMinimize;
+
+    new MinimizerPlugin({ minimizer, ...options }).apply(compiler);
+
+    expect(getErrors(await compile(compiler))).toEqual([]);
+    expect(createWorker).not.toHaveBeenCalled();
+
+    const { dir, entries } = writeLargeEntries();
+
+    compiler = getCompiler({ entry: entries });
+    new MinimizerPlugin({ minimizer, ...options }).apply(compiler);
+
+    expect(getErrors(await compile(compiler))).toEqual([]);
+    expect(createWorker).toHaveBeenCalledTimes(1);
+
+    removeEntries(dir, entries);
   });
 
   it('should keep a small build here with the "auto" value', async () => {

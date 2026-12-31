@@ -504,7 +504,6 @@ class MinimizerPlugin {
       /** @type {PluginOptions<T>} */
       (options || {});
 
-    // TODO make `parallel: "auto"` the default instead of `true` in the next major release
     const {
       minimizer,
       // Only the default minimizers read more than JavaScript: one written
@@ -513,7 +512,7 @@ class MinimizerPlugin {
         ? DEFAULT_TEST
         : /^[^?#]*\.[cm]?js(?:[?#].*)?$/i,
       extractComments = true,
-      parallel = true,
+      parallel = "auto",
       include,
       exclude,
       generate,

@@ -84,7 +84,7 @@ describe("compiler.worker", () => {
 
       const compiler = getCompiler();
 
-      applyWithCores(new MinimizerPlugin(), compiler);
+      applyWithCores(new MinimizerPlugin({ parallel: true }), compiler);
 
       try {
         const stats = await compile(compiler);
@@ -121,6 +121,7 @@ describe("compiler.worker", () => {
       applyWithCores(
         new MinimizerPlugin({
           minimizer: require.resolve("./fixtures/minify-thread.js"),
+          parallel: true,
         }),
         compiler,
       );
@@ -152,7 +153,7 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin(), compiler);
+        applyWithCores(new MinimizerPlugin({ parallel: true }), compiler);
 
         const stats = await compile(compiler);
 
@@ -200,7 +201,10 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-        applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
+        applyWithCores(
+          new MinimizerPlugin({ minimizer: impl, parallel: true }),
+          compiler,
+        );
 
         const stats = await compile(compiler);
 
@@ -233,7 +237,10 @@ describe("compiler.worker", () => {
 
         Object.assign(compiler, { worker });
 
-        applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
+        applyWithCores(
+          new MinimizerPlugin({ minimizer: impl, parallel: true }),
+          compiler,
+        );
 
         const stats = await compile(compiler);
 
@@ -280,7 +287,10 @@ describe("compiler.worker", () => {
 
           Object.assign(compiler, { worker: jest.fn(() => ({ run })) });
 
-          applyWithCores(new MinimizerPlugin({ minimizer: impl }), compiler);
+          applyWithCores(
+            new MinimizerPlugin({ minimizer: impl, parallel: true }),
+            compiler,
+          );
 
           const stats = await compile(compiler);
 
@@ -304,6 +314,7 @@ describe("compiler.worker", () => {
           applyWithCores(
             new MinimizerPlugin({
               minimizer: [MinimizerPlugin.terserMinimize, impl],
+              parallel: true,
             }),
             compiler,
           );
@@ -334,7 +345,7 @@ describe("compiler.worker", () => {
         Object.assign(compiler, { worker });
 
         applyWithCores(
-          new MinimizerPlugin({ minimizer: [outer, native] }),
+          new MinimizerPlugin({ minimizer: [outer, native], parallel: true }),
           compiler,
         );
 

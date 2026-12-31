@@ -230,7 +230,7 @@ Type:
 type parallel = boolean | "auto" | number;
 ```
 
-Default: `true`
+Default: `"auto"`
 
 Use worker threads to improve the build speed.
 
@@ -249,7 +249,7 @@ Some minimizers run in the webpack process instead:
 
 > **Note**
 >
-> Parallelization can speedup your build significantly and is therefore **highly recommended**.
+> Parallelization can speed up a build significantly. The default, [`"auto"`](#auto), uses it where it pays off.
 
 > **Warning**
 >
@@ -257,7 +257,7 @@ Some minimizers run in the webpack process instead:
 
 #### `boolean`
 
-Enable/disable worker threads.
+Send everything to worker threads, or nothing.
 
 **webpack.config.js**
 
@@ -297,6 +297,7 @@ The choice is made for each minimizer on its own, so a build can use both:
 - Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
 - One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset or a single free CPU.
 - A minimizer that declares nothing, a custom function included, gets the pool for 2 assets or more.
+- webpack's own minimizers set theirs in webpack itself. Where the installed version sets none, they get the pool for 2 assets or more.
 - `getMinPoolInputSize(workers)` is given how many workers its own assets may run on, so a minimizer can ask for less input on a machine with more CPUs.
 - A minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays on the main thread.
 - With `experiments.threads` the pool is shared and already warm, so everything goes to it.
@@ -3006,6 +3007,7 @@ module.exports = {
 | `minimizerOptions`, `terserOptions`                                  | `options` on the minimizer                                                                                  |
 | `generatorOptions`                                                   | `options` on the generator                                                                                  |
 | `MinimizerPlugin.terserMinify`                                       | `MinimizerPlugin.terserMinimize`                                                                            |
+| `parallel` is `true` by default                                      | `parallel` is [`"auto"`](#auto) by default: set `true` to send everything to worker threads                 |
 | `jest-worker` processes or threads                                   | webpack's worker threads only                                                                               |
 | `supportsWorkerThreads()` on a minimizer                             | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread                         |
 | `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning                                    |
