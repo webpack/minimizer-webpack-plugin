@@ -97,61 +97,58 @@ function nameImplementation(implementation) {
   );
 }
 
+// What a structured clone, which a worker thread is handed, keeps as it is.
+const CLONED = new Set([
+  "[object RegExp]",
+  "[object Date]",
+  "[object Map]",
+  "[object Set]",
+  "[object Uint8Array]",
+]);
+
 /**
- * Whether a value holds a function anywhere inside it. A worker reached by
- * module path is handed the payload as it is, and a structured clone throws on
- * one rather than dropping it.
+ * Whether a value reaches a worker as it is. One reached by module path is
+ * handed the payload itself: a thread through a structured clone, which throws
+ * on a function or a `URL`, and a child process through JSON, which also turns
+ * a `RegExp` or a `Map` into an empty object. Anything not known to survive is
+ * left to `transform`, whose serializer writes it as source.
  * @param {unknown} value what a worker would be handed
+ * @param {boolean} threads whether the worker is a thread
  * @param {Set<unknown>=} seen values already walked
- * @returns {boolean} true when a function is in there
+ * @returns {boolean} true when nothing in there is lost
  */
-function holdsFunction(value, seen = new Set()) {
-  if (typeof value === "function") {
-    return true;
+function reachesWorker(value, threads, seen = new Set()) {
+  if (value === null || typeof value !== "object") {
+    return typeof value === "bigint" ||
+      (typeof value === "number" && !Number.isFinite(value))
+      ? threads
+      : typeof value !== "function" && typeof value !== "symbol";
   }
 
-  if (!value || typeof value !== "object" || seen.has(value)) {
-    return false;
+  if (seen.has(value)) {
+    return true;
   }
 
   seen.add(value);
 
-  // A structured clone carries a `Map` or a `Set` but not what it holds, and
-  // neither answers to `Object.values`.
-  if (value instanceof Map) {
-    return [...value].some(
-      ([key, one]) => holdsFunction(key, seen) || holdsFunction(one, seen),
+  // Read off the tag, as a config evaluated in another realm has its own classes.
+  const tag = Object.prototype.toString.call(value);
+
+  if (CLONED.has(tag)) {
+    return (
+      threads &&
+      (!(tag === "[object Map]" || tag === "[object Set]") ||
+        [.../** @type {Iterable<unknown>} */ (value)].every((one) =>
+          reachesWorker(one, threads, seen),
+        ))
     );
   }
 
-  if (value instanceof Set) {
-    return [...value].some((one) => holdsFunction(one, seen));
-  }
-
-  return Object.values(/** @type {Record<string, unknown>} */ (value)).some(
-    (one) => holdsFunction(one, seen),
-  );
-}
-
-/**
- * Whether a value holds a `RegExp`, a `Map` or a `Set` anywhere inside it.
- * Child-process workers use the default process IPC serializer, JSON, which
- * turns each of them into an empty object.
- * @param {unknown} value what a worker would be handed
- * @param {Set<unknown>=} seen values already walked
- * @returns {boolean} true when JSON would lose something in there
- */
-function holdsWhatJsonLoses(value, seen = new Set()) {
-  if (value instanceof RegExp || value instanceof Map || value instanceof Set) {
-    return true;
-  }
-  if (!value || typeof value !== "object" || seen.has(value)) {
-    return false;
-  }
-  seen.add(value);
-
-  return Object.values(/** @type {Record<string, unknown>} */ (value)).some(
-    (one) => holdsWhatJsonLoses(one, seen),
+  return (
+    (tag === "[object Object]" || tag === "[object Array]") &&
+    Object.values(/** @type {Record<string, unknown>} */ (value)).every((one) =>
+      reachesWorker(one, threads, seen),
+    )
   );
 }
 
@@ -182,19 +179,14 @@ function canMinifyByPath(options, capabilities = {}) {
     return false;
   }
 
+  const threads = capabilities.enableWorkerThreads !== false;
+
   // `extractComments` and a minimizer's own options both take functions, and
   // those only ever reached a worker as source.
   if (
-    holdsFunction(options.extractComments) ||
-    holdsFunction(options.minimizer.options) ||
-    holdsFunction(options.info)
-  ) {
-    return false;
-  }
-  if (
-    capabilities.enableWorkerThreads === false &&
-    (holdsWhatJsonLoses(options.extractComments) ||
-      holdsWhatJsonLoses(options.minimizer.options))
+    !reachesWorker(options.extractComments, threads) ||
+    !reachesWorker(options.minimizer.options, threads) ||
+    !reachesWorker(options.info, threads)
   ) {
     return false;
   }
@@ -203,13 +195,7 @@ function canMinifyByPath(options, capabilities = {}) {
     return true;
   }
 
-  if (holdsFunction(options.embedded.options)) {
-    return false;
-  }
-  if (
-    capabilities.enableWorkerThreads === false &&
-    holdsWhatJsonLoses(options.embedded.options)
-  ) {
+  if (!reachesWorker(options.embedded.options, threads)) {
     return false;
   }
 

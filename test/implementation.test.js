@@ -1,3 +1,5 @@
+/* global BigInt */
+
 import path from "path";
 
 import {
@@ -199,6 +201,11 @@ describe("canMinifyByPath", () => {
     ["RegExp", /license/i],
     ["Map", new Map([["one", "two"]])],
     ["Set", new Set(["one"])],
+    ["Date", new Date(0)],
+    ["Buffer", Buffer.from("one")],
+    ["URL", new URL("https://example.com")],
+    ["bigint", BigInt(1)],
+    ["Infinity", Infinity],
   ])(
     "should reject a %s option when the worker cannot transfer it",
     (name, value) => {
@@ -215,6 +222,34 @@ describe("canMinifyByPath", () => {
       ).toBe(false);
     },
   );
+
+  it.each([
+    ["URL", new URL("https://example.com")],
+    ["symbol", Symbol("one")],
+    ["function in a Set", new Set([() => true])],
+  ])("should reject a %s option on a worker thread", (name, value) => {
+    expect(
+      canMinifyByPath({
+        minimizer: { implementation: pathImpl, options: { nested: [value] } },
+      }),
+    ).toBe(false);
+  });
+
+  it("should allow what a worker thread is handed as it is", () => {
+    const options = {
+      date: new Date(0),
+      bytes: Buffer.from("one"),
+      big: BigInt(1),
+      passes: Infinity,
+      none: undefined,
+    };
+
+    options.self = options;
+
+    expect(
+      canMinifyByPath({ minimizer: { implementation: pathImpl, options } }),
+    ).toBe(true);
+  });
 
   it("should allow a RegExp option when the worker can transfer it", () => {
     expect(
