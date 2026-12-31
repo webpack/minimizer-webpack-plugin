@@ -134,15 +134,15 @@ function holdsFunction(value, seen = new Set()) {
 }
 
 /**
- * Whether a value holds a regular expression anywhere inside it.
- * Child-process workers on runtimes without worker threads use the default
- * process IPC serializer, which does not preserve regular expressions.
+ * Whether a value holds a `RegExp`, a `Map` or a `Set` anywhere inside it.
+ * Child-process workers use the default process IPC serializer, JSON, which
+ * turns each of them into an empty object.
  * @param {unknown} value what a worker would be handed
  * @param {Set<unknown>=} seen values already walked
- * @returns {boolean} true when a regular expression is in there
+ * @returns {boolean} true when JSON would lose something in there
  */
-function holdsRegExp(value, seen = new Set()) {
-  if (value instanceof RegExp) {
+function holdsWhatJsonLoses(value, seen = new Set()) {
+  if (value instanceof RegExp || value instanceof Map || value instanceof Set) {
     return true;
   }
   if (!value || typeof value !== "object" || seen.has(value)) {
@@ -150,16 +150,8 @@ function holdsRegExp(value, seen = new Set()) {
   }
   seen.add(value);
 
-  if (value instanceof Map) {
-    return [...value].some(
-      ([key, one]) => holdsRegExp(key, seen) || holdsRegExp(one, seen),
-    );
-  }
-  if (value instanceof Set) {
-    return [...value].some((one) => holdsRegExp(one, seen));
-  }
   return Object.values(/** @type {Record<string, unknown>} */ (value)).some(
-    (one) => holdsRegExp(one, seen),
+    (one) => holdsWhatJsonLoses(one, seen),
   );
 }
 
@@ -201,8 +193,8 @@ function canMinifyByPath(options, capabilities = {}) {
   }
   if (
     capabilities.enableWorkerThreads === false &&
-    (holdsRegExp(options.extractComments) ||
-      holdsRegExp(options.minimizer.options))
+    (holdsWhatJsonLoses(options.extractComments) ||
+      holdsWhatJsonLoses(options.minimizer.options))
   ) {
     return false;
   }
@@ -216,7 +208,7 @@ function canMinifyByPath(options, capabilities = {}) {
   }
   if (
     capabilities.enableWorkerThreads === false &&
-    holdsRegExp(options.embedded.options)
+    holdsWhatJsonLoses(options.embedded.options)
   ) {
     return false;
   }

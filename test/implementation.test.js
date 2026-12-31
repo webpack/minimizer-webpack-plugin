@@ -195,19 +195,26 @@ describe("canMinifyByPath", () => {
     ).toBe(true);
   });
 
-  it("should reject a RegExp option when the worker cannot transfer it", () => {
-    expect(
-      canMinifyByPath(
-        {
-          minimizer: {
-            implementation: pathImpl,
-            options: { comments: /license/i },
+  it.each([
+    ["RegExp", /license/i],
+    ["Map", new Map([["one", "two"]])],
+    ["Set", new Set(["one"])],
+  ])(
+    "should reject a %s option when the worker cannot transfer it",
+    (name, value) => {
+      expect(
+        canMinifyByPath(
+          {
+            minimizer: {
+              implementation: pathImpl,
+              options: { nested: [value] },
+            },
           },
-        },
-        { enableWorkerThreads: false },
-      ),
-    ).toBe(false);
-  });
+          { enableWorkerThreads: false },
+        ),
+      ).toBe(false);
+    },
+  );
 
   it("should allow a RegExp option when the worker can transfer it", () => {
     expect(
