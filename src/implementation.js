@@ -103,7 +103,9 @@ const CLONED = new Set([
   "[object Date]",
   "[object Map]",
   "[object Set]",
-  "[object Uint8Array]",
+  "[object Error]",
+  "[object ArrayBuffer]",
+  "[object SharedArrayBuffer]",
 ]);
 
 /**
@@ -134,7 +136,7 @@ function reachesWorker(value, threads, seen = new Set()) {
   // Read off the tag, as a config evaluated in another realm has its own classes.
   const tag = Object.prototype.toString.call(value);
 
-  if (CLONED.has(tag)) {
+  if (CLONED.has(tag) || ArrayBuffer.isView(value)) {
     return (
       threads &&
       (!(tag === "[object Map]" || tag === "[object Set]") ||
