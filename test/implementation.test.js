@@ -235,6 +235,21 @@ describe("canMinifyByPath", () => {
     ).toBe(false);
   });
 
+  it("should reject what a worker cannot take in the embedded options", () => {
+    const withOptions = (options) => ({
+      minimizer: { implementation: pathImpl },
+      embedded: { implementation: [pathImpl], options: [options] },
+    });
+
+    expect(canMinifyByPath(withOptions({ passes: 2 }))).toBe(true);
+    expect(canMinifyByPath(withOptions({ keep: () => true }))).toBe(false);
+    expect(
+      canMinifyByPath(withOptions({ keep: /a/ }), {
+        enableWorkerThreads: false,
+      }),
+    ).toBe(false);
+  });
+
   it("should allow what a worker thread is handed as it is", () => {
     const options = {
       date: new Date(0),
