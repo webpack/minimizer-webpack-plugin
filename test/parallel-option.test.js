@@ -145,22 +145,7 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
-      numWorkers: getParallelism() - 1,
-    });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerTransform).not.toHaveBeenCalled();
-    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
-      {
-        path: require.resolve("../src/utils.js"),
-        export: "terserMinify",
-      },
-    ]);
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(Worker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -369,15 +354,7 @@ describe("parallel option", () => {
 
     const stats = await compile(compiler);
 
-    expect(Worker).toHaveBeenCalledTimes(1);
-    expect(Worker).toHaveBeenLastCalledWith(workerPath, {
-      enableWorkerThreads: ENABLE_WORKER_THREADS,
-      numWorkers: getParallelism() - 1,
-    });
-    expect(workerMinify).toHaveBeenCalledTimes(
-      Object.keys(stats.compilation.assets).length,
-    );
-    expect(workerEnd).toHaveBeenCalledTimes(1);
+    expect(Worker).not.toHaveBeenCalled();
 
     expect(readsAssets(compiler, stats)).toMatchSnapshot("assets");
     expect(getErrors(stats)).toMatchSnapshot("errors");
@@ -540,6 +517,35 @@ describe("parallel option", () => {
     // failure used to leave its workers running.
     expect(Worker).toHaveBeenCalledTimes(1);
     expect(workerEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["not specified", {}],
+    ["undefined", { parallel: undefined }],
+  ])("should be auto when a value is %s", async (name, options) => {
+    const { dir, entries } = writeLargeEntries();
+
+    compiler = getCompiler({ entry: entries });
+    new MinimizerPlugin(options).apply(compiler);
+
+    expect(getErrors(await compile(compiler))).toEqual([]);
+    expect(Worker).toHaveBeenCalledTimes(1);
+
+    removeEntries(dir, entries);
+  });
+
+  it("should keep a custom minimizer on a worker by default, one asset too", async () => {
+    compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/entry.js"),
+    });
+
+    new MinimizerPlugin({
+      minify: (input) => ({ code: Object.values(input)[0] }),
+    }).apply(compiler);
+
+    expect(getErrors(await compile(compiler))).toEqual([]);
+    expect(Worker).toHaveBeenCalledTimes(1);
+    expect(workerTransform).toHaveBeenCalledTimes(1);
   });
 
   it('should keep a small build here with the "auto" value', async () => {
@@ -823,10 +829,14 @@ describe("selectPoolAssets", () => {
 
   it("should not select for one asset or one worker", () => {
     expect(select([asset("a", 1000, 0)], [100])).toEqual([]);
-    expect(select([asset("a", 1000, 0)], [undefined])).toEqual([]);
     expect(
       select([asset("a", 1000, 0), asset("b", 1000, 0)], [100], 1),
     ).toEqual([]);
+  });
+
+  it("should always select for a minimizer that declares nothing", () => {
+    expect(select([asset("a", 1, 0)], [undefined])).toEqual(["a"]);
+    expect(select([asset("a", 1, 0, 1)], [Infinity, undefined])).toEqual(["a"]);
   });
 
   it("should add up minimizers that run one after another", () => {
@@ -842,7 +852,6 @@ describe("selectPoolAssets", () => {
     const assets = [
       ...["a", "b"].map((name) => asset(name, 100, 0)),
       ...["c", "d", "e", "f"].map((name) => asset(name, 100, 1)),
-      // alone, so there is nothing to ask
       asset("g", 100, 2),
     ];
 
@@ -859,6 +868,7 @@ describe("selectPoolAssets", () => {
     expect(given).toEqual([
       [0, 2],
       [1, 3],
+      [2, 1],
     ]);
   });
 

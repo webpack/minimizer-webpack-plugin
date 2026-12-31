@@ -297,19 +297,23 @@ function selectPoolAssets(assets, getMinPoolInputSize, workers) {
 
   for (const { names, total, largest, matched } of groups.values()) {
     const running = Math.min(names.length, workers);
-
-    if (running < 2) continue;
-
     const saved = total - Math.max(largest, total / running);
-    // One after another over the same asset, so their time adds up. One that
-    // declares nothing divides by 0, which pays
-    // unless there is nothing to save.
     let gain = 0;
 
+    // One after another over the same asset, so their time adds up.
     for (const i of matched) {
-      gain += saved / (getMinPoolInputSize(i, running) || 0);
+      const cutoff = getMinPoolInputSize(i, running);
+
+      // One that declares nothing may rely on what a worker gives it: its own
+      // copy of the options and globals, and `require` from this package.
+      gain +=
+        typeof cutoff === "undefined"
+          ? Number.POSITIVE_INFINITY
+          : saved / cutoff;
     }
 
+    // Nothing is saved for one asset or one worker, which a cutoff of 0 divides
+    // into `NaN`.
     if (gain >= POOL_COST) {
       for (const name of names) selected.add(name);
     }

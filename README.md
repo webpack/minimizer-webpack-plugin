@@ -225,7 +225,7 @@ Type:
 type parallel = boolean | "auto" | number;
 ```
 
-Default: `true`
+Default: `"auto"`
 
 Use multi-process parallel running to improve the build speed.
 
@@ -237,7 +237,7 @@ Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMini
 
 > **Note**
 >
-> Parallelization can speedup your build significantly and is therefore **highly recommended**.
+> Parallelization can speed up a build significantly. The default, [`"auto"`](#auto), uses it where it pays off.
 
 > **Warning**
 >
@@ -245,7 +245,7 @@ Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMini
 
 #### `boolean`
 
-Enable/disable multi-process parallel running.
+Send everything to the pool, or nothing.
 
 **webpack.config.js**
 
@@ -283,13 +283,13 @@ With `"auto"`, each minimizer gets the pool only where it is clearly faster ther
 The choice is made for each minimizer on its own, so a build can use both:
 
 - Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
-- One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset or a single free CPU.
-- A minimizer that declares nothing, a custom function included, gets the pool for 2 assets or more.
+- One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset.
+- A minimizer that declares nothing, a custom function included, always gets the pool, as with `true`.
 - `getMinPoolInputSize(workers)` is given how many workers its own assets may run on, so a minimizer can ask for less input on a machine with more CPUs.
 - A minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays on the main thread.
 - With `experiments.threads` the pool is shared and already warm, so everything goes to it.
 
-`true` and a number send everything to the pool, as before.
+`true` and a number send everything to the pool.
 
 **webpack.config.js**
 

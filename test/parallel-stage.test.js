@@ -112,6 +112,7 @@ describe("parallel across stages", () => {
   it("should keep one pool when `compress` minifies beside a worker minimizer", async () => {
     new MinimizerPlugin({
       minify: [terserMinify, MinimizerPlugin.compress],
+      parallel: true,
       minimizerOptions: [{}, { algorithm: "gzip" }],
     }).apply(compiler);
 
@@ -129,6 +130,7 @@ describe("parallel across stages", () => {
   it("should compress what the worker minified", async () => {
     new MinimizerPlugin({
       minify: [terserMinify, MinimizerPlugin.compress],
+      parallel: true,
       minimizerOptions: [{}, { algorithm: "gzip" }],
     }).apply(compiler);
 
@@ -162,6 +164,7 @@ describe("parallel across stages", () => {
   it("should start no pool for a generator", async () => {
     new MinimizerPlugin({
       minify: terserMinify,
+      parallel: true,
       generate: {
         implementation: MinimizerPlugin.compress,
         options: { algorithm: "gzip" },
@@ -189,7 +192,10 @@ describe("parallel across stages", () => {
     late.getStage = (compilation) =>
       compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER;
 
-    new MinimizerPlugin({ minify: [terserMinify, late] }).apply(compiler);
+    new MinimizerPlugin({
+      minify: [terserMinify, late],
+      parallel: true,
+    }).apply(compiler);
 
     const stats = await compile(compiler);
 
