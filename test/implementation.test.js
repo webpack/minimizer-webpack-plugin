@@ -252,6 +252,18 @@ describe("canMinifyByPath", () => {
     ).toBe(false);
   });
 
+  it("should reject an Error, whose cause a worker thread may not take", () => {
+    const error = new Error("one");
+
+    error.cause = () => true;
+
+    expect(
+      canMinifyByPath({
+        minimizer: { implementation: pathImpl, options: { error } },
+      }),
+    ).toBe(false);
+  });
+
   it("should allow what a worker thread is handed as it is", () => {
     const options = {
       date: new Date(0),
@@ -259,7 +271,6 @@ describe("canMinifyByPath", () => {
       words: new Uint16Array([1, 2]),
       view: new DataView(new ArrayBuffer(2)),
       buffer: new ArrayBuffer(2),
-      error: new TypeError("one"),
       big: BigInt(1),
       passes: Infinity,
       none: undefined,

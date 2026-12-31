@@ -103,7 +103,6 @@ const CLONED = new Set([
   "[object Date]",
   "[object Map]",
   "[object Set]",
-  "[object Error]",
   "[object ArrayBuffer]",
   "[object SharedArrayBuffer]",
 ]);
