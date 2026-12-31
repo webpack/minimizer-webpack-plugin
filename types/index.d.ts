@@ -561,6 +561,14 @@ type MinimizeFunctionHelpers = {
    */
   getMinimizerVersion?: (() => string | undefined) | undefined;
   /**
+   * the module this function is, for a worker to `require` rather than rebuild the function from its source. The module has to export this very function: a wrapper must not carry over the `path` of what it wraps
+   */
+  path?: string | undefined;
+  /**
+   * the name `path` exports this function under, where the module is not the function itself
+   */
+  export?: string | undefined;
+  /**
    * true when minimizer support worker threads, otherwise false
    */
   supportsWorkerThreads?: (() => boolean | undefined) | undefined;

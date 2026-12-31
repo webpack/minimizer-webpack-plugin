@@ -477,12 +477,26 @@ new MinimizerPlugin({
 });
 ```
 
+A function may name its own module instead, through a `path` property (and
+`export` for a named export). It is then called as it is in the webpack process
+and `require`d only by a worker. A wrapper must not copy the `path` of what it
+wraps, or a worker would run the wrapped function without it:
+
+```js
+// my-minifier.js
+const minify = async (input) => ({ code: Object.values(input)[0].trim() });
+
+minify.path = __filename;
+
+module.exports = minify;
+```
+
 The saving is per task, so it needs every minimizer of that task to be nameable:
-one written as a function anywhere in the list leaves the whole task on the
-source path, since that function has no other way across. So does a function
-anywhere in what the task carries — an `extractComments` callback, or a
-minimizer's own options holding one — because a required minimizer is handed
-the payload as it is, and a structured clone throws on a function.
+one written as a function with no `path` anywhere in the list leaves the whole
+task on the source path, since that function has no other way across. So does a
+function anywhere in what the task carries — an `extractComments` callback, or a
+minimizer's own options holding one — because a required minimizer is handed the
+payload as it is, and a structured clone throws on a function.
 
 `filter(name, info)` states which assets this minimizer is offered — return
 `false` to decline one, and anything else (`undefined` included) to accept. It

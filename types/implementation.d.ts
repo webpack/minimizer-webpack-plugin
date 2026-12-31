@@ -46,6 +46,16 @@ export function getImplementationModuleRef(
  */
 export function loadImplementation(implementation: unknown): MinimizerFn;
 /**
+ * Names each minify function that says which module it is, through its `path`
+ * (and `export`), so a worker can `require` it. Only a worker is given this:
+ * here the function is already loaded, and a `require` of it would make its
+ * module, and all it loads, a build dependency of the persistent cache.
+ * @template T
+ * @param {T} implementation one implementation or several
+ * @returns {T} the same, with a module path for each function that has one
+ */
+export function nameImplementation<T>(implementation: T): T;
+/**
  * The file `loadImplementation` would `require`, which is what tells two
  * references apart: a bare specifier and a file of that name are not one module.
  * @param {unknown} implementation a minify function, module path, or path ref

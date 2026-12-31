@@ -69,6 +69,35 @@ function loadImplementation(implementation) {
 }
 
 /**
+ * Names each minify function that says which module it is, through its `path`
+ * (and `export`), so a worker can `require` it. Only a worker is given this:
+ * here the function is already loaded, and a `require` of it would make its
+ * module, and all it loads, a build dependency of the persistent cache.
+ * @template T
+ * @param {T} implementation one implementation or several
+ * @returns {T} the same, with a module path for each function that has one
+ */
+function nameImplementation(implementation) {
+  if (Array.isArray(implementation)) {
+    return /** @type {T} */ (
+      /** @type {unknown} */ (implementation.map(nameImplementation))
+    );
+  }
+
+  if (typeof implementation !== "function") {
+    return implementation;
+  }
+
+  const { path, export: name } =
+    /** @type {Partial<ImplementationModuleRef>} */
+    (/** @type {unknown} */ (implementation));
+
+  return /** @type {T} */ (
+    getImplementationModuleRef({ path, export: name }) || implementation
+  );
+}
+
+/**
  * Whether a value holds a function anywhere inside it. A worker reached by
  * module path is handed the payload as it is, and a structured clone throws on
  * one rather than dropping it.
@@ -215,5 +244,6 @@ module.exports = {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  nameImplementation,
   resolveImplementationModule,
 };

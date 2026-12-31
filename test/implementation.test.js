@@ -4,6 +4,7 @@ import {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  nameImplementation,
 } from "../src/implementation.js";
 import { terserMinify } from "../src/utils.js";
 
@@ -95,6 +96,27 @@ describe("loadImplementation", () => {
     expect(() =>
       loadImplementation(require.resolve("../src/utils.js")),
     ).toThrow(/Minimizer module does not export a function/);
+  });
+});
+
+describe("nameImplementation", () => {
+  it("should name a function by its `path` and `export`", () => {
+    const whole = Object.assign(() => {}, { path: "/abs/whole.js" });
+    const named = Object.assign(() => {}, { path: "/abs/a.js", export: "b" });
+
+    expect(nameImplementation(whole)).toEqual({ path: "/abs/whole.js" });
+    expect(nameImplementation([whole, named])).toEqual([
+      { path: "/abs/whole.js" },
+      { path: "/abs/a.js", export: "b" },
+    ]);
+  });
+
+  it("should leave everything else as it is", () => {
+    const ref = { path: "/abs/a.js" };
+
+    expect(nameImplementation(terserMinify)).toBe(terserMinify);
+    expect(nameImplementation("/abs/a.js")).toBe("/abs/a.js");
+    expect(nameImplementation(ref)).toBe(ref);
   });
 });
 
