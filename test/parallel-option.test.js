@@ -837,6 +837,9 @@ describe("selectPoolAssets", () => {
   it("should always select for a minimizer that declares nothing", () => {
     expect(select([asset("a", 1, 0)], [undefined])).toEqual(["a"]);
     expect(select([asset("a", 1, 0, 1)], [Infinity, undefined])).toEqual(["a"]);
+    expect(select([asset("a", 1, 0, 1)], [0, undefined])).toEqual(["a"]);
+    expect(select([asset("a", 1, 0, 1)], [undefined, 0])).toEqual(["a"]);
+    expect(select([asset("a", 1, 0)], [0])).toEqual([]);
   });
 
   it("should add up minimizers that run one after another", () => {
