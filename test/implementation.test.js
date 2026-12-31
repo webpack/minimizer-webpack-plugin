@@ -1,9 +1,12 @@
+/* global BigInt */
+
 import path from "path";
 
 import {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  nameImplementation,
 } from "../src/implementation.js";
 import { terserMinify } from "../src/utils.js";
 
@@ -98,6 +101,27 @@ describe("loadImplementation", () => {
   });
 });
 
+describe("nameImplementation", () => {
+  it("should name a function by its `path` and `export`", () => {
+    const whole = Object.assign(() => {}, { path: "/abs/whole.js" });
+    const named = Object.assign(() => {}, { path: "/abs/a.js", export: "b" });
+
+    expect(nameImplementation(whole)).toEqual({ path: "/abs/whole.js" });
+    expect(nameImplementation([whole, named])).toEqual([
+      { path: "/abs/whole.js" },
+      { path: "/abs/a.js", export: "b" },
+    ]);
+  });
+
+  it("should leave everything else as it is", () => {
+    const ref = { path: "/abs/a.js" };
+
+    expect(nameImplementation(terserMinify)).toBe(terserMinify);
+    expect(nameImplementation("/abs/a.js")).toBe("/abs/a.js");
+    expect(nameImplementation(ref)).toBe(ref);
+  });
+});
+
 describe("canMinifyByPath", () => {
   const utilsPath = require.resolve("../src/utils.js");
   const pathImpl = { path: utilsPath, export: "terserMinify" };
@@ -173,18 +197,90 @@ describe("canMinifyByPath", () => {
     ).toBe(true);
   });
 
-  it("should reject a RegExp option when the worker cannot transfer it", () => {
-    expect(
-      canMinifyByPath(
-        {
-          minimizer: {
-            implementation: pathImpl,
-            options: { comments: /license/i },
+  it.each([
+    ["RegExp", /license/i],
+    ["Map", new Map([["one", "two"]])],
+    ["Set", new Set(["one"])],
+    ["Date", new Date(0)],
+    ["Buffer", Buffer.from("one")],
+    ["Uint16Array", new Uint16Array([1, 2])],
+    ["ArrayBuffer", new ArrayBuffer(2)],
+    ["URL", new URL("https://example.com")],
+    ["bigint", BigInt(1)],
+    ["Infinity", Infinity],
+  ])(
+    "should reject a %s option when the worker cannot transfer it",
+    (name, value) => {
+      expect(
+        canMinifyByPath(
+          {
+            minimizer: {
+              implementation: pathImpl,
+              options: { nested: [value] },
+            },
           },
-        },
-        { enableWorkerThreads: false },
-      ),
+          { enableWorkerThreads: false },
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it.each([
+    ["URL", new URL("https://example.com")],
+    ["symbol", Symbol("one")],
+    ["function in a Set", new Set([() => true])],
+  ])("should reject a %s option on a worker thread", (name, value) => {
+    expect(
+      canMinifyByPath({
+        minimizer: { implementation: pathImpl, options: { nested: [value] } },
+      }),
     ).toBe(false);
+  });
+
+  it("should reject what a worker cannot take in the embedded options", () => {
+    const withOptions = (options) => ({
+      minimizer: { implementation: pathImpl },
+      embedded: { implementation: [pathImpl], options: [options] },
+    });
+
+    expect(canMinifyByPath(withOptions({ passes: 2 }))).toBe(true);
+    expect(canMinifyByPath(withOptions({ keep: () => true }))).toBe(false);
+    expect(
+      canMinifyByPath(withOptions({ keep: /a/ }), {
+        enableWorkerThreads: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("should reject an Error, whose cause a worker thread may not take", () => {
+    const error = new Error("one");
+
+    error.cause = () => true;
+
+    expect(
+      canMinifyByPath({
+        minimizer: { implementation: pathImpl, options: { error } },
+      }),
+    ).toBe(false);
+  });
+
+  it("should allow what a worker thread is handed as it is", () => {
+    const options = {
+      date: new Date(0),
+      bytes: Buffer.from("one"),
+      words: new Uint16Array([1, 2]),
+      view: new DataView(new ArrayBuffer(2)),
+      buffer: new ArrayBuffer(2),
+      big: BigInt(1),
+      passes: Infinity,
+      none: undefined,
+    };
+
+    options.self = options;
+
+    expect(
+      canMinifyByPath({ minimizer: { implementation: pathImpl, options } }),
+    ).toBe(true);
   });
 
   it("should allow a RegExp option when the worker can transfer it", () => {

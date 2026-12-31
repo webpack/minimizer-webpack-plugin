@@ -6,6 +6,7 @@ const {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  nameImplementation,
   resolveImplementationModule,
 } = require("./implementation");
 const { minify } = require("./minify");
@@ -248,6 +249,8 @@ const toSourceMapSource = (
 /**
  * @typedef {object} MinimizeFunctionHelpers
  * @property {() => string | undefined=} getMinimizerVersion function that returns version of minimizer
+ * @property {string=} path the module this function is, for a worker to `require` rather than rebuild the function from its source. The module has to export this very function: a wrapper must not carry over the `path` of what it wraps
+ * @property {string=} export the name `path` exports this function under, where the module is not the function itself
  * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
@@ -1132,14 +1135,27 @@ class MinimizerPlugin {
       // module paths — including every entry on `embedded`, not just the
       // asset's matched subset. A mixed path + inline-function config keeps
       // the whole asset on `transform`.
+      const { minimizer, embedded } = options;
+      const named = {
+        ...options,
+        minimizer: {
+          ...minimizer,
+          implementation: nameImplementation(minimizer.implementation),
+        },
+        embedded: embedded && {
+          ...embedded,
+          implementation: nameImplementation(embedded.implementation),
+        },
+      };
+
       if (
-        canMinifyByPath(options, {
+        canMinifyByPath(named, {
           enableWorkerThreads:
             useCompilerWorker ||
             (enableWorkerThreads && workerThreadsAvailable),
         })
       ) {
-        return getWorker().minify(options);
+        return getWorker().minify(named);
       }
 
       return getWorker().transform(getSerializeJavascript()(options));

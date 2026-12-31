@@ -198,6 +198,38 @@ describe("parallel option", () => {
     ]);
   });
 
+  it("should minify by path when a function names its module", async () => {
+    const minify = require("./fixtures/minify-self-path.js");
+
+    new MinimizerPlugin({ parallel: true, minify }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(workerMinify).toHaveBeenCalled();
+    expect(workerTransform).not.toHaveBeenCalled();
+    expect(workerMinify.mock.calls[0][0].minimizer.implementation).toEqual([
+      { path: minify.path },
+    ]);
+    expect(
+      Object.values(readsAssets(compiler, stats)).every((code) =>
+        code.startsWith("/* self */"),
+      ),
+    ).toBe(true);
+  });
+
+  it("should call a function that names its module as it is with no worker", async () => {
+    const minify = Object.assign(
+      jest.fn(async (input) => ({ code: Object.values(input)[0] })),
+      { path: "/does/not/exist.js" },
+    );
+
+    new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+
+    expect(getErrors(await compile(compiler))).toEqual([]);
+    expect(minify).toHaveBeenCalledTimes(4);
+  });
+
   it("should use transform where one of several is an inline function", async () => {
     new MinimizerPlugin({
       parallel: true,
