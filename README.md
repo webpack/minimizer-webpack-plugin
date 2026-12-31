@@ -285,6 +285,7 @@ The choice is made for each minimizer on its own, so a build can use both:
 - Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
 - One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset or a single free CPU.
 - A minimizer that declares nothing, a custom function included, gets the pool for 2 assets or more.
+- `getMinPoolInputSize(workers)` is given how many workers its own assets may run on, so a minimizer can ask for less input on a machine with more CPUs.
 - A minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays on the main thread.
 - With `experiments.threads` the pool is shared and already warm, so everything goes to it.
 

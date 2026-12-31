@@ -689,7 +689,7 @@ export function ruleBody(answered: string | undefined): string | undefined;
  * to run the rest meanwhile. Workers finish no sooner than the largest asset,
  * so what they save is the time beside that one.
  * @param {{ name: string, size: number, matched: number[] }[]} assets assets that can run on a worker, with the minimizers each goes to
- * @param {(number | undefined)[]} minPoolInputSizes what each minimizer declares
+ * @param {(minimizer: number, workers: number) => number | undefined} getMinPoolInputSize what a minimizer declares for that many workers
  * @param {number} workers how many workers there may be
  * @returns {Set<string>} names of the assets to send
  */
@@ -699,7 +699,10 @@ export function selectPoolAssets(
     size: number;
     matched: number[];
   }[],
-  minPoolInputSizes: (number | undefined)[],
+  getMinPoolInputSize: (
+    minimizer: number,
+    workers: number,
+  ) => number | undefined,
   workers: number,
 ): Set<string>;
 /**

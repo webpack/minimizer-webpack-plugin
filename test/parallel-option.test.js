@@ -691,6 +691,44 @@ describe("parallel option", () => {
     removeEntries(dir, entries);
   });
 
+  it("should tell a minimizer how many workers there may be with the auto value", async () => {
+    const cores = jest
+      .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
+      .mockReturnValue(7);
+    const minify = (input) => ({ code: Object.values(input)[0] });
+    const given = [];
+
+    // Never pays, so the pool does not start
+    minify.getMinPoolInputSize = (workers) => {
+      given.push(workers);
+
+      return Infinity;
+    };
+
+    try {
+      for (const count of [3, 9]) {
+        const entry = {};
+
+        for (let i = 0; i < count; i++) {
+          entry[`entry-${i}`] = path.resolve(__dirname, "./fixtures/entry.js");
+        }
+
+        compiler = getCompiler({ entry });
+        new MinimizerPlugin({ minify, parallel: "auto" }).apply(compiler);
+
+        const stats = await compile(compiler);
+
+        expect(getErrors(stats)).toEqual([]);
+      }
+
+      // As many as there are assets, and no more than there are cores
+      expect(given).toEqual([3, 7]);
+      expect(Worker).not.toHaveBeenCalled();
+    } finally {
+      cores.mockRestore();
+    }
+  });
+
   it("should keep the work here with the auto value when only one worker is free", async () => {
     const cores = jest
       .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
@@ -718,7 +756,7 @@ describe("parallel option", () => {
 describe("selectPoolAssets", () => {
   const asset = (name, size, ...matched) => ({ name, size, matched });
   const select = (assets, sizes, workers = 3) => [
-    ...selectPoolAssets(assets, sizes, workers),
+    ...selectPoolAssets(assets, (i) => sizes[i], workers),
   ];
 
   it("should select assets once their minimizer pays for the pool", () => {
@@ -765,6 +803,31 @@ describe("selectPoolAssets", () => {
     expect(select(assets, [200, 100])).toHaveLength(2);
     expect(select(assets, [Infinity, 200])).toEqual([]);
     expect(select(assets, [Infinity, undefined])).toHaveLength(2);
+  });
+
+  it("should ask each minimizer for the workers its own assets can use", () => {
+    const given = [];
+    const assets = [
+      ...["a", "b"].map((name) => asset(name, 100, 0)),
+      ...["c", "d", "e", "f"].map((name) => asset(name, 100, 1)),
+      // alone, so there is nothing to ask
+      asset("g", 100, 2),
+    ];
+
+    selectPoolAssets(
+      assets,
+      (...args) => {
+        given.push(args);
+
+        return 100;
+      },
+      3,
+    );
+
+    expect(given).toEqual([
+      [0, 2],
+      [1, 3],
+    ]);
   });
 
   it("should never select for a minimizer that never pays", () => {

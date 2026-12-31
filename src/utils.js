@@ -270,12 +270,12 @@ const POOL_COST = 2 / 3;
  * to run the rest meanwhile. Workers finish no sooner than the largest asset,
  * so what they save is the time beside that one.
  * @param {{ name: string, size: number, matched: number[] }[]} assets assets that can run on a worker, with the minimizers each goes to
- * @param {(number | undefined)[]} minPoolInputSizes what each minimizer declares
+ * @param {(minimizer: number, workers: number) => number | undefined} getMinPoolInputSize what a minimizer declares for that many workers
  * @param {number} workers how many workers there may be
  * @returns {Set<string>} names of the assets to send
  */
-function selectPoolAssets(assets, minPoolInputSizes, workers) {
-  /** @type {Map<string, { names: string[], work: number, largest: number, measured: boolean }>} */
+function selectPoolAssets(assets, getMinPoolInputSize, workers) {
+  /** @type {Map<string, { names: string[], total: number, largest: number, matched: number[] }>} */
   const groups = new Map();
 
   for (const { name, size, matched } of assets) {
@@ -283,36 +283,34 @@ function selectPoolAssets(assets, minPoolInputSizes, workers) {
     let group = groups.get(key);
 
     if (!group) {
-      group = {
-        names: [],
-        work: 0,
-        largest: 0,
-        measured: matched.every((i) => Boolean(minPoolInputSizes[i])),
-      };
+      group = { names: [], total: 0, largest: 0, matched };
       groups.set(key, group);
     }
 
-    // One after another over the same asset, so their time adds up
-    const work = matched.reduce(
-      (sum, i) => sum + size / /** @type {number} */ (minPoolInputSizes[i]),
-      0,
-    );
-
     group.names.push(name);
-    group.work += work;
-    group.largest = Math.max(group.largest, work);
+    group.total += size;
+    group.largest = Math.max(group.largest, size);
   }
 
   /** @type {Set<string>} */
   const selected = new Set();
 
-  for (const { names, work, largest, measured } of groups.values()) {
+  for (const { names, total, largest, matched } of groups.values()) {
     const running = Math.min(names.length, workers);
 
-    if (
-      running > 1 &&
-      (!measured || work - Math.max(largest, work / running) >= POOL_COST)
-    ) {
+    if (running < 2) continue;
+
+    const saved = total - Math.max(largest, total / running);
+    // One after another over the same asset, so their time adds up. One that
+    // declares nothing divides by 0, which pays
+    // unless there is nothing to save.
+    let gain = 0;
+
+    for (const i of matched) {
+      gain += saved / (getMinPoolInputSize(i, running) || 0);
+    }
+
+    if (gain >= POOL_COST) {
       for (const name of names) selected.add(name);
     }
   }
