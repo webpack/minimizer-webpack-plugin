@@ -165,10 +165,18 @@ describe("compiler.worker", () => {
           { numWorkers: expect.any(Number) },
         );
         expect(run).toHaveBeenCalled();
-        // functions of the compiler's webpack, so they travel as source
-        expect(run.mock.calls.every(([method]) => method === "transform")).toBe(
+        // Default implementations travel by defining module, so a worker
+        // loads the compiler's webpack rather than the plugin's nearest one.
+        expect(run.mock.calls.every(([method]) => method === "minify")).toBe(
           true,
         );
+        for (const [, options] of run.mock.calls) {
+          for (const implementation of options.minimizer.implementation) {
+            expect(require(implementation)).toBe(
+              compiler.webpack.javascript.jsMinify,
+            );
+          }
+        }
       });
 
       it("starts a shared pool with the auto value for a small build", async () => {

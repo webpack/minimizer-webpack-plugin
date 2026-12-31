@@ -91,14 +91,30 @@ const getDefaultMinimizer = (compiler) => {
     shortenPathData: true,
   };
 
+  // Keep the defining module, rather than serializing its function into a
+  // worker's require scope. Identifying it by export identity also handles
+  // different webpack installations and file names across webpack versions.
+  const implementations = [
+    javascript.jsMinify,
+    css.cssMinify,
+    html.htmlMinify,
+    require("./utils").jsonMinify,
+    html.xmlMinify,
+  ];
+  const modules = new Map();
+
+  for (const [filename, entry] of Object.entries(require.cache)) {
+    if (entry && implementations.includes(entry.exports)) {
+      modules.set(entry.exports, filename);
+    }
+  }
+
   return {
-    implementation: [
-      javascript.jsMinify,
-      css.cssMinify,
-      html.htmlMinify,
-      require("./utils").jsonMinify,
-      html.xmlMinify,
-    ],
+    implementation: implementations.map((fn) =>
+      fn === implementations[3]
+        ? { path: require.resolve("./utils"), export: "jsonMinify" }
+        : modules.get(fn) || fn,
+    ),
     options: [
       {},
       { environment, svg: xml },
