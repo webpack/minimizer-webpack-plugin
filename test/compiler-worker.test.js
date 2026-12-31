@@ -172,7 +172,7 @@ describe("compiler.worker", () => {
         );
         for (const [, options] of run.mock.calls) {
           for (const implementation of options.minimizer.implementation) {
-            expect(require(implementation)).toBe(
+            expect(require(implementation.path)).toBe(
               compiler.webpack.javascript.jsMinify,
             );
           }

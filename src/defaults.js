@@ -1,3 +1,5 @@
+const { loadedImplementation } = require("./implementation");
+
 /** @typedef {import("webpack").Compiler} Compiler */
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 
@@ -110,11 +112,18 @@ const getDefaultMinimizer = (compiler) => {
   }
 
   return {
-    implementation: implementations.map((fn) =>
-      fn === implementations[3]
-        ? { path: require.resolve("./utils"), export: "jsonMinify" }
-        : modules.get(fn) || fn,
-    ),
+    implementation: implementations.map((fn) => {
+      if (fn === implementations[3]) {
+        return loadedImplementation(fn, {
+          path: require.resolve("./utils"),
+          export: "jsonMinify",
+        });
+      }
+
+      const filename = modules.get(fn);
+
+      return filename ? loadedImplementation(fn, { path: filename }) : fn;
+    }),
     options: [
       {},
       { environment, svg: xml },

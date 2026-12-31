@@ -6,6 +6,23 @@
  * @typedef {import("./index.js").BasicMinimizerImplementation<CustomOptions> & MinimizeFunctionHelpers} MinimizerFn
  */
 
+// A default already comes from the compiler's webpack. Keep its function in
+// this process without a require edge from the plugin to webpack's internals.
+// The reference itself is only data, so either worker transport can load it.
+/** @type {WeakMap<ImplementationModuleRef, MinimizerFn>} */
+const loadedImplementations = new WeakMap();
+
+/**
+ * @param {MinimizerFn} fn the already loaded minimizer
+ * @param {ImplementationModuleRef} ref how to load it in a worker
+ * @returns {ImplementationModuleRef} a reference retaining fn in this process
+ */
+function loadedImplementation(fn, ref) {
+  loadedImplementations.set(ref, fn);
+
+  return ref;
+}
+
 /**
  * @param {unknown} implementation a minify function, module path, or path ref
  * @returns {ImplementationModuleRef | undefined} how to `require` it in a worker
@@ -38,6 +55,16 @@ function getImplementationModuleRef(implementation) {
 function loadImplementation(implementation) {
   if (typeof implementation === "function") {
     return /** @type {MinimizerFn} */ (implementation);
+  }
+
+  if (implementation && typeof implementation === "object") {
+    const fn = loadedImplementations.get(
+      /** @type {ImplementationModuleRef} */ (implementation),
+    );
+
+    if (fn) {
+      return fn;
+    }
   }
 
   const ref = getImplementationModuleRef(implementation);
@@ -171,5 +198,6 @@ module.exports = {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  loadedImplementation,
   resolveImplementationModule,
 };

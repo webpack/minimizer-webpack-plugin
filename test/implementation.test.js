@@ -1,9 +1,11 @@
+import { execFileSync } from "child_process";
 import path from "path";
 
 import {
   canMinifyByPath,
   getImplementationModuleRef,
   loadImplementation,
+  loadedImplementation,
 } from "../src/implementation.js";
 import { terserMinimize } from "../src/utils.js";
 
@@ -47,6 +49,55 @@ describe("getImplementationModuleRef", () => {
 describe("loadImplementation", () => {
   it("should return a function implementation as-is", () => {
     expect(loadImplementation(terserMinimize)).toBe(terserMinimize);
+  });
+
+  it("keeps an already loaded function on the main thread", () => {
+    const fn = () => ({ code: "main" });
+    const ref = loadedImplementation(fn, {
+      path: require.resolve("../src/utils.js"),
+      export: "terserMinimize",
+    });
+
+    expect(loadImplementation(ref)).toBe(fn);
+    // A worker receives only the path and export, never the main-thread function.
+    const received = JSON.parse(JSON.stringify(ref));
+
+    expect(received).toEqual({
+      path: require.resolve("../src/utils.js"),
+      export: "terserMinimize",
+    });
+    expect(loadImplementation(received)).toBe(terserMinimize);
+  });
+
+  it("does not link webpack's default minimizers into the plugin's module graph", () => {
+    // Jest has its own module registry. Use Node's real CommonJS cache,
+    // which webpack follows when capturing filesystem cache dependencies.
+    const defaults = require.resolve("../src/defaults.js");
+    const implementation = require.resolve("../src/implementation.js");
+    const webpack = require.resolve("webpack");
+    const result = execFileSync(
+      process.execPath,
+      [
+        "-e",
+        `const webpack = require(${JSON.stringify(webpack)});
+        const { getDefaultMinimizer } = require(${JSON.stringify(defaults)});
+        const { loadImplementation } = require(${JSON.stringify(implementation)});
+        const { implementation } = getDefaultMinimizer({
+          webpack, context: process.cwd(), options: { target: "node" }
+        });
+        for (const ref of implementation) loadImplementation(ref);
+        const children = require.cache[${JSON.stringify(implementation)}].children;
+        console.log(JSON.stringify(children.map(child => child.filename))); `,
+      ],
+      { encoding: "utf8" },
+    );
+
+    const webpackRoot = path.dirname(path.dirname(webpack));
+    const children = JSON.parse(result);
+
+    expect(
+      children.filter((file) => file.startsWith(webpackRoot + path.sep)),
+    ).toEqual([]);
   });
 
   it("should load a named export from { path, export }", () => {
