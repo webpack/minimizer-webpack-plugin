@@ -16,6 +16,8 @@ import {
 // `lightningcss`, `esbuild@0.27`) require modern Node and don't reliably
 // install on the Windows agents.
 
+// `parallel: true` keeps `cssnanoMinify` on a worker: cssnano 10 is an ES module,
+// which this process cannot `require` inside Jest.
 describe("css minify option", () => {
   it("should work using when the `minify` option is `cssnanoMinify`", async () => {
     const compiler = getCompiler({
@@ -25,6 +27,7 @@ describe("css minify option", () => {
     new MinimizerPlugin().apply(compiler);
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
+      parallel: true,
       minify: MinimizerPlugin.cssnanoMinify,
     }).apply(compiler);
 
@@ -43,6 +46,7 @@ describe("css minify option", () => {
     new MinimizerPlugin().apply(compiler);
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
+      parallel: true,
       minify: MinimizerPlugin.cssnanoMinify,
       minimizerOptions: { disable: ["discardComments"] },
     }).apply(compiler);
@@ -214,6 +218,7 @@ describe("css minify option", () => {
     new MinimizerPlugin().apply(compiler);
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
+      parallel: true,
       minify: [
         MinimizerPlugin.cssnanoMinify,
         // Second pass: pass-through that asserts the previous minimizer
@@ -289,6 +294,7 @@ describe("css minify option", () => {
     new MinimizerPlugin().apply(compiler);
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
+      parallel: true,
       minify: [MinimizerPlugin.cssnanoMinify, MinimizerPlugin.cssnanoMinify],
       minimizerOptions: [{ preset: "default" }, { preset: "default" }],
     }).apply(compiler);
@@ -380,6 +386,7 @@ describe("css minify option", () => {
     new MinimizerPlugin().apply(compiler);
     new MinimizerPlugin({
       test: /\.css(\?.*)?$/i,
+      parallel: true,
       minify: [
         MinimizerPlugin.cssnanoMinify,
         MinimizerPlugin.cssoMinify,
@@ -410,6 +417,7 @@ describe("css minify option", () => {
 
     new MinimizerPlugin({
       test: /\.(?:css|html)$/i,
+      parallel: true,
       minify: [
         MinimizerPlugin.cssnanoMinify,
         MinimizerPlugin.htmlMinifierTerser,

@@ -259,8 +259,30 @@ const notSettled = Symbol("not-settled");
  * @typedef {() => Promise<T>} Task
  */
 
-// What a pool has to save, in units of `getMinPoolInputSize`: that is measured
-// with 3 workers taking 1/3 of the work each.
+const KIB = 1024;
+const MIB = 1024 * KIB;
+
+/**
+ * Picks a minimizer's `getMinPoolInputSize`. The sizes are measured on 4 CPUs
+ * with webpack's `tooling/minimizer-pool-cutoffs.js`: from there a cold pool
+ * saves 5% of the time and 50 ms. Three workers leave such a machine no idle
+ * CPU, so they need more input than two; more workers mean more CPUs.
+ * @param {number} workers how many workers the pool may run
+ * @param {number} two bytes for 2 workers
+ * @param {number} few bytes for 3 or 4
+ * @param {number} many bytes for 5 or more
+ * @returns {number} the size
+ */
+function byWorkers(workers, two, few, many) {
+  if (workers < 3) {
+    return two;
+  }
+
+  return workers < 5 ? few : many;
+}
+
+// What a pool has to save, in units of `getMinPoolInputSize`: that is the input
+// of 3 workers taking 1/3 of the work each.
 const POOL_COST = 2 / 3;
 
 /**
@@ -297,20 +319,29 @@ function selectPoolAssets(assets, getMinPoolInputSize, workers) {
 
   for (const { names, total, largest, matched } of groups.values()) {
     const running = Math.min(names.length, workers);
+    // The pool is done no sooner than its largest asset is.
+    const longest = Math.max(largest, total / running);
+    const saved = total - longest;
+    // As many workers as it keeps busy: a tiny third asset needs no third one.
+    const busy = longest > 0 ? Math.round(total / longest) : running;
+    const cutoffs = matched.map((i) => getMinPoolInputSize(i, busy));
+    // One that declares nothing may rely on what a worker gives it: its own
+    // copy of the options and globals, and `require` from this package.
+    let pays = cutoffs.includes(undefined);
 
-    if (running < 2) continue;
+    // Nothing is saved for one asset or one worker.
+    if (!pays && saved > 0) {
+      let gain = 0;
 
-    const saved = total - Math.max(largest, total / running);
-    // One after another over the same asset, so their time adds up. One that
-    // declares nothing divides by 0, which pays
-    // unless there is nothing to save.
-    let gain = 0;
+      // One after another over the same asset, so their time adds up.
+      for (const cutoff of cutoffs) {
+        gain += saved / /** @type {number} */ (cutoff);
+      }
 
-    for (const i of matched) {
-      gain += saved / (getMinPoolInputSize(i, running) || 0);
+      pays = gain >= POOL_COST;
     }
 
-    if (gain >= POOL_COST) {
+    if (pays) {
       for (const name of names) selected.add(name);
     }
   }
@@ -647,11 +678,12 @@ terserMinify.getMinimizerVersion = () => packageVersion("terser");
 terserMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which a pool it starts cold is not worth its memory. Measured
- * on 6 assets and 3 workers: minifying takes 760 ms here and 697 ms on a cold pool at 526 kB, 1308 ms and 1100 ms at 1 MB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+ * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-terserMinify.getMinPoolInputSize = () => 1024 * 1024;
+terserMinify.getMinPoolInputSize = (workers) =>
+  byWorkers(workers, 240 * KIB, 384 * KIB, 96 * KIB);
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -940,11 +972,10 @@ uglifyJsMinify.getMinimizerVersion = () => packageVersion("uglify-js");
 uglifyJsMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: 424 ms here and 429 ms on a cold pool at 75 kB, 636 ms and 597 ms at 140 kB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
  * @returns {number} the size
  */
-uglifyJsMinify.getMinPoolInputSize = () => 128 * 1024;
+uglifyJsMinify.getMinPoolInputSize = () => 96 * KIB;
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1481,11 +1512,12 @@ htmlMinifierTerser.getMinimizerVersion = () =>
 htmlMinifierTerser.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which a pool it starts cold is not worth its memory. Measured
- * on 6 assets and 3 workers: minifying takes 254 ms here and 287 ms on a cold pool at 1 MB, 411 ms and 359 ms at 2.1 MB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+ * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-htmlMinifierTerser.getMinPoolInputSize = () => 2 * 1024 * 1024;
+htmlMinifierTerser.getMinPoolInputSize = (workers) =>
+  byWorkers(workers, 2 * MIB, 3 * MIB, 1.5 * MIB);
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1888,11 +1920,12 @@ cssnanoMinify.getMinimizerVersion = () => packageVersion("cssnano");
 cssnanoMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which a pool it starts cold is not worth its memory. Measured
- * on 6 assets and 3 workers: minifying takes 3084 ms here and 2891 ms on a cold pool at 4.1 MB, 3969 ms and 3353 ms at 6.2 MB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+ * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-cssnanoMinify.getMinPoolInputSize = () => 6 * 1024 * 1024;
+cssnanoMinify.getMinPoolInputSize = (workers) =>
+  byWorkers(workers, 96 * KIB, 160 * KIB, 96 * KIB);
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -1971,11 +2004,12 @@ cssoMinify.getMinimizerVersion = () => packageVersion("csso");
 cssoMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: 931 ms here and 950 ms on a cold pool at 2.1 MB, 1568 ms and 1406 ms at 4.1 MB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+ * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-cssoMinify.getMinPoolInputSize = () => 2 * 1024 * 1024;
+cssoMinify.getMinPoolInputSize = (workers) =>
+  byWorkers(workers, 1.25 * MIB, 2 * MIB, MIB);
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -2076,11 +2110,12 @@ cleanCssMinify.getMinimizerVersion = () => packageVersion("clean-css");
 cleanCssMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which a pool it starts cold is not worth its memory. Measured
- * on 6 assets and 3 workers: minifying takes 1157 ms here and 1167 ms on a cold pool at 4.1 MB, 1545 ms and 1253 ms at 6.2 MB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+ * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-cleanCssMinify.getMinPoolInputSize = () => 6 * 1024 * 1024;
+cleanCssMinify.getMinPoolInputSize = (workers) =>
+  byWorkers(workers, MIB, 1.75 * MIB, 448 * KIB);
 
 /**
  * The language this minifies, for a caller dispatching source that carries
@@ -2319,8 +2354,9 @@ lightningCssMinify.getMinimizerVersion = () => packageVersion("lightningcss");
 lightningCssMinify.supportsWorkerThreads = () => false;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: the pool never won, 295 ms here and 355 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
+ * Never: a pool it starts cold is slower up to 4 MiB, and at 16 MiB saves 0.2 s
+ * for more than twice the memory. Measured with webpack's
+ * `tooling/minimizer-pool-cutoffs.js` and 3 workers.
  * @returns {number} the size
  */
 lightningCssMinify.getMinPoolInputSize = () => Number.POSITIVE_INFINITY;
@@ -4013,11 +4049,12 @@ svgoMinify.getMinimizerVersion = () => packageVersion("svgo");
 svgoMinify.supportsWorkerThreads = () => true;
 
 /**
- * Bytes below which this runs faster here than on a pool it starts cold. Measured
- * on 6 assets and 3 workers: 453 ms here and 541 ms on a cold pool at 2 MB, 819 ms and 727 ms at 4.1 MB.
+ * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+ * @param {number} workers how many workers the pool may run
  * @returns {number} the size
  */
-svgoMinify.getMinPoolInputSize = () => 3 * 1024 * 1024;
+svgoMinify.getMinPoolInputSize = (workers) =>
+  byWorkers(workers, 512 * KIB, MIB, 512 * KIB);
 
 /**
  * The language this minifies, for a caller dispatching source that carries
