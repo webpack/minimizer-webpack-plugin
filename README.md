@@ -280,6 +280,8 @@ With `"auto"`, each minimizer gets the pool only where it is faster there. A wor
 | `lightningCssMinify` |     never |          never |     never |
 | `minifyHtmlNode`     |     never |          never |     never |
 
+"never" means that it starts no pool by itself. Where several minimizers process the same asset, they all run in the same place, so it runs on a worker beside one that pays for the pool.
+
 The choice is made for each minimizer on its own, so a build can use both:
 
 - Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
