@@ -662,6 +662,80 @@ describe("extractComments option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
+  it.each([
+    ["minified", {}],
+    ["beautified", { format: { beautify: true } }],
+  ])(
+    "should keep the source map of %s output with a shebang",
+    async (name, terserOptions) => {
+      /**
+       * @param {boolean} shebang whether to add a shebang
+       * @returns {Promise<{ lines: string[], map: RawSourceMap }>} the emitted code and its map
+       */
+      const build = async (shebang) => {
+        compiler = getCompiler({
+          entry: path.resolve(__dirname, "./fixtures/comments.js"),
+          devtool: "source-map",
+          target: "node",
+          plugins: shebang
+            ? [
+                new webpack.BannerPlugin({
+                  banner: "#!/usr/bin/env node",
+                  raw: true,
+                }),
+              ]
+            : [],
+        });
+
+        new MinimizerPlugin({ terserOptions }).apply(compiler);
+
+        const stats = await compile(compiler);
+
+        expect(stats.compilation.errors).toHaveLength(0);
+        expect(Object.keys(stats.compilation.assets)).toContain("main.js.map");
+
+        return {
+          lines: readAsset("main.js", compiler, stats).split("\n"),
+          map: JSON.parse(readAsset("main.js.map", compiler, stats)),
+        };
+      };
+
+      const plain = await build(false);
+
+      expect(plain.lines.length > 3).toBe(name === "beautified");
+
+      const withShebang = await build(true);
+
+      expect(withShebang.lines).toEqual([
+        "#!/usr/bin/env node",
+        ...plain.lines,
+      ]);
+      // One line more in the output is one `;` more in front of the mappings
+      expect(withShebang.map.mappings).toBe(`;${plain.map.mappings}`);
+      expect(withShebang.map.sourcesContent).toEqual(plain.map.sourcesContent);
+    },
+  );
+
+  it("should keep the shebang when the banner is empty", async () => {
+    compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/shebang.js"),
+      target: "node",
+      plugins: [
+        new webpack.BannerPlugin({ banner: "#!/usr/bin/env node", raw: true }),
+      ],
+    });
+
+    new MinimizerPlugin({ extractComments: { banner: () => "" } }).apply(
+      compiler,
+    );
+
+    const stats = await compile(compiler);
+
+    expect(readAsset("main.js", compiler, stats)).toMatch(
+      /^#!\/usr\/bin\/env node\n(?!\/\*)/,
+    );
+  });
+
   it("should work with the existing licenses file", async () => {
     new ExistingCommentsFile().apply(compiler);
     new MinimizerPlugin({

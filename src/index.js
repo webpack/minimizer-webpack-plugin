@@ -1112,7 +1112,7 @@ class MinimizerPlugin {
       };
     }
 
-    const { ConcatSource, RawSource } = compiler.webpack.sources;
+    const { ConcatSource, RawSource, ReplaceSource } = compiler.webpack.sources;
 
     /**
      * @param {InternalOptions<T>} options what to minify
@@ -1315,27 +1315,9 @@ class MinimizerPlugin {
             );
           }
 
-          let shebang;
-
           // Custom functions can return `undefined` or `null` when the
           // minimizer only produced warnings, errors or extracted comments
           if (typeof output.code !== "undefined" && output.code !== null) {
-            if (
-              /** @type {ExtractCommentsObject} */
-              (this.options.extractComments).banner !== false &&
-              output.extractedComments &&
-              output.extractedComments.length > 0 &&
-              typeof output.code === "string" &&
-              output.code.startsWith("#!")
-            ) {
-              const firstNewlinePosition = output.code.indexOf("\n");
-
-              shebang = output.code.slice(0, Math.max(0, firstNewlinePosition));
-              output.code = output.code.slice(
-                Math.max(0, firstNewlinePosition + 1),
-              );
-            }
-
             if (output.map) {
               output.source = toSourceMapSource(
                 compiler.webpack.sources,
@@ -1420,7 +1402,12 @@ class MinimizerPlugin {
                   const comment = formatter
                     ? formatter(String(banner))
                     : `/*! ${banner} */`;
-                  const head = shebang ? `${shebang}\n` : "";
+                  // The banner goes below a shebang, which has to stay first
+                  const start =
+                    typeof output.code === "string" &&
+                    output.code.startsWith("#!")
+                      ? output.code.indexOf("\n") + 1
+                      : 0;
 
                   // Where the bytes end up written into another file, a tool
                   // rebases the URL the comment holds, found here rather than
@@ -1434,12 +1421,27 @@ class MinimizerPlugin {
                         : undefined,
                   };
 
-                  output.source =
+                  if (
                     positioned &&
                     /** @type {() => "start" | "end" | undefined} */
                     (positioned.getBannerPosition)() === "end"
-                      ? new ConcatSource(head, output.source, comment)
-                      : new ConcatSource(head, `${comment}\n`, output.source);
+                  ) {
+                    output.source = new ConcatSource(output.source, comment);
+                  } else if (start > 0) {
+                    // Cut from the source, not the code, so its map moves along
+                    const rest = new ReplaceSource(output.source);
+
+                    rest.replace(0, start - 1, "");
+                    output.source = new ConcatSource(
+                      `${output.code.slice(0, start)}${comment}\n`,
+                      rest,
+                    );
+                  } else {
+                    output.source = new ConcatSource(
+                      `${comment}\n`,
+                      output.source,
+                    );
+                  }
                 } catch (error) {
                   compilation.errors.push(
                     MinimizerPlugin.buildError(
