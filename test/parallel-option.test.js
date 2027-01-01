@@ -729,6 +729,24 @@ describe("parallel option", () => {
     removeEntries(dir, entries);
   });
 
+  it.each([
+    ["terserMinify", [240, 384, 384, 96]],
+    ["uglifyJsMinify", [96, 96, 96, 96]],
+    ["cssnanoMinify", [96, 160, 160, 96]],
+    ["cssoMinify", [1280, 2048, 2048, 1024]],
+    ["cleanCssMinify", [1024, 1792, 1792, 448]],
+    ["htmlMinifierTerser", [2048, 3072, 3072, 1536]],
+    ["svgoMinify", [512, 1024, 1024, 512]],
+    ["lightningCssMinify", [Infinity, Infinity, Infinity, Infinity]],
+    ["minifyHtmlNode", [Infinity, Infinity, Infinity, Infinity]],
+  ])("should ask for the input `%s` was measured to need", (name, sizes) => {
+    expect(
+      [2, 3, 4, 5].map(
+        (workers) => MinimizerPlugin[name].getMinPoolInputSize(workers) / 1024,
+      ),
+    ).toEqual(sizes);
+  });
+
   it("should tell a minimizer how many workers there may be with the auto value", async () => {
     const cores = jest
       .spyOn(MinimizerPlugin, "getAvailableNumberOfCores")
@@ -816,6 +834,27 @@ describe("selectPoolAssets", () => {
     expect(select(assets, [100, 1000])).toEqual(["a.js", "b.js"]);
     // neither pays, though together they are past one cutoff
     expect(select(assets, [400, 400])).toEqual([]);
+  });
+
+  it("should ask for the workers the assets keep busy", () => {
+    const given = [];
+    const ask = (assets, workers) =>
+      selectPoolAssets(
+        assets,
+        (i, count) => {
+          given.push(count);
+
+          return Infinity;
+        },
+        workers,
+      );
+
+    // A tiny runtime beside two entries needs no third worker
+    ask([asset("a", 500, 0), asset("b", 500, 0), asset("c", 1, 0)], 7);
+    ask([asset("a", 500, 0), asset("b", 500, 0), asset("c", 500, 0)], 7);
+    ask([asset("a", 0, 0), asset("b", 0, 0)], 7);
+
+    expect(given).toEqual([2, 3, 2]);
   });
 
   it("should not wait on a pool for one large asset", () => {

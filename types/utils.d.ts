@@ -73,11 +73,11 @@ export namespace cleanCssMinify {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which a pool it starts cold is not worth its memory. Measured
-   * on 6 assets and 3 workers: minifying takes 1157 ms here and 1167 ms on a cold pool at 4.1 MB, 1545 ms and 1253 ms at 6.2 MB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+   * @param {number} workers how many workers the pool may run
    * @returns {number} the size
    */
-  function getMinPoolInputSize(): number;
+  function getMinPoolInputSize(workers: number): number;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -158,11 +158,11 @@ export namespace cssnanoMinify {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which a pool it starts cold is not worth its memory. Measured
-   * on 6 assets and 3 workers: minifying takes 3084 ms here and 2891 ms on a cold pool at 4.1 MB, 3969 ms and 3353 ms at 6.2 MB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+   * @param {number} workers how many workers the pool may run
    * @returns {number} the size
    */
-  function getMinPoolInputSize(): number;
+  function getMinPoolInputSize(workers: number): number;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -197,11 +197,11 @@ export namespace cssoMinify {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which this runs faster here than on a pool it starts cold. Measured
-   * on 6 assets and 3 workers: 931 ms here and 950 ms on a cold pool at 2.1 MB, 1568 ms and 1406 ms at 4.1 MB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+   * @param {number} workers how many workers the pool may run
    * @returns {number} the size
    */
-  function getMinPoolInputSize(): number;
+  function getMinPoolInputSize(workers: number): number;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -340,11 +340,11 @@ export namespace htmlMinifierTerser {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which a pool it starts cold is not worth its memory. Measured
-   * on 6 assets and 3 workers: minifying takes 254 ms here and 287 ms on a cold pool at 1 MB, 411 ms and 359 ms at 2.1 MB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+   * @param {number} workers how many workers the pool may run
    * @returns {number} the size
    */
-  function getMinPoolInputSize(): number;
+  function getMinPoolInputSize(workers: number): number;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -526,8 +526,9 @@ export namespace lightningCssMinify {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which this runs faster here than on a pool it starts cold. Measured
-   * on 6 assets and 3 workers: the pool never won, 295 ms here and 355 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
+   * Never: a pool it starts cold is slower up to 4 MiB, and at 16 MiB saves 0.2 s
+   * for more than twice the memory. Measured with webpack's
+   * `tooling/minimizer-pool-cutoffs.js` and 3 workers.
    * @returns {number} the size
    */
   function getMinPoolInputSize(): number;
@@ -804,11 +805,11 @@ export namespace svgoMinify {
    */
   function supportsWorkerThreads(): boolean;
   /**
-   * Bytes below which this runs faster here than on a pool it starts cold. Measured
-   * on 6 assets and 3 workers: 453 ms here and 541 ms on a cold pool at 2 MB, 819 ms and 727 ms at 4.1 MB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+   * @param {number} workers how many workers the pool may run
    * @returns {number} the size
    */
-  function getMinPoolInputSize(): number;
+  function getMinPoolInputSize(workers: number): number;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own — an `asset/inline` SVG reaches this and no asset.
@@ -996,11 +997,11 @@ export namespace terserMinify {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which a pool it starts cold is not worth its memory. Measured
-   * on 6 assets and 3 workers: minifying takes 760 ms here and 697 ms on a cold pool at 526 kB, 1308 ms and 1100 ms at 1 MB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
+   * @param {number} workers how many workers the pool may run
    * @returns {number} the size
    */
-  function getMinPoolInputSize(): number;
+  function getMinPoolInputSize(workers: number): number;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -1044,8 +1045,7 @@ export namespace uglifyJsMinify {
    */
   function supportsWorkerThreads(): boolean | undefined;
   /**
-   * Bytes below which this runs faster here than on a pool it starts cold. Measured
-   * on 6 assets and 3 workers: 424 ms here and 429 ms on a cold pool at 75 kB, 636 ms and 597 ms at 140 kB.
+   * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @returns {number} the size
    */
   function getMinPoolInputSize(): number;

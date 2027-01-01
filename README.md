@@ -266,26 +266,26 @@ module.exports = {
 
 Run in parallel only where it saves enough time to be worth the memory a pool takes.
 
-With `"auto"`, each minimizer gets the pool only where it is clearly faster there. A worker has to load a minimizer and run it cold once per build, and how much input pays that back depends on the minimizer, so each declares it through `getMinPoolInputSize()`, measured on 6 assets and 3 workers:
+With `"auto"`, each minimizer gets the pool only where it is faster there. A worker has to load a minimizer and run it cold once per build, and how much input pays that back depends on the minimizer and on how many workers share the work, so each declares it through `getMinPoolInputSize()`. Measured with [webpack's `tooling/minimizer-pool-cutoffs.js`](https://github.com/webpack/webpack/tree/main/tooling) on real source, as the size from which a pool saves 5% of the time and 50 ms:
 
-| Minimizer            | Main thread up to |
-| :------------------- | ----------------: |
-| `uglifyJsMinify`     |           128 KiB |
-| `terserMinify`       |             1 MiB |
-| `htmlMinifierTerser` |             2 MiB |
-| `cssoMinify`         |             2 MiB |
-| `svgoMinify`         |             3 MiB |
-| `cssnanoMinify`      |             6 MiB |
-| `cleanCssMinify`     |             6 MiB |
-| `lightningCssMinify` |            always |
-| `minifyHtmlNode`     |            always |
+| Minimizer            | 2 workers | 3 or 4 workers | 5 or more |
+| :------------------- | --------: | -------------: | --------: |
+| `uglifyJsMinify`     |    96 KiB |         96 KiB |    96 KiB |
+| `cssnanoMinify`      |    96 KiB |        160 KiB |    96 KiB |
+| `terserMinify`       |   240 KiB |        384 KiB |    96 KiB |
+| `svgoMinify`         |   512 KiB |          1 MiB |   512 KiB |
+| `cleanCssMinify`     |     1 MiB |       1.75 MiB |   448 KiB |
+| `cssoMinify`         |  1.25 MiB |          2 MiB |     1 MiB |
+| `htmlMinifierTerser` |     2 MiB |          3 MiB |   1.5 MiB |
+| `lightningCssMinify` |     never |          never |     never |
+| `minifyHtmlNode`     |     never |          never |     never |
 
 The choice is made for each minimizer on its own, so a build can use both:
 
 - Assets of a minimizer that pays for the pool go to it, and the main thread minifies the rest meanwhile.
 - One asset much larger than the others does not start the pool, since the build would wait for that one anyway. Neither does a single asset.
 - A minimizer that declares nothing, a custom function included, always gets the pool, as with `true`.
-- `getMinPoolInputSize(workers)` is given how many workers its own assets may run on, so a minimizer can ask for less input on a machine with more CPUs.
+- `getMinPoolInputSize(workers)` is given how many workers its own assets keep busy, so a minimizer can ask for less input on a machine with more CPUs.
 - A minimizer that never runs on a worker (`sharpMinify`, `imageminMinify`, `compress`, `jsonMinify`, or any with `prefersMainThread`) stays on the main thread.
 - With `experiments.threads` the pool is shared and already warm, so everything goes to it.
 
