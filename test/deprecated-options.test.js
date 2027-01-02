@@ -64,13 +64,10 @@ describe("deprecated options", () => {
     [
       "a list of options shorter than the minimizers",
       {
-        minify: [custom, MinimizerPlugin.terserMinimize],
+        minify: [custom, second],
         minimizerOptions: [{ mark: 1 }],
       },
-      [
-        { implementation: custom, options: { mark: 1 } },
-        MinimizerPlugin.terserMinimize,
-      ],
+      [{ implementation: custom, options: { mark: 1 } }, second],
     ],
     [
       "one set of options for a list",
