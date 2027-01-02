@@ -11,17 +11,23 @@
 const { spawnSync } = require("child_process");
 
 const FLAG = "--experimental-vm-modules";
+// V8 caches the code `new Function` compiles by its text. From Node 26 an
+// `import()` in it then belongs to the first test file the worker ran, whose
+// environment is gone by the next one.
+const NO_CACHE_FLAG = "--no-compilation-cache";
 const MIN_VM_MODULES_NODE = 20;
 const supportsVmModules =
-  Number(process.versions.node.split(".")[0]) >= MIN_VM_MODULES_NODE;
+  Number(process.versions.node.split(".", 1)[0]) >= MIN_VM_MODULES_NODE;
 const args = process.argv.slice(2);
 
 // The flag has to be on the process, so this re-runs itself carrying it and
 // only then hands over to jest.
 if (supportsVmModules && !process.execArgv.includes(FLAG)) {
-  const { status } = spawnSync(process.execPath, [FLAG, __filename, ...args], {
-    stdio: "inherit",
-  });
+  const { status } = spawnSync(
+    process.execPath,
+    [FLAG, NO_CACHE_FLAG, __filename, ...args],
+    { stdio: "inherit" },
+  );
 
   // A test runner's job is to hand back the status.
   // eslint-disable-next-line n/no-process-exit

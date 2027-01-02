@@ -610,7 +610,7 @@ class MinimizerPlugin {
     /**
      * @type {Error & { hideStack: true, file: string }}
      */
-    // @ts-expect-error
+    // @ts-expect-error `hideStack` and `file` are set below
     const builtWarning = new Error(warning.toString());
 
     builtWarning.name = "Warning";
@@ -1041,7 +1041,7 @@ class MinimizerPlugin {
       if (
         !getWorker ||
         (poolAssets && !poolAssets.has(options.name)) ||
-        !matched.every((i) => workerCapable[i]) ||
+        matched.some((i) => !workerCapable[i]) ||
         (options.embedded && staysOffThreads.includes(true))
       ) {
         return minify(options);
@@ -1116,7 +1116,7 @@ class MinimizerPlugin {
           // one is handed the text it has always been handed.
           if (
             Buffer.isBuffer(input) &&
-            !matched.every((i) => binaryCapable[i])
+            matched.some((i) => !binaryCapable[i])
           ) {
             input = input.toString();
           }
@@ -1624,9 +1624,9 @@ class MinimizerPlugin {
     // Both declarations have to meet, or offering a body would only ever reach
     // one with nowhere to go.
     if (
-      !matched.some((i) =>
-        offers[i].some((type) =>
-          claims.some((claimed) => claimed.includes(type)),
+      matched.every((i) =>
+        offers[i].every((type) =>
+          claims.every((claimed) => !claimed.includes(type)),
         ),
       )
     ) {

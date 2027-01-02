@@ -5,7 +5,7 @@
 // Asked of the packages and of what they export rather than of a version string,
 // so a row that has them runs the tests whatever it calls itself.
 
-const NODE_MAJOR = Number(process.versions.node.split(".")[0]);
+const NODE_MAJOR = Number(process.versions.node.split(".", 1)[0]);
 const IS_WINDOWS = process.platform === "win32";
 
 // `cssnano@8` declares `engines.node` as `^22.11.0 || ^24.11.0 || >=26` and

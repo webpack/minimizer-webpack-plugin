@@ -1178,7 +1178,7 @@ describe("generate options", () => {
   }
 
   it("should reject an asset-only field on an `import` generator", () => {
-    const webp = encoderNamed("WEBP", "webp");
+    const webp = encoderNamed("WEBP");
 
     expect(() =>
       construct({

@@ -34,9 +34,10 @@ module.exports = {
     "src/serialize-javascript.js",
     "src/options.check.js",
   ],
-  // Babel ignores the generated check, see `babel.config.js`
+  // Babel ignores the generated check, see `babel.config.js`. `html-minifier-terser`
+  // requires `entities`, which is ESM-only and which jest loads only from Node 24.9.
   transformIgnorePatterns: [
-    "/node_modules/",
+    "/node_modules/(?!(?:.*/)?entities/)",
     "<rootDir>/src/options\\.check\\.js$",
   ],
   snapshotSerializers: ["<rootDir>/test/helpers/snapshotHashSerializer.js"],

@@ -301,7 +301,7 @@ function selectPoolAssets(assets, getMinPoolInputSize, workers) {
   const groups = new Map();
 
   for (const { name, size, matched } of assets) {
-    const key = matched.join();
+    const key = matched.join(",");
     let group = groups.get(key);
 
     if (!group) {
@@ -358,7 +358,8 @@ function selectPoolAssets(assets, getMinPoolInputSize, workers) {
  */
 function throttleAll(limit, tasks) {
   return new Promise((resolve, reject) => {
-    const result = Array.from({ length: tasks.length }).fill(notSettled);
+    /** @type {EXPECTED_ANY[]} */
+    const result = Array.from({ length: tasks.length }, () => notSettled);
     const entries = tasks.entries();
     const next = () => {
       const { done, value } = entries.next();
@@ -407,7 +408,7 @@ async function terserMinimize(
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { EVENT_HANDLER, MODULE_SCRIPT, asFunction, functionBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   /**
@@ -444,19 +445,16 @@ async function terserMinimize(
       condition.extract = "some";
     } else if (
       typeof extractComments === "string" ||
+      typeof extractComments === "function" ||
       extractComments instanceof RegExp
     ) {
       condition.extract = extractComments;
-    } else if (typeof extractComments === "function") {
-      condition.extract = extractComments;
     } else if (extractComments && isObject(extractComments)) {
       condition.extract =
-        typeof extractComments.condition === "boolean" &&
-        extractComments.condition
+        extractComments.condition === true ||
+        typeof extractComments.condition === "undefined"
           ? "some"
-          : typeof extractComments.condition !== "undefined"
-            ? extractComments.condition
-            : "some";
+          : extractComments.condition;
     } else {
       // No extract
       // Preserve using "commentsOpts" or "some"
@@ -559,9 +557,7 @@ async function terserMinimize(
       ...terserOptions,
       // `as` names which production of JavaScript the source is, and is the
       // source's own rather than the configuration's, so it overrides `module`.
-      ...(typeof as === "undefined"
-        ? undefined
-        : { module: as === MODULE_SCRIPT }),
+      ...(typeof as !== "undefined" && { module: as === MODULE_SCRIPT }),
       compress:
         typeof terserOptions.compress === "boolean"
           ? terserOptions.compress
@@ -710,7 +706,7 @@ async function uglifyJsMinify(
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { EVENT_HANDLER, MODULE_SCRIPT, asFunction, functionBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   /**
@@ -740,19 +736,16 @@ async function uglifyJsMinify(
       condition.extract = "some";
     } else if (
       typeof extractComments === "string" ||
+      typeof extractComments === "function" ||
       extractComments instanceof RegExp
     ) {
       condition.extract = extractComments;
-    } else if (typeof extractComments === "function") {
-      condition.extract = extractComments;
     } else if (extractComments && isObject(extractComments)) {
       condition.extract =
-        typeof extractComments.condition === "boolean" &&
-        extractComments.condition
+        extractComments.condition === true ||
+        typeof extractComments.condition === "undefined"
           ? "some"
-          : typeof extractComments.condition !== "undefined"
-            ? extractComments.condition
-            : "some";
+          : extractComments.condition;
     } else {
       // No extract
       // Preserve using "commentsOpts" or "some"
@@ -868,9 +861,7 @@ async function uglifyJsMinify(
     // Need deep copy objects to avoid https://github.com/terser/terser/issues/366
     return {
       ...uglifyJsOptions,
-      ...(typeof as === "undefined"
-        ? undefined
-        : { module: as === MODULE_SCRIPT }),
+      ...(typeof as !== "undefined" && { module: as === MODULE_SCRIPT }),
       // warnings: uglifyJsOptions.warnings,
       parse: { ...uglifyJsOptions.parse },
       compress:
@@ -992,7 +983,7 @@ async function swcMinify(input, sourceMap, minimizerOptions, extractComments) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { EVENT_HANDLER, MODULE_SCRIPT, asFunction, functionBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   /**
@@ -1104,9 +1095,7 @@ async function swcMinify(input, sourceMap, minimizerOptions, extractComments) {
       ...swcOptions,
       // `as` names which production of JavaScript the source is, and is the
       // source's own rather than the configuration's, so it overrides `module`.
-      ...(typeof as === "undefined"
-        ? undefined
-        : { module: as === MODULE_SCRIPT }),
+      ...(typeof as !== "undefined" && { module: as === MODULE_SCRIPT }),
       compress:
         typeof swcOptions.compress === "boolean"
           ? swcOptions.compress
@@ -1254,7 +1243,7 @@ async function esbuildMinify(input, sourceMap, minimizerOptions) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { EVENT_HANDLER, MODULE_SCRIPT, asFunction, functionBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   /**
@@ -1429,7 +1418,7 @@ async function jsonMinify(input, sourceMap, minimizerOptions) {
   return {
     code: code.replace(
       /("(?:[^"\\]|\\.)*")|[\t\n\r ]+/g,
-      (_match, string) => string || "",
+      (_match, string = "") => string,
     ),
   };
 }
@@ -1552,7 +1541,7 @@ async function minifyHtmlNode(input, sourceMap, minimizerOptions) {
   // `@minify-html/node` reads neither.
   const { ecma, module, ...minifyHtmlOptions } = minimizerOptions || {};
   const options =
-    /** @type {Parameters<import("@minify-html/node").minify>[1]} */ ({
+    /** @type {Parameters<typeof import("@minify-html/node").minify>[1]} */ ({
       ...minifyHtmlOptions,
     });
   const result = await minifyHtmlPkg.minify(Buffer.from(code), options);
@@ -1866,7 +1855,7 @@ async function cssnanoMinify(
   // is imported here.
   if (
     typeof cssnanoOptions.preset === "string" &&
-    Number(require("cssnano/package.json").version.split(".")[0]) >= 10
+    Number(require("cssnano/package.json").version.split(".", 1)[0]) >= 10
   ) {
     try {
       cssnanoOptions.preset = await loadDefault(
@@ -1937,7 +1926,7 @@ async function cssoMinify(input, sourceMap, minimizerOptions) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { BLOCK_CONTENTS, asRule, ruleBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   // The plugin fills in `ecma` and `module` for every minimizer;
@@ -2016,7 +2005,7 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { BLOCK_CONTENTS, asRule, ruleBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   // The plugin fills in `ecma` and `module` for every minimizer;
@@ -2059,8 +2048,13 @@ async function cleanCssMinify(input, sourceMap, minimizerOptions) {
        * @param {string | null} item path item
        * @returns {string} normalized path
        */
-      (item) =>
-        isWindowsPathSep ? (item || "").replace(/\\/g, "/") : item || "",
+      (item) => {
+        if (!item) {
+          return "";
+        }
+
+        return isWindowsPathSep ? item.replace(/\\/g, "/") : item;
+      },
     );
   }
 
@@ -2139,7 +2133,7 @@ async function esbuildMinifyCss(input, sourceMap, minimizerOptions) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { BLOCK_CONTENTS, asRule, ruleBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   const contents =
@@ -2252,7 +2246,7 @@ async function lightningCssMinify(input, sourceMap, minimizerOptions) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { BLOCK_CONTENTS, asRule, ruleBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   const contents =
@@ -2370,7 +2364,7 @@ async function swcMinifyCss(input, sourceMap, minimizerOptions) {
   // Self-require rather than the bindings above: a minify function reaches a
   // worker as its source, where this module's own scope is gone.
   const { BLOCK_CONTENTS, asRule, ruleBody } =
-    // eslint-disable-next-line import/no-self-import
+    // eslint-disable-next-line import-x/no-self-import
     require("./utils.js");
 
   const contents =
@@ -2828,7 +2822,7 @@ function normalizeMinimizers(minimizer) {
       ? implementation
       : implementation[0],
     options: Array.isArray(minimizer) ? options : options[0],
-    ...(filters.some((one) => typeof one === "function") ? { filters } : {}),
+    ...(filters.some((one) => typeof one === "function") && { filters }),
   };
 }
 
@@ -3032,7 +3026,7 @@ async function sharpTransform(input, minimizerOptions, targetFormat) {
 
   const options = /** @type {SharpMinifyOptions} */ (minimizerOptions || {});
 
-  /** @type {import("sharp")} */
+  /** @type {typeof import("sharp")} */
 
   const sharp = require("sharp");
 
@@ -3926,17 +3920,16 @@ async function svgoMinify(input, sourceMap, minimizerOptions) {
     }
   }
 
-  /** @type {import("svgo")} */
-  // eslint-disable-next-line import/no-unresolved
+  /** @type {typeof import("svgo")} */
   const { optimize } = require("svgo");
 
   const result = optimize(code, {
     path: name,
     ...encodeOptions,
     ...asked,
-    ...(Object.keys(js2svg).length > 0
-      ? { js2svg: { ...(encodeOptions && encodeOptions.js2svg), ...js2svg } }
-      : {}),
+    ...(Object.keys(js2svg).length > 0 && {
+      js2svg: { ...(encodeOptions && encodeOptions.js2svg), ...js2svg },
+    }),
   });
 
   return { code: result.data };

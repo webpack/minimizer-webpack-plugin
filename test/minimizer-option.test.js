@@ -1,8 +1,6 @@
 import fs from "fs";
 import path from "path";
 
-import del from "del";
-
 import MinimizerPlugin from "../src";
 import {
   cleanCssMinify,
@@ -35,6 +33,7 @@ import {
   getWarnings,
   readAsset,
   readsAssets,
+  removeDirectory,
 } from "./helpers";
 
 describe("minify option", () => {
@@ -2359,6 +2358,6 @@ describe("minify option written as an object", () => {
       await namesFrom("one", "mini.js"),
     );
 
-    await del(roots);
+    await removeDirectory(roots);
   });
 });

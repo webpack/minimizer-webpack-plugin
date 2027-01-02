@@ -2,7 +2,6 @@ import fs from "fs";
 import path from "path";
 
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
-import del from "del";
 import webpack from "webpack";
 
 import MinimizerPlugin from "../src";
@@ -14,6 +13,7 @@ import {
   getErrors,
   getWarnings,
   readAsset,
+  removeDirectory,
 } from "./helpers";
 import { RUN_IMAGE_TESTS } from "./helpers/env";
 
@@ -478,7 +478,7 @@ describe("embedded source", () => {
 
     // `del` rather than `fs.rmSync`, which needs a newer Node than this
     // plugin supports.
-    await del(cacheDirectory);
+    await removeDirectory(cacheDirectory);
 
     /**
      * @param {object} cssOptions options for the CSS minimizer
@@ -524,7 +524,7 @@ describe("embedded source", () => {
     );
     expect(await buildWith({})).toBe(".a{margin:16px}");
 
-    await del(cacheDirectory);
+    await removeDirectory(cacheDirectory);
   });
 
   it("does not answer an embedded source from a cache another module filled", async () => {
@@ -533,7 +533,7 @@ describe("embedded source", () => {
       "helpers/dist/embedded-module-cache",
     );
 
-    await del(cacheDirectory);
+    await removeDirectory(cacheDirectory);
 
     /**
      * @param {string} name the CSS minimizer's module, under `fixtures/embedded`
@@ -579,7 +579,7 @@ describe("embedded source", () => {
     expect(await buildWith("css-says-two.js")).toBe(".a{--said:two}");
     expect(await buildWith("css-says-one.js")).toBe(".a{--said:one}");
 
-    await del(cacheDirectory);
+    await removeDirectory(cacheDirectory);
   });
 
   it("hands a minimizer the `as` webpack names, and caches by it", async () => {

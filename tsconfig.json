@@ -1,15 +1,15 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "moduleResolution": "node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "allowJs": true,
     "checkJs": true,
     "strict": true,
     "types": ["node"],
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "rootDir": "./src",
-    "ignoreDeprecations": "6.0"
+    "rootDir": "./src"
   },
   "include": ["./src/**/*"]
 }

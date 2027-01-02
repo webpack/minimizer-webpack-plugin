@@ -12,3 +12,4 @@ export { default as getErrors } from "./getErrors";
 export { default as normalizeErrors } from "./normalizeErrors";
 export { default as readAsset } from "./readAsset";
 export { default as spyCompilerWorker } from "./spyCompilerWorker";
+export { default as removeDirectory } from "./removeDirectory";

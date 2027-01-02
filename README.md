@@ -972,7 +972,7 @@ const same = new URL("./photo.jpg?as=webp", import.meta.url); // photo.webp
 }
 ```
 
-```
+```text
 photo.webp    the jpg became this
 ```
 
@@ -1000,7 +1000,7 @@ new MinimizerPlugin({
 import url from "./photo.jpg"; // url is "photo.jpg", unchanged
 ```
 
-```
+```text
 photo.jpg     still there, unless `deleteOriginalAssets`
 photo.webp    generated beside it
 ```

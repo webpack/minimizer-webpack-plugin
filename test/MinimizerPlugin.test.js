@@ -3,7 +3,6 @@ import crypto from "crypto";
 import path from "path";
 
 import { TraceMap, originalPositionFor } from "@jridgewell/trace-mapping";
-import del from "del";
 import { SourceMapDevToolPlugin, javascript, sources, util } from "webpack";
 import RequestShortener from "webpack/lib/RequestShortener";
 
@@ -20,6 +19,7 @@ import {
   getWarnings,
   readAsset,
   readsAssets,
+  removeDirectory,
 } from "./helpers";
 
 jest.setTimeout(30000);
@@ -48,7 +48,7 @@ describe("MinimizerPlugin", () => {
     file: "test.js",
     names: ["bar", "baz", "n"],
     sources: ["one.js", "two.js"],
-    sourceRoot: "http://example.com/www/js/",
+    sourceRoot: "https://example.com/www/js/",
     mappings:
       "CAAC,IAAI,IAAM,SAAUA,GAClB,OAAOC,IAAID;CCDb,IAAI,IAAM,SAAUE,GAClB,OAAOA",
   };
@@ -85,12 +85,12 @@ describe("MinimizerPlugin", () => {
 
   beforeAll(() =>
     Promise.all([
-      del(fileSystemCacheDirectory),
-      del(fileSystemCacheDirectory1),
-      del(fileSystemCacheDirectory2),
-      del(fileSystemCacheDirectory3),
-      del(fileSystemCacheDirectory4),
-      del(fileSystemCacheDirectory5),
+      removeDirectory(fileSystemCacheDirectory),
+      removeDirectory(fileSystemCacheDirectory1),
+      removeDirectory(fileSystemCacheDirectory2),
+      removeDirectory(fileSystemCacheDirectory3),
+      removeDirectory(fileSystemCacheDirectory4),
+      removeDirectory(fileSystemCacheDirectory5),
     ]),
   );
 
@@ -1518,7 +1518,7 @@ describe("MinimizerPlugin", () => {
 
     const stats = await compile(compiler);
 
-    const [code] = readAsset("main.js", compiler, stats).split("\n");
+    const [code] = readAsset("main.js", compiler, stats).split("\n", 1);
     const map = new TraceMap(
       JSON.parse(readAsset("main.js.map", compiler, stats)),
     );

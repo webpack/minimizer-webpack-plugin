@@ -1,7 +1,8 @@
-const MIN_BABEL_VERSION = 7;
+// Babel 8 needs Node.js 22, the CI rows below it install Babel 7
+const BABEL_VERSIONS = "^7.0.0 || ^8.0.0";
 
 module.exports = (api) => {
-  api.assertVersion(MIN_BABEL_VERSION);
+  api.assertVersion(BABEL_VERSIONS);
   api.cache(true);
 
   return {

@@ -312,9 +312,11 @@ describe("image minify option", () => {
 
     const sizes = {};
 
-    for (const asset of stats
-      .toJson({ all: false, assets: true })
-      .assets.filter((item) => !item.name.endsWith(".js"))) {
+    for (const asset of stats.toJson({ all: false, assets: true }).assets) {
+      if (asset.name.endsWith(".js")) {
+        continue;
+      }
+
       const onDisk = asset.name.replace(/[?#].*$/, "");
       const { width, height } = await sharp(
         readBytes(compiler, stats, onDisk),
@@ -648,7 +650,7 @@ describe("what an asset's name asks sharp for", () => {
 
     const { code } = await MinimizerPlugin.sharpMinify(
       {
-        [`image.${format}${query}`]: await patterned(sharp, undefined, format),
+        [`image.${format}${query}`]: await patterned(sharp, format),
       },
       undefined,
       options,
@@ -1155,7 +1157,7 @@ describe("what an asset's name asks svgo for", () => {
   ])("should lay the output out for %s", async (query, indented) => {
     // Split on either ending: `.gitattributes` normalizes the checkout per
     // platform, so what a line ends with is not what this is testing.
-    expect((await minified(query)).split(/\r?\n/)[1]).toBe(
+    expect((await minified(query)).split(/\r?\n/, 2)[1]).toBe(
       `${indented} fill="red" d="m1.235 2.346 49.753 57.777Z"/>`,
     );
   });
@@ -1212,9 +1214,11 @@ describe("what an asset's name asks svgo for", () => {
 
     const emitted = {};
 
-    for (const asset of stats
-      .toJson({ all: false, assets: true })
-      .assets.filter((item) => !item.name.endsWith(".js"))) {
+    for (const asset of stats.toJson({ all: false, assets: true }).assets) {
+      if (asset.name.endsWith(".js")) {
+        continue;
+      }
+
       emitted[asset.name] = readBytes(
         compiler,
         stats,
@@ -1237,9 +1241,9 @@ describe("what an asset's name asks svgo for", () => {
   it("should keep an `encodeOptions.js2svg` the query does not speak for", async () => {
     const configured = { encodeOptions: { js2svg: { indent: 3 } } };
 
-    expect((await minified("?pretty", configured)).split(/\r?\n/)[1]).toMatch(
-      /^ {3}<path/,
-    );
+    expect(
+      (await minified("?pretty", configured)).split(/\r?\n/, 2)[1],
+    ).toMatch(/^ {3}<path/);
   });
 });
 

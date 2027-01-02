@@ -270,7 +270,7 @@ async function minify(options) {
         ecma: baseOptions.ecma || ecma,
         // Only for a minimizer that says it reads the option: every other one is
         // handed its own options untouched, so nothing sees a key it does not know.
-        ...(reachesEmbedded(i) ? { renderEmbeddedSource } : {}),
+        ...(reachesEmbedded(i) && { renderEmbeddedSource }),
       });
 
     const result = await currentImplementation(
@@ -335,12 +335,12 @@ async function minify(options) {
     code: lastCode,
     // Only when one was named: almost nothing re-encodes into another format,
     // and an always-present `filename: undefined` is in every result's shape.
-    ...(typeof lastFilename === "string" ? { filename: lastFilename } : {}),
-    ...(typeof lastWidth === "number" ? { width: lastWidth } : {}),
-    ...(typeof lastHeight === "number" ? { height: lastHeight } : {}),
+    ...(typeof lastFilename === "string" && { filename: lastFilename }),
+    ...(typeof lastWidth === "number" && { width: lastWidth }),
+    ...(typeof lastHeight === "number" && { height: lastHeight }),
     map: lastMap,
     // A single map needs only the asset's input, which the plugin has.
-    ...(steps.length > 1 ? { steps } : {}),
+    ...(steps.length > 1 && { steps }),
     warnings,
     errors,
     extractedComments,
@@ -359,10 +359,7 @@ async function transform(options) {
   // Safer for possible security issues, albeit not critical at all here
 
   const evaluatedOptions =
-    /**
-     * @template T
-     * @type {import("./index.js").InternalOptions<T>}
-     */
+    /** @type {import("./index.js").InternalOptions<EXPECTED_ANY>} */
     (
       // eslint-disable-next-line no-new-func
       new Function(

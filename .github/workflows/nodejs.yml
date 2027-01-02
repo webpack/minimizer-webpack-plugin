@@ -33,12 +33,12 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        node-version: [10.x, 12.x, 14.x, 16.x, 18.x, 20.x, 22.x, 24.x]
+        node-version: [10.x, 12.x, 14.x, 16.x, 18.x, 20.x, 22.x, 24.x, 26.x]
         webpack-version: [latest]
 
     runs-on: ${{ matrix.os }}
@@ -80,7 +80,7 @@ jobs:
         run: git config --global core.autocrlf input
 
       - name: Checkout Repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         id: calculate_architecture
@@ -94,7 +94,7 @@ jobs:
             }
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           architecture: ${{ steps.calculate_architecture.outputs.result }}
@@ -114,6 +114,13 @@ jobs:
         run: |
           node -e "const fs=require('fs');const p=require('./package.json');p.devDependencies.jest='^29.7.0';fs.writeFileSync('./package.json',JSON.stringify(p,null,2)+'\n');"
 
+      - name: Pin older Babel in package.json (Node < 20)
+        if: matrix.node-version == '10.x' || matrix.node-version == '12.x' || matrix.node-version == '14.x' || matrix.node-version == '16.x' || matrix.node-version == '18.x'
+        shell: bash
+        # Babel 8 is ESM-only and supports Node >=22.18.
+        run: |
+          node -e "const fs=require('fs');const p=require('./package.json');const d=p.devDependencies;for(const n of ['@babel/cli','@babel/core','@babel/preset-env'])d[n]='^7.29.0';fs.writeFileSync('./package.json',JSON.stringify(p,null,2)+'\n');"
+
       - name: Install dependencies (old)
         run: |
           npm install -D typescript@4 --force
@@ -131,6 +138,12 @@ jobs:
       - name: Install older cssnano (Node 14/16)
         if: matrix.node-version == '14.x' || matrix.node-version == '16.x'
         run: npm install -D --no-save cssnano@^6 --force
+
+      - name: Install older html-minifier-terser (Node 14/16/18)
+        # html-minifier-terser@8 supports Node >=22.12 and requires ESM-only
+        # packages.
+        if: matrix.node-version == '14.x' || matrix.node-version == '16.x' || matrix.node-version == '18.x'
+        run: npm install -D --no-save html-minifier-terser@^7 --force
 
       - name: Install older memfs (Node 10/12)
         # memfs@4 uses optional chaining / nullish coalescing and isn't
@@ -198,6 +211,6 @@ jobs:
           esac
 
       - name: Submit coverage data to codecov
-        uses: codecov/codecov-action@57e3a136b779b570ffcdbf80b3bdc90e7fab3de2 # v6.0.0
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}

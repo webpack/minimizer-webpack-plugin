@@ -1,9 +1,6 @@
-// `@changesets/get-github-info` is exports-only, which the `import` plugin's
-// node resolver does not read
-// eslint-disable-next-line import/no-unresolved
 import { getCommitInfo, getPullRequestInfo } from "@changesets/get-github-info";
 
-/** @typedef {import("@changesets/types").ChangelogFunctions} ChangelogFunctions */
+/** @import { ChangelogFunctions } from "@changesets/types" */
 /** @typedef {{ commit: string | null, pull: string | null, user: string | null }} Links */
 
 /**

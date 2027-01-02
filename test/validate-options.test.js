@@ -13,6 +13,8 @@ import { getCompiler } from "./helpers";
  */
 const isValid = (options) => {
   try {
+    // The full validation is what the precompiled check is compared with
+    // eslint-disable-next-line performance/require-precompiled-schema
     validate(/** @type {EXPECTED_ANY} */ (schema), options);
   } catch (_err) {
     return false;

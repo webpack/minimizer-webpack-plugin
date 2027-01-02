@@ -1,4 +1,3 @@
-/** @typedef {import("./index.js").MinimizedResult} MinimizedResult */
 /** @typedef {import("./index.js").CustomOptions} CustomOptions */
 /** @typedef {import("./index.js").MinimizeFunctionHelpers} MinimizeFunctionHelpers */
 /** @typedef {import("./index.js").ImplementationModuleRef} ImplementationModuleRef */
