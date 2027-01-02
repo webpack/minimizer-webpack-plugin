@@ -164,6 +164,35 @@ describe("parallel option", () => {
     ).toBe(true);
   });
 
+  it.each(["a callback", "an inline function"])(
+    "should preserve a function's module path in transform with %s",
+    async (kind) => {
+      const minify = require("./fixtures/minify-self-path.js");
+      const inline = async (input) => ({
+        code: `/* inline */${Object.values(input)[0]}`,
+      });
+
+      new MinimizerPlugin({
+        parallel: true,
+        minimizer: kind === "a callback" ? minify : [minify, inline],
+        extractComments: kind === "a callback" ? () => false : false,
+      }).apply(compiler);
+
+      const stats = await compile(compiler);
+
+      expect(getErrors(stats)).toEqual([]);
+      expect(createWorker.transform).toHaveBeenCalled();
+      expect(createWorker.minify).not.toHaveBeenCalled();
+      expect(
+        Object.values(readsAssets(compiler, stats)).every((code) =>
+          code.startsWith(
+            kind === "a callback" ? "/* self */" : "/* inline *//* self */",
+          ),
+        ),
+      ).toBe(true);
+    },
+  );
+
   it("should call a function that names its module as it is with no worker", async () => {
     const minify = Object.assign(
       jest.fn(async (input) => ({ code: Object.values(input)[0] })),
