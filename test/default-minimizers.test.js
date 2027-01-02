@@ -112,6 +112,7 @@ describe("default minimizers", () => {
     const jsonMinify = () => {};
     const pick = (ownJson) =>
       getDefaultMinimizer({
+        platform: {},
         options,
         context,
         webpack: { config, css, html, javascript, json: ownJson },
@@ -124,35 +125,23 @@ describe("default minimizers", () => {
     );
   });
 
-  it("should take the browsers of a target from what webpack exports", () => {
+  it("should take the browsers webpack has on its platform", () => {
     const { context, webpack } = getCompiler();
-    const { css, html, javascript, json } = webpack;
-    const asked = [];
-    const getTargetsBrowsers = (targets) => {
-      asked.push(targets);
-
-      return targets[0] === "web" ? undefined : ["chrome 120"];
-    };
-    const pick = (target, config) =>
+    const pick = (target, platform) =>
       getDefaultMinimizer({
         options: { target },
         context,
-        webpack: { config, css, html, javascript, json },
+        platform,
+        webpack,
       }).options[1].environment.browsers;
 
-    expect(pick("web", { getTargetsBrowsers })).toEqual(["chrome 120"]);
-    expect(pick(["browserslist"], { getTargetsBrowsers })).toEqual([
-      "chrome 120",
-    ]);
-    expect(pick(false, { getTargetsBrowsers })).toEqual(["chrome 120"]);
-    expect(asked).toEqual([
-      ["web"],
-      ["browserslist:defaults"],
-      ["browserslist"],
-      ["browserslist:defaults"],
-    ]);
-    // Not exported by every version this plugin supports.
+    expect(pick("web", { browsers: ["chrome 120"] })).toEqual(["chrome 120"]);
+    // Not there in every version this plugin supports.
     expect(pick("browserslist:chrome 120", {})).toEqual(["chrome 120"]);
+    expect(pick(["web", "browserslist:ie 11"], {})).toEqual(["ie 11"]);
+    expect(pick(false, {})).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^chrome /)]),
+    );
   });
 
   it("should write CSS the browsers of the target can read", async () => {

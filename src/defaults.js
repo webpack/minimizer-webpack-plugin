@@ -15,12 +15,14 @@ const DEFAULT_TEST =
  * @returns {string[]} the browsers
  */
 const getBrowsers = (compiler) => {
-  const { config } = /** @type {EXPECTED_ANY} */ (compiler.webpack);
-  // TODO use `config.getTargetsBrowsers` alone once the minimum webpack exports it
-  const getTargetsBrowsers =
-    config.getTargetsBrowsers ||
-    // @ts-expect-error webpack types no internal file
-    require("webpack/lib/config/target").getTargetsBrowsers;
+  const { browsers } = /** @type {EXPECTED_ANY} */ (compiler.platform);
+
+  if (browsers) return browsers;
+
+  // TODO use `compiler.platform.browsers` alone once the minimum webpack has it,
+  // and drop the rest with `default-browsers.txt`
+  // @ts-expect-error webpack types no internal file
+  const { getTargetsBrowsers } = require("webpack/lib/config/target");
   const { target } = compiler.options;
   const context = compiler.options.context || compiler.context;
 
