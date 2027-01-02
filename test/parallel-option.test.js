@@ -6,7 +6,7 @@ import { canMinifyByPath } from "../src/implementation.js";
 import MinimizerPlugin from "../src/index";
 import { minify as minifyWorker, transform } from "../src/minify.js";
 import serialize from "../src/serialize-javascript.js";
-import { selectPoolAssets, terserMinify } from "../src/utils.js";
+import { selectPoolAssets, terserMinimize } from "../src/utils.js";
 
 import {
   compile,
@@ -112,9 +112,9 @@ describe("parallel option", () => {
 
   it("should use transform when implementation is an inline function", async () => {
     const impl = async (input, map, options, extractComments) =>
-      terserMinify(input, map, options, extractComments);
+      terserMinimize(input, map, options, extractComments);
 
-    new MinimizerPlugin({ parallel: true, minify: impl }).apply(compiler);
+    new MinimizerPlugin({ parallel: true, minimizer: impl }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -128,7 +128,7 @@ describe("parallel option", () => {
   it("should minify by path when implementation is a module path string", async () => {
     new MinimizerPlugin({
       parallel: true,
-      minify: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
+      minimizer: path.resolve(__dirname, "./fixtures/minify-default-export.js"),
     }).apply(compiler);
 
     await compile(compiler);
@@ -143,7 +143,7 @@ describe("parallel option", () => {
   it("should minify by path when a function names its module", async () => {
     const minify = require("./fixtures/minify-self-path.js");
 
-    new MinimizerPlugin({ parallel: true, minify }).apply(compiler);
+    new MinimizerPlugin({ parallel: true, minimizer: minify }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -166,7 +166,7 @@ describe("parallel option", () => {
       { path: "/does/not/exist.js" },
     );
 
-    new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+    new MinimizerPlugin({ parallel: false, minimizer: minify }).apply(compiler);
 
     expect(getErrors(await compile(compiler))).toEqual([]);
     expect(minify).toHaveBeenCalledTimes(4);
@@ -175,10 +175,10 @@ describe("parallel option", () => {
   it("should use transform where one of several is an inline function", async () => {
     new MinimizerPlugin({
       parallel: true,
-      minify: [
+      minimizer: [
         path.resolve(__dirname, "./fixtures/minify-default-export.js"),
         async (input, map, options, extractComments) =>
-          terserMinify(input, map, options, extractComments),
+          terserMinimize(input, map, options, extractComments),
       ],
     }).apply(compiler);
 
@@ -208,7 +208,7 @@ describe("parallel option", () => {
       });
       new MinimizerPlugin({
         parallel: true,
-        minify: path.resolve(__dirname, fixture),
+        minimizer: path.resolve(__dirname, fixture),
       }).apply(own);
 
       await compile(own);
@@ -245,8 +245,14 @@ describe("parallel option", () => {
   it("should use transform when a minimizer's own options hold a function", async () => {
     new MinimizerPlugin({
       parallel: true,
-      minimizerOptions: {
-        format: { comments: (astNode, comment) => comment.value.length > 0 },
+      minimizer: {
+        implementation: {
+          path: require.resolve("../src/utils.js"),
+          export: "terserMinimize",
+        },
+        options: {
+          format: { comments: (astNode, comment) => comment.value.length > 0 },
+        },
       },
     }).apply(compiler);
 
@@ -461,7 +467,7 @@ describe("parallel option", () => {
     });
 
     new MinimizerPlugin({
-      minify: (input) => ({ code: Object.values(input)[0] }),
+      minimizer: (input) => ({ code: Object.values(input)[0] }),
     }).apply(compiler);
 
     expect(getErrors(await compile(compiler))).toEqual([]);
@@ -506,7 +512,7 @@ describe("parallel option", () => {
     ).toEqual([
       {
         path: require.resolve("../src/utils.js"),
-        export: "terserMinify",
+        export: "terserMinimize",
       },
     ]);
 
@@ -530,7 +536,9 @@ describe("parallel option", () => {
         },
       });
 
-      new MinimizerPlugin({ minify, parallel: "auto" }).apply(compiler);
+      new MinimizerPlugin({ minimizer: minify, parallel: "auto" }).apply(
+        compiler,
+      );
 
       const stats = await compile(compiler);
 
@@ -546,7 +554,9 @@ describe("parallel option", () => {
     minify.getMinPoolInputSize = () => Number.POSITIVE_INFINITY;
     compiler = getCompiler({ entry: entries });
 
-    new MinimizerPlugin({ minify, parallel: "auto" }).apply(compiler);
+    new MinimizerPlugin({ minimizer: minify, parallel: "auto" }).apply(
+      compiler,
+    );
 
     const stats = await compile(compiler);
 
@@ -568,7 +578,7 @@ describe("parallel option", () => {
       },
     });
 
-    new MinimizerPlugin({ minify: mainThread, parallel: "auto" }).apply(
+    new MinimizerPlugin({ minimizer: mainThread, parallel: "auto" }).apply(
       compiler,
     );
 
@@ -592,7 +602,7 @@ describe("parallel option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [MinimizerPlugin.terserMinify, inlineOnly],
+      minimizer: [MinimizerPlugin.terserMinimize, inlineOnly],
       parallel: "auto",
     }).apply(compiler);
 
@@ -630,7 +640,7 @@ describe("parallel option", () => {
       },
     });
 
-    new MinimizerPlugin({ minify: [large, small], parallel: "auto" }).apply(
+    new MinimizerPlugin({ minimizer: [large, small], parallel: "auto" }).apply(
       compiler,
     );
 
@@ -650,7 +660,7 @@ describe("parallel option", () => {
   });
 
   it.each([
-    ["terserMinify", [240, 384, 384, 96]],
+    ["terserMinimize", [240, 384, 384, 96]],
     ["uglifyJsMinify", [96, 96, 96, 96]],
     ["cssnanoMinify", [96, 160, 160, 96]],
     ["cssoMinify", [1280, 2048, 2048, 1024]],
@@ -690,7 +700,9 @@ describe("parallel option", () => {
         }
 
         compiler = getCompiler({ entry });
-        new MinimizerPlugin({ minify, parallel: "auto" }).apply(compiler);
+        new MinimizerPlugin({ minimizer: minify, parallel: "auto" }).apply(
+          compiler,
+        );
 
         const stats = await compile(compiler);
 
@@ -849,7 +861,7 @@ describe("worker", () => {
       minimizer: {
         implementation: {
           path: require.resolve("../src/utils.js"),
-          export: "terserMinify",
+          export: "terserMinimize",
         },
       },
       extractComments: false,
@@ -869,7 +881,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: false,
     };
@@ -884,7 +896,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: true,
     };
@@ -899,7 +911,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: /hello/,
     };
@@ -914,7 +926,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: () => true,
     };
@@ -929,7 +941,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {},
     };
@@ -944,7 +956,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {
         condition: true,
@@ -961,7 +973,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {
         condition: "some",
@@ -978,7 +990,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: {
         condition: "all",
@@ -995,7 +1007,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: "all",
     };
@@ -1010,7 +1022,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       extractComments: "some",
     };
@@ -1025,7 +1037,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "all",
@@ -1044,7 +1056,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           compress: true,
         },
@@ -1061,7 +1073,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           compress: {
             passes: 2,
@@ -1080,7 +1092,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "some",
@@ -1099,7 +1111,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "some",
@@ -1118,7 +1130,7 @@ describe("worker", () => {
       name: "test5.js",
       input: "/******/ function hello(a) {console.log(a)}",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           output: {
             comments: "all",
@@ -1140,7 +1152,7 @@ describe("worker", () => {
   it("should match snapshot with options.inputSourceMap", async () => {
     const options = {
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
       },
       name: "test6.js",
       input: "function foo(x) { if (x) { return bar(); not_called1(); } }",
@@ -1181,7 +1193,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           mangle: null,
         },
@@ -1198,7 +1210,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           mangle: true,
         },
@@ -1215,7 +1227,7 @@ describe("worker", () => {
       input:
         "var foo = 1;/* hello */\n// Comment\n/* duplicate */\n/* duplicate */",
       minimizer: {
-        implementation: terserMinify,
+        implementation: terserMinimize,
         options: {
           mangle: { toplevel: true },
         },

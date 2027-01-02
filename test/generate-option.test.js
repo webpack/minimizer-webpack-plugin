@@ -337,7 +337,7 @@ describe("generate option", () => {
   });
 });
 
-describe("generatorOptions", () => {
+describe("generator options", () => {
   /**
    * Records the options it was handed and rewrites nothing, so a test can read
    * back what reached it.
@@ -385,8 +385,11 @@ describe("generatorOptions", () => {
 
   it("should hand one object to the generator", async () => {
     await build(
-      { generatorOptions: { encodeOptions: { webp: { quality: 90 } } } },
-      records,
+      {},
+      {
+        implementation: records,
+        options: { encodeOptions: { webp: { quality: 90 } } },
+      },
     );
 
     expect(records.seen).toHaveLength(1);
@@ -400,28 +403,20 @@ describe("generatorOptions", () => {
 
     expect(records.seen).toHaveLength(1);
     // `module` and `ecma` are overlaid onto a generator's options the same way
-    // they are onto a minimizer's, so an absent `generatorOptions` is not bare.
+    // they are onto a minimizer's, so an absent `options` is not bare.
     expect(Object.keys(records.seen[0]).sort()).toEqual(["ecma", "module"]);
   });
 
-  it("should match an array of options to an array of generators", async () => {
-    await build({ generatorOptions: [{ first: true }, { second: true }] }, [
-      records,
-      records,
+  it("should hand each generator of a list its own options", async () => {
+    await build({}, [
+      { implementation: records, options: { first: true } },
+      { implementation: records, options: { second: true } },
     ]);
 
     expect(records.seen).toHaveLength(2);
     expect(records.seen[0]).toMatchObject({ first: true });
     expect(records.seen[1]).toMatchObject({ second: true });
     expect(records.seen[0]).not.toHaveProperty("second");
-  });
-
-  it("should share one object across an array of generators", async () => {
-    await build({ generatorOptions: { shared: true } }, [records, records]);
-
-    expect(records.seen).toHaveLength(2);
-    expect(records.seen[0]).toMatchObject({ shared: true });
-    expect(records.seen[1]).toMatchObject({ shared: true });
   });
 });
 
@@ -622,10 +617,9 @@ describe("generate presets", () => {
     records.seen = [];
 
     await build("./fixtures/preset-image.js", {
-      generate: { webp: records, avif: records },
-      generatorOptions: {
-        webp: { tag: "for-webp" },
-        avif: { tag: "for-avif" },
+      generate: {
+        webp: { implementation: records, options: { tag: "for-webp" } },
+        avif: { implementation: records, options: { tag: "for-avif" } },
       },
     });
 
@@ -1155,17 +1149,6 @@ describe("generate options", () => {
     expect(webp.saw.tag).toBe("from-generate");
   });
 
-  it("should still take them from the deprecated `generatorOptions`", async () => {
-    const webp = encoderNamed("WEBP");
-    const stats = await build({
-      generate: { webp: { implementation: webp, type: "asset" } },
-      generatorOptions: { webp: { tag: "from-generator-options" } },
-    });
-
-    expect(getErrors(stats)).toEqual([]);
-    expect(webp.saw.tag).toBe("from-generator-options");
-  });
-
   it("should take them from an unnamed generator's own `options`", async () => {
     const webp = encoderNamed("WEBP");
     const stats = await build({
@@ -1235,28 +1218,6 @@ describe("generate options", () => {
     ).toThrow(
       /`threshold` and `minRatio` and `relatedName` in `generate`'s 'webp'/,
     );
-  });
-
-  it("should reject options given in both places for one generator", () => {
-    const webp = encoderNamed("WEBP");
-
-    expect(() =>
-      construct({
-        generate: { webp: { implementation: webp, options: { tag: "a" } } },
-        generatorOptions: { webp: { tag: "b" } },
-      }),
-    ).toThrow(/'webp' generator in `generate` sets its own `options`/);
-  });
-
-  it("should reject a `generatorOptions` key naming no generator", () => {
-    const webp = encoderNamed("WEBP");
-
-    expect(() =>
-      construct({
-        generate: { webp: { implementation: webp, type: "asset" } },
-        generatorOptions: { webp2: { tag: "typo" } },
-      }),
-    ).toThrow(/`generatorOptions.webp2` names no generator/);
   });
 });
 
@@ -1640,12 +1601,16 @@ describe("generate option with the filesystem cache", () => {
   });
 
   it("should re-run the generator when only its options changed", async () => {
-    const first = await run({ generatorOptions: { quality: 50 } });
+    const first = await run({
+      generate: { implementation: toWebp, options: { quality: 50 } },
+    });
 
     expect(getErrors(first.stats)).toEqual([]);
     expect(toWebp.calls).toBe(1);
 
-    const second = await run({ generatorOptions: { quality: 90 } });
+    const second = await run({
+      generate: { implementation: toWebp, options: { quality: 90 } },
+    });
 
     expect(getErrors(second.stats)).toEqual([]);
     expect(toWebp.calls).toBe(2);
@@ -1808,7 +1773,7 @@ describe("generate beside the minifier", () => {
 
     const stats = await compile(compiler);
 
-    // The default is the plugin's, not the minifier's, so a generator written
+    // The default is the plugin's, not the minimizer's, so a generator written
     // for images is given a `test` that names them.
     expect(copy.saw).toEqual(["main.js"]);
     expect(getErrors(stats)).toEqual([]);
@@ -1856,7 +1821,7 @@ describe("generate beside the minifier", () => {
     const stats = await compile(compiler);
 
     // Both jobs run: the default minifier over the bundle, the generator over
-    // what `test` named — and `terserMinify` declines the image itself.
+    // what `test` named — and `terserMinimize` declines the image itself.
     expect(readAsset("main.js", compiler, stats)).not.toContain("\n");
     expect(
       /** @type {import("webpack").Asset} */ (
@@ -1872,7 +1837,7 @@ describe("generate beside the minifier", () => {
     expect(getErrors(stats)).toEqual([]);
   });
 
-  it("should not rename a bundle where `minify` is an empty list", async () => {
+  it("should not rename a bundle where `minimizer` is an empty list", async () => {
     /**
      * @param {boolean} withPlugin whether to apply the plugin
      * @returns {Promise<string[]>} the emitted JavaScript names
@@ -1890,7 +1855,7 @@ describe("generate beside the minifier", () => {
       if (withPlugin) {
         new MinimizerPlugin({
           test: /.*/,
-          minify: [],
+          minimizer: [],
           generate: {
             implementation: (input) => ({
               code: Buffer.from(Object.values(input)[0]),
@@ -1913,7 +1878,7 @@ describe("generate beside the minifier", () => {
     expect(await namesFrom(true)).toEqual(await namesFrom(false));
   });
 
-  it("should minify nothing where `minify` is an empty list", async () => {
+  it("should minify nothing where `minimizer` is an empty list", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
       module: { rules: IMAGE_RULES },
@@ -1921,7 +1886,7 @@ describe("generate beside the minifier", () => {
 
     new MinimizerPlugin({
       test: /.*/,
-      minify: [],
+      minimizer: [],
       generate: {
         implementation: (input) => ({
           code: Buffer.from(Object.values(input)[0]),
@@ -2001,7 +1966,10 @@ describe("generate beside the minifier", () => {
       });
 
       new MinimizerPlugin({
-        minimizerOptions,
+        minimizer: {
+          implementation: MinimizerPlugin.terserMinimize,
+          options: minimizerOptions,
+        },
         generate: {
           implementation: (input) => ({
             code: Buffer.from(Object.values(input)[0]),
@@ -2443,7 +2411,7 @@ describe("deleting the asset a file was written beside", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /\.js$/i,
-      minify: [],
+      minimizer: [],
       generate: {
         implementation: (input) => ({ code: Object.values(input)[0] }),
         type: "asset",
@@ -2468,7 +2436,7 @@ describe("deleting the asset a file was written beside", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /\.js$/i,
-      minify: [],
+      minimizer: [],
       generate: {
         implementation: (input) => ({
           code: `/* generated */${Object.values(input)[0]}`,
@@ -2514,7 +2482,7 @@ describe("deleting the asset a file was written beside", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /\.js$/i,
-      minify: [],
+      minimizer: [],
       generate: {
         inPlace: marking("in place", { filename: "[path][base]" }),
         beside: marking("beside", {
@@ -2687,7 +2655,7 @@ describe("generate from an asset emitted late", () => {
     new MinimizerPlugin({
       parallel: false,
       test: /.*/,
-      minify: recording(minified),
+      minimizer: recording(minified),
       generate: {
         implementation: generate,
         type: "asset",

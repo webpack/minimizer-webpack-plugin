@@ -23,7 +23,7 @@ import {
   swcMinifyCss,
   swcMinifyHtml,
   swcMinifyHtmlFragment,
-  terserMinify,
+  terserMinimize,
   uglifyJsMinify,
 } from "../src/utils";
 
@@ -49,14 +49,16 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        keep_fnames: true,
-        mangle: {
-          reserved: ["baz"],
+      minimizer: {
+        implementation(file, inputSourceMap, minimizerOptions) {
+          return require("terser").minify(file, minimizerOptions);
         },
-      },
-      minify(file, inputSourceMap, minimizerOptions) {
-        return require("terser").minify(file, minimizerOptions);
+        options: {
+          keep_fnames: true,
+          mangle: {
+            reserved: ["baz"],
+          },
+        },
       },
     }).apply(compiler);
 
@@ -79,7 +81,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: true,
-      minify(file, inputSourceMap, minimizerOptions) {
+      minimizer(file, inputSourceMap, minimizerOptions) {
         return require("terser").minify(file, minimizerOptions);
       },
     }).apply(compiler);
@@ -103,7 +105,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify(file, inputSourceMap, minimizerOptions) {
+      minimizer(file, inputSourceMap, minimizerOptions) {
         return require("terser").minify(file, minimizerOptions);
       },
     }).apply(compiler);
@@ -126,7 +128,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify() {
+      minimizer() {
         throw new Error("Error");
       },
     }).apply(compiler);
@@ -149,7 +151,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: true,
-      minify: () => {
+      minimizer: () => {
         throw new Error("Error");
       },
     }).apply(compiler);
@@ -172,7 +174,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: () => {
+      minimizer: () => {
         throw new Error("Error");
       },
     }).apply(compiler);
@@ -187,7 +189,7 @@ describe("minify option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: () => ({
+      minimizer: () => ({
         code: "1",
         errors: ["error"],
         warnings: ["warning"],
@@ -212,7 +214,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       extractComments: true,
-      async minify(file) {
+      async minimizer(file) {
         const result = await require("terser").minify(file, {
           mangle: {
             reserved: ["baz"],
@@ -242,7 +244,7 @@ describe("minify option", () => {
 
     minify.formatBanner = (banner) => `<!-- ${banner} -->`;
 
-    new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+    new MinimizerPlugin({ parallel: false, minimizer: minify }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -269,7 +271,7 @@ describe("minify option", () => {
     minify.formatBanner = (banner) => `<!-- ${banner} -->`;
     minify.getBannerPosition = () => "end";
 
-    new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+    new MinimizerPlugin({ parallel: false, minimizer: minify }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -293,7 +295,7 @@ describe("minify option", () => {
     minify.formatBanner = (banner) => `/* ${banner} */`;
     minify.getBannerPosition = () => "end";
 
-    new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+    new MinimizerPlugin({ parallel: false, minimizer: minify }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -317,7 +319,7 @@ describe("minify option", () => {
       throw new Error("no banner");
     };
 
-    new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+    new MinimizerPlugin({ parallel: false, minimizer: minify }).apply(compiler);
 
     const stats = await compile(compiler);
 
@@ -342,7 +344,9 @@ describe("minify option", () => {
 
       minify.formatBanner = formatBanner;
 
-      new MinimizerPlugin({ parallel: false, minify }).apply(compiler);
+      new MinimizerPlugin({ parallel: false, minimizer: minify }).apply(
+        compiler,
+      );
 
       const stats = await compile(compiler);
 
@@ -408,7 +412,9 @@ describe("minify option", () => {
         plugins: [markCharset(() => "always")],
       });
 
-      new MinimizerPlugin({ parallel, minify: charsetMinify }).apply(compiler);
+      new MinimizerPlugin({ parallel, minimizer: charsetMinify }).apply(
+        compiler,
+      );
 
       const stats = await compile(compiler);
 
@@ -425,7 +431,7 @@ describe("minify option", () => {
       plugins: [markCharset(() => charset)],
     });
 
-    new MinimizerPlugin({ parallel: false, minify: charsetMinify }).apply(
+    new MinimizerPlugin({ parallel: false, minimizer: charsetMinify }).apply(
       compiler,
     );
 
@@ -486,7 +492,7 @@ describe("minify option", () => {
       code: `print(${JSON.stringify(info && String(info.rule))})`,
     });
 
-    new MinimizerPlugin({ parallel: false, minify: ruleMinify }).apply(
+    new MinimizerPlugin({ parallel: false, minimizer: ruleMinify }).apply(
       compiler,
     );
 
@@ -529,7 +535,7 @@ describe("minify option", () => {
       return charsetMinify(input, sourceMap, options, extractComments, info);
     };
 
-    new MinimizerPlugin({ parallel: false, minify: countingMinify }).apply(
+    new MinimizerPlugin({ parallel: false, minimizer: countingMinify }).apply(
       compiler,
     );
 
@@ -553,7 +559,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify(file, sourceMap) {
+      minimizer(file, sourceMap) {
         const terserOption = {
           mangle: {
             reserved: ["baz"],
@@ -591,7 +597,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify(file) {
+      minimizer(file) {
         return require("uglify-js").minify(file, {
           mangle: {
             reserved: ["baz"],
@@ -618,7 +624,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify(file) {
+      minimizer(file) {
         return require("terser").minify(file, {
           mangle: {
             reserved: ["baz"],
@@ -645,7 +651,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify(file) {
+      minimizer(file) {
         const isOldNodeJs = process.version.match(/^v(\d+)/)[1] === "10";
         const [[, code]] = Object.entries(file);
 
@@ -675,11 +681,11 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify`", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize`", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -689,11 +695,11 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and generate source maps", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and generate source maps", async () => {
     const compiler = getCompiler({ devtool: "source-map" });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -703,13 +709,15 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and allows to set `terser` options", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and allows to set `terser` options", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
-      terserOptions: {
-        mangle: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: false,
+        },
       },
     }).apply(compiler);
 
@@ -720,7 +728,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and ECMA modules output", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and ECMA modules output", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/entry.mjs"),
       output: {
@@ -737,7 +745,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -747,13 +755,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and output errors", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and output errors", async () => {
     const compiler = getCompiler();
 
     new BrokenCodePlugin().apply(compiler);
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -762,13 +770,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and extract comments by default", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and extract comments by default", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
       extractComments: true,
     }).apply(compiler);
 
@@ -779,13 +787,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and keep legal comments when extract comments is disabled", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and keep legal comments when extract comments is disabled", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
+      minimizer: MinimizerPlugin.terserMinimize,
       extractComments: false,
     }).apply(compiler);
 
@@ -796,13 +804,15 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `terserMinify` and allows to disable `compress` options", async () => {
+  it("should work using when the `minimizer` option is `terserMinimize` and allows to disable `compress` options", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.terserMinify,
-      terserOptions: {
-        compress: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          compress: false,
+        },
       },
     }).apply(compiler);
 
@@ -813,13 +823,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `uglifyJsMinify`", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify`", async () => {
     const compiler = getCompiler({
       target: ["web", "es5"],
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
+      minimizer: MinimizerPlugin.uglifyJsMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -829,14 +839,14 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `uglifyJsMinify` and generate source maps", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify` and generate source maps", async () => {
     const compiler = getCompiler({
       devtool: "source-map",
       target: ["web", "es5"],
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
+      minimizer: MinimizerPlugin.uglifyJsMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -846,15 +856,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `uglifyJsMinify` and allows to set `uglify-js` options", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify` and allows to set `uglify-js` options", async () => {
     const compiler = getCompiler({
       target: ["web", "es5"],
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
-      terserOptions: {
-        mangle: false,
+      minimizer: {
+        implementation: MinimizerPlugin.uglifyJsMinify,
+        options: {
+          mangle: false,
+        },
       },
     }).apply(compiler);
 
@@ -867,7 +879,7 @@ describe("minify option", () => {
 
   // `uglify-js` doesn't support ECMA modules
 
-  it("should work using when the `minify` option is `uglifyJsMinify` and output errors", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify` and output errors", async () => {
     const compiler = getCompiler({
       target: ["web", "es5"],
       bail: false,
@@ -876,7 +888,7 @@ describe("minify option", () => {
     new BrokenCodePlugin().apply(compiler);
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
+      minimizer: MinimizerPlugin.uglifyJsMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -885,15 +897,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `uglifyJsMinify` and output warnings", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify` and output warnings", async () => {
     const compiler = getCompiler({
       target: ["web", "es6"],
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
-      terserOptions: {
-        warnings: true,
+      minimizer: {
+        implementation: MinimizerPlugin.uglifyJsMinify,
+        options: {
+          warnings: true,
+        },
       },
     }).apply(compiler);
 
@@ -904,14 +918,14 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `uglifyJsMinify` and extract comments by default", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify` and extract comments by default", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
       target: ["web", "es5"],
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
+      minimizer: MinimizerPlugin.uglifyJsMinify,
       extractComments: true,
     }).apply(compiler);
 
@@ -922,14 +936,14 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `uglifyJsMinify` and keep legal comments when extract comments is disabled", async () => {
+  it("should work using when the `minimizer` option is `uglifyJsMinify` and keep legal comments when extract comments is disabled", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
       target: ["web", "es5"],
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.uglifyJsMinify,
+      minimizer: MinimizerPlugin.uglifyJsMinify,
       extractComments: false,
     }).apply(compiler);
 
@@ -940,11 +954,11 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify`", async () => {
+  it("should work using when the `minimizer` option is `swcMinify`", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -954,11 +968,11 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and generate source maps", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and generate source maps", async () => {
     const compiler = getCompiler({ devtool: "source-map" });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -968,13 +982,15 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and allows to set `swc` options", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and allows to set `swc` options", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
-      terserOptions: {
-        mangle: false,
+      minimizer: {
+        implementation: MinimizerPlugin.swcMinify,
+        options: {
+          mangle: false,
+        },
       },
     }).apply(compiler);
 
@@ -985,7 +1001,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and ECMA modules output", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and ECMA modules output", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/entry.mjs"),
       output: {
@@ -1002,7 +1018,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1012,7 +1028,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and output errors", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and output errors", async () => {
     const compiler = getCompiler({
       target: ["web", "es5"],
       bail: false,
@@ -1021,7 +1037,7 @@ describe("minify option", () => {
     new BrokenCodePlugin().apply(compiler);
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1032,13 +1048,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and extract comments by default", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and extract comments by default", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1048,13 +1064,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and extract comments using object options", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and extract comments using object options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
       extractComments: {
         condition: "all",
         filename: "licenses.txt",
@@ -1069,13 +1085,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `swcMinify` and keep legal comments when extract comments is disabled", async () => {
+  it("should work using when the `minimizer` option is `swcMinify` and keep legal comments when extract comments is disabled", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
       extractComments: /moon/,
     }).apply(compiler);
 
@@ -1093,7 +1109,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
+      minimizer: MinimizerPlugin.swcMinify,
       parallel: false,
       extractComments: {
         condition: () => true,
@@ -1106,11 +1122,11 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinify`", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify`", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
+      minimizer: MinimizerPlugin.esbuildMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1120,11 +1136,11 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinify` and generate source maps", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify` and generate source maps", async () => {
     const compiler = getCompiler({ devtool: "source-map" });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
+      minimizer: MinimizerPlugin.esbuildMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1134,16 +1150,18 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinify` and allows to set `esbuild` options", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify` and allows to set `esbuild` options", async () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
-      terserOptions: {
-        minify: false,
-        minifyWhitespace: true,
-        minifyIdentifiers: false,
-        minifySyntax: true,
+      minimizer: {
+        implementation: MinimizerPlugin.esbuildMinify,
+        options: {
+          minify: false,
+          minifyWhitespace: true,
+          minifyIdentifiers: false,
+          minifySyntax: true,
+        },
       },
     }).apply(compiler);
 
@@ -1154,7 +1172,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinify` and ECMA modules output", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify` and ECMA modules output", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/entry.mjs"),
       output: {
@@ -1171,7 +1189,7 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
+      minimizer: MinimizerPlugin.esbuildMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1181,13 +1199,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinify` and output errors", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify` and output errors", async () => {
     const compiler = getCompiler();
 
     new BrokenCodePlugin().apply(compiler);
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
+      minimizer: MinimizerPlugin.esbuildMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1196,15 +1214,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `jsonMinify`", async () => {
+  it("should work using when the `minimizer` option is `jsonMinify`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/json.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.json$/i,
-      minify: MinimizerPlugin.jsonMinify,
+      minimizer: MinimizerPlugin.jsonMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1214,16 +1234,20 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `jsonMinify` and allows to set `JSON.stringify` options", async () => {
+  it("should work using when the `minimizer` option is `jsonMinify` and allows to set `JSON.stringify` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/json.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.json$/i,
-      minify: MinimizerPlugin.jsonMinify,
-      terserOptions: { space: 4, replacer: null },
+      minimizer: {
+        implementation: MinimizerPlugin.jsonMinify,
+        options: { space: 4, replacer: null },
+      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1233,15 +1257,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `jsonMinify` and leave invalid JSON as written", async () => {
+  it("should work using when the `minimizer` option is `jsonMinify` and leave invalid JSON as written", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/json-error.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.json$/i,
-      minify: MinimizerPlugin.jsonMinify,
+      minimizer: MinimizerPlugin.jsonMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1266,15 +1292,17 @@ describe("minify option", () => {
   });
 
   // Due `esbuild` doesn't support extract comments we keep legal comments by default
-  it("should work using when the `minify` option is `esbuildMinify` and keep legal comments when extract comments is disabled", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify` and keep legal comments when extract comments is disabled", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/comments.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
-      terserOptions: {
-        legalComments: "inline",
+      minimizer: {
+        implementation: MinimizerPlugin.esbuildMinify,
+        options: {
+          legalComments: "inline",
+        },
       },
     }).apply(compiler);
 
@@ -1285,13 +1313,13 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `esbuildMinify` and output well formatted warnings", async () => {
+  it("should work using when the `minimizer` option is `esbuildMinify` and output well formatted warnings", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/warning.js"),
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.esbuildMinify,
+      minimizer: MinimizerPlugin.esbuildMinify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1301,7 +1329,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work when `minify` is an array of functions", async () => {
+  it("should work when `minimizer` is an array of functions", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
       output: {
@@ -1312,18 +1340,25 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [
-        (file, sourceMap, minimizerOptions) =>
-          require("terser").minify(file, minimizerOptions),
-        async (file) => {
-          const [code] = Object.values(file);
+      minimizer: [
+        {
+          implementation: (file, sourceMap, minimizerOptions) =>
+            require("terser").minify(file, minimizerOptions),
+          options: {
+            mangle: false,
+          },
+        },
+        {
+          implementation: async (file) => {
+            const [code] = Object.values(file);
 
-          return { code: `${code}\n/* Appended by second minimizer */` };
+            return { code: `${code}\n/* Appended by second minimizer */` };
+          },
+          options: {
+            mangle: false,
+          },
         },
       ],
-      terserOptions: {
-        mangle: false,
-      },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1333,7 +1368,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work when `minify` and `terserOptions` are both arrays", async () => {
+  it("should work when `minimizer` is an array of minimizers with their own options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
       output: {
@@ -1344,15 +1379,17 @@ describe("minify option", () => {
     });
 
     new MinimizerPlugin({
-      minify: [
-        (file, sourceMap, minimizerOptions) =>
-          require("terser").minify(file, minimizerOptions),
-        (file, sourceMap, minimizerOptions) =>
-          require("terser").minify(file, minimizerOptions),
-      ],
-      terserOptions: [
-        { mangle: false },
-        { mangle: true, compress: { passes: 2 } },
+      minimizer: [
+        {
+          implementation: (file, sourceMap, minimizerOptions) =>
+            require("terser").minify(file, minimizerOptions),
+          options: { mangle: false },
+        },
+        {
+          implementation: (file, sourceMap, minimizerOptions) =>
+            require("terser").minify(file, minimizerOptions),
+          options: { mangle: true, compress: { passes: 2 } },
+        },
       ],
     }).apply(compiler);
 
@@ -1370,7 +1407,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         async (file) => ({
           code: Object.values(file)[0],
           warnings: ["warning from first"],
@@ -1397,7 +1434,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: async () => ({ warnings: ["just a warning, no code"] }),
+      minimizer: async () => ({ warnings: ["just a warning, no code"] }),
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1413,7 +1450,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: async () => ({
+      minimizer: async () => ({
         extractedComments: ["/*! @license from no-code minimizer */"],
       }),
     }).apply(compiler);
@@ -1431,7 +1468,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         (file, sourceMap, minimizerOptions) =>
           require("terser").minify(file, minimizerOptions),
         // Middle step returns only a warning - next step must get the previous code
@@ -1451,15 +1488,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `htmlMinifierTerser`", async () => {
+  it("should work using when the `minimizer` option is `htmlMinifierTerser`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.htmlMinifierTerser,
+      minimizer: MinimizerPlugin.htmlMinifierTerser,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1469,18 +1508,22 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `htmlMinifierTerser` and allows to set `html-minifier-terser` options", async () => {
+  it("should work using when the `minimizer` option is `htmlMinifierTerser` and allows to set `html-minifier-terser` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.htmlMinifierTerser,
-      minimizerOptions: {
-        collapseWhitespace: false,
-        removeComments: false,
+      minimizer: {
+        implementation: MinimizerPlugin.htmlMinifierTerser,
+        options: {
+          collapseWhitespace: false,
+          removeComments: false,
+        },
       },
     }).apply(compiler);
 
@@ -1491,15 +1534,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it('should work using when the `minify` option is `htmlMinifierTerser` and the "parallel" option is "true"', async () => {
+  it('should work using when the `minimizer` option is `htmlMinifierTerser` and the "parallel" option is "true"', async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.htmlMinifierTerser,
+      minimizer: MinimizerPlugin.htmlMinifierTerser,
       parallel: true,
     }).apply(compiler);
 
@@ -1510,15 +1555,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it('should work using when the `minify` option is `htmlMinifierTerser` and the "parallel" option is "false"', async () => {
+  it('should work using when the `minimizer` option is `htmlMinifierTerser` and the "parallel" option is "false"', async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.htmlMinifierTerser,
+      minimizer: MinimizerPlugin.htmlMinifierTerser,
       parallel: false,
     }).apply(compiler);
 
@@ -1529,15 +1576,17 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `minifyHtmlNode`", async () => {
+  it("should work using when the `minimizer` option is `minifyHtmlNode`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.minifyHtmlNode,
+      minimizer: MinimizerPlugin.minifyHtmlNode,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1547,17 +1596,21 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `minifyHtmlNode` and allows to set `@minify-html/node` options", async () => {
+  it("should work using when the `minimizer` option is `minifyHtmlNode` and allows to set `@minify-html/node` options", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: MinimizerPlugin.minifyHtmlNode,
-      minimizerOptions: {
-        keep_comments: true,
+      minimizer: {
+        implementation: MinimizerPlugin.minifyHtmlNode,
+        options: {
+          keep_comments: true,
+        },
       },
     }).apply(compiler);
 
@@ -1568,27 +1621,26 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work when `minify` is an array of functions using `htmlMinifierTerser`", async () => {
+  it("should work when `minimizer` is an array of functions using `htmlMinifierTerser`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
-    new MinimizerPlugin().apply(compiler);
+    new MinimizerPlugin({ minimizer: MinimizerPlugin.terserMinimize }).apply(
+      compiler,
+    );
     new MinimizerPlugin({
       test: /\.html(\?.*)?$/i,
-      minify: [
-        MinimizerPlugin.htmlMinifierTerser,
-        // Second pass: pass-through that asserts the previous minimizer
-        // produced a string we can keep working with.
+      minimizer: [
+        {
+          implementation: MinimizerPlugin.htmlMinifierTerser,
+          options: { collapseWhitespace: true, removeComments: true },
+        },
         (data) => {
           const [[, code]] = Object.entries(data);
 
           return { code };
         },
-      ],
-      minimizerOptions: [
-        { collapseWhitespace: true, removeComments: true },
-        {},
       ],
     }).apply(compiler);
 
@@ -1599,15 +1651,15 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work when `minify` is an array of functions and dispatches by `filter`", async () => {
+  it("should work when `minimizer` is an array of functions and dispatches by `filter`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/html.js"),
     });
 
     new MinimizerPlugin({
       test: /\.(?:[cm]?js|html?)(\?.*)?$/i,
-      minify: [
-        MinimizerPlugin.terserMinify,
+      minimizer: [
+        MinimizerPlugin.terserMinimize,
         MinimizerPlugin.htmlMinifierTerser,
       ],
     }).apply(compiler);
@@ -1639,7 +1691,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify,
+      minimizer: minify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1669,7 +1721,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify,
+      minimizer: minify,
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1679,7 +1731,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should skip assets when every minimizer in the `minify` array rejects them via `filter`", async () => {
+  it("should skip assets when every minimizer in the `minimizer` array rejects them via `filter`", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/minify/es6.js"),
       output: {
@@ -1707,7 +1759,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [cssOnly, htmlOnly],
+      minimizer: [cssOnly, htmlOnly],
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -1727,7 +1779,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         (file) => ({
           code: Object.values(file)[0],
           map: {
@@ -1765,7 +1817,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         () => ({
           code: "",
           map: {
@@ -1801,7 +1853,7 @@ describe("minify option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      minify: [
+      minimizer: [
         // Decoded and empty: composing it with the input map gives no map.
         () => ({
           code: "",
@@ -1914,7 +1966,7 @@ describe("a query in the asset name", () => {
   it("should be carried by the emitted name", async () => {
     const { names } = await build({
       test: /\.nothing$/,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(names).toEqual(["image.svg?v=2"]);
@@ -1924,7 +1976,7 @@ describe("a query in the asset name", () => {
     const { sizes } = await build({
       // Without the fix this matches nothing: the name ends in `?v=2`.
       test: /\.svg$/i,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(sizes["image.svg?v=2"]).toBe(MINIFIED);
@@ -1933,7 +1985,7 @@ describe("a query in the asset name", () => {
   it("should still accept a `test` written for the query form", async () => {
     const { sizes } = await build({
       test: /\.svg(\?.*)?$/i,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(sizes["image.svg?v=2"]).toBe(MINIFIED);
@@ -1942,7 +1994,7 @@ describe("a query in the asset name", () => {
   it("should let a `test` name the query itself", async () => {
     const { sizes } = await build({
       test: /\?v=2$/,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(sizes["image.svg?v=2"]).toBe(MINIFIED);
@@ -1956,7 +2008,7 @@ describe("a query in the asset name", () => {
     const { sizes } = await build({
       test: /\.svg(\?.*)?$/i,
       exclude,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(sizes["image.svg?v=2"]).toBe(ORIGINAL);
@@ -1966,7 +2018,7 @@ describe("a query in the asset name", () => {
     const { sizes } = await build({
       test: /\.svg(\?.*)?$/i,
       include: /image\.svg$/i,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(sizes["image.svg?v=2"]).toBe(MINIFIED);
@@ -1976,7 +2028,7 @@ describe("a query in the asset name", () => {
     const { sizes } = await build({
       test: /\.svg(\?.*)?$/i,
       include: /somewhere-else/,
-      minify: shorten,
+      minimizer: shorten,
     });
 
     expect(sizes["image.svg?v=2"]).toBe(ORIGINAL);
@@ -1984,7 +2036,7 @@ describe("a query in the asset name", () => {
 
   it("should read the extension past a fragment as well", async () => {
     const { names, sizes } = await build(
-      { test: /\.svg$/i, minify: shorten },
+      { test: /\.svg$/i, minimizer: shorten },
       "[name][ext][query][fragment]",
     );
 
@@ -2011,7 +2063,7 @@ const MINIMIZERS = {
   swcMinifyCss,
   swcMinifyHtml,
   swcMinifyHtmlFragment,
-  terserMinify,
+  terserMinimize,
   uglifyJsMinify,
 };
 
@@ -2075,12 +2127,12 @@ describe("minify option written as an object", () => {
     return minimize;
   }
 
-  it("should take a minimizer's options from `minify` itself", async () => {
+  it("should take a minimizer's options from `minimizer` itself", async () => {
     const first = recorder();
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: { implementation: first, options: { tag: "from-minify" } },
+      minimizer: { implementation: first, options: { tag: "from-minify" } },
     }).apply(compiler);
 
     const stats = await compile(compiler);
@@ -2095,7 +2147,7 @@ describe("minify option written as an object", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: [
+      minimizer: [
         { implementation: first, options: { tag: "first" } },
         { implementation: second, options: { tag: "second" } },
       ],
@@ -2114,16 +2166,16 @@ describe("minify option written as an object", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      minify: [plain, { implementation: described }],
-      // Positional, and a descriptor that names no options of its own still
-      // reads the entry at its index.
-      minimizerOptions: [{ tag: "first" }, { tag: "second" }],
+      minimizer: [
+        plain,
+        { implementation: described, options: { tag: "second" } },
+      ],
     }).apply(compiler);
 
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
-    expect(plain.saw.tag).toBe("first");
+    expect(plain.saw.tag).toBeUndefined();
     expect(described.saw.tag).toBe("second");
   });
 
@@ -2168,7 +2220,7 @@ describe("minify option written as an object", () => {
     const compiler = twoAssets();
 
     new MinimizerPlugin({
-      minify: {
+      minimizer: {
         implementation: only,
         options: { tag: "one" },
         filter: (name) => name === "one.js",
@@ -2188,7 +2240,7 @@ describe("minify option written as an object", () => {
     // The reason `filter` is a field rather than only a property on the
     // function: two entries of the same minimizer cannot each carry their own.
     new MinimizerPlugin({
-      minify: [
+      minimizer: [
         {
           implementation: shared,
           options: { tag: "first" },
@@ -2208,7 +2260,7 @@ describe("minify option written as an object", () => {
     expect(shared.seen.sort()).toEqual(["one.js:first", "two.js:second"]);
   });
 
-  it("should let the `filter` in `minify` answer for one the function carries", async () => {
+  it("should let the `filter` in `minimizer` answer for one the function carries", async () => {
     const declining = watcher();
 
     declining.filter = () => false;
@@ -2216,7 +2268,7 @@ describe("minify option written as an object", () => {
     const compiler = twoAssets();
 
     new MinimizerPlugin({
-      minify: {
+      minimizer: {
         implementation: declining,
         options: { tag: "asked" },
         filter: (name) => name === "two.js",
@@ -2237,28 +2289,13 @@ describe("minify option written as an object", () => {
     const compiler = twoAssets();
 
     new MinimizerPlugin({
-      minify: { implementation: own, options: { tag: "own" } },
+      minimizer: { implementation: own, options: { tag: "own" } },
     }).apply(compiler);
 
     const stats = await compile(compiler);
 
     expect(getErrors(stats)).toEqual([]);
     expect(own.seen).toEqual(["one.js:own"]);
-  });
-
-  it("should still take them from the deprecated `minimizerOptions`", async () => {
-    const first = recorder();
-    const compiler = getCompiler();
-
-    new MinimizerPlugin({
-      minify: { implementation: first },
-      minimizerOptions: { tag: "from-minimizer-options" },
-    }).apply(compiler);
-
-    const stats = await compile(compiler);
-
-    expect(getErrors(stats)).toEqual([]);
-    expect(first.saw.tag).toBe("from-minimizer-options");
   });
 
   it("should reject a minimizer written as an object holding several", () => {
@@ -2271,26 +2308,11 @@ describe("minify option written as an object", () => {
           new MinimizerPlugin({
             // Several minimizers are an array of objects, not one object
             // holding two lists that have to line up.
-            minify: { implementation: [first, second] },
+            minimizer: { implementation: [first, second] },
           }),
         ],
       }),
     ).toThrow(/should be an instance of function/);
-  });
-
-  it("should reject options given in both places for one minimizer", () => {
-    const first = recorder();
-
-    expect(() =>
-      getCompiler({
-        plugins: [
-          new MinimizerPlugin({
-            minify: { implementation: first, options: { tag: "a" } },
-            minimizerOptions: { tag: "b" },
-          }),
-        ],
-      }),
-    ).toThrow(/`minify` sets its own `options`/);
   });
 
   it("should emit the same file wherever the minimizer's module sits", async () => {
@@ -2321,7 +2343,7 @@ describe("minify option written as an object", () => {
       });
 
       new MinimizerPlugin({
-        minify: path.join(roots, root, named),
+        minimizer: path.join(roots, root, named),
       }).apply(compiler);
 
       return Object.keys((await compile(compiler)).compilation.assets);

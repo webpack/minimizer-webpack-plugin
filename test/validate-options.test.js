@@ -156,69 +156,26 @@ describe("validation", () => {
     }).toThrowErrorMatchingSnapshot();
 
     expect(() => {
-      createCompiler({ minify() {} });
+      createCompiler({ minimizer() {} });
     }).not.toThrow();
 
     expect(() => {
-      createCompiler({ minify: [() => ({ code: "" })] });
+      createCompiler({ minimizer: [() => ({ code: "" })] });
     }).not.toThrow();
 
     expect(() => {
       createCompiler({
-        minify: [() => ({ code: "" }), () => ({ code: "" })],
+        minimizer: [() => ({ code: "" }), () => ({ code: "" })],
       });
     }).not.toThrow();
 
     expect(() => {
-      createCompiler({ minify: [] });
+      createCompiler({ minimizer: [] });
     }).not.toThrow();
 
     expect(() => {
-      createCompiler({ minify: true });
+      createCompiler({ minimizer: true });
     }).toThrowErrorMatchingSnapshot();
-
-    expect(() => {
-      createCompiler({ terserOptions: {} });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ terserOptions: [{}] });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ terserOptions: [{}, {}] });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ terserOptions: [] });
-    }).toThrowErrorMatchingSnapshot();
-
-    expect(() => {
-      createCompiler({ terserOptions: null });
-    }).toThrowErrorMatchingSnapshot();
-
-    expect(() => {
-      createCompiler({
-        terserOptions: {
-          ecma: undefined,
-          parse: {},
-          compress: {},
-          mangle: true,
-          module: false,
-          output: null,
-          toplevel: false,
-          nameCache: null,
-          ie8: false,
-          keep_classnames: false,
-          keep_fnames: false,
-          safari10: false,
-        },
-      });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ terserOptions: { emca: 5 } });
-    }).not.toThrow();
 
     expect(() => {
       createCompiler({ extractComments: true });
@@ -345,34 +302,7 @@ describe("validation", () => {
     }).toThrowErrorMatchingSnapshot();
 
     expect(() => {
-      createCompiler({ minimizerOptions: {} });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ minimizerOptions: [{}] });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ minimizerOptions: [{}, {}] });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ minimizerOptions: [] });
-    }).toThrowErrorMatchingSnapshot();
-
-    expect(() => {
-      createCompiler({ minimizerOptions: null });
-    }).toThrowErrorMatchingSnapshot();
-
-    expect(() => {
-      createCompiler({
-        minimizerOptions: { ecma: 5 },
-        terserOptions: { ecma: 5 },
-      });
-    }).not.toThrow();
-
-    expect(() => {
-      createCompiler({ minify: false });
+      createCompiler({ minimizer: false });
     }).toThrowErrorMatchingSnapshot();
   });
 
@@ -392,6 +322,26 @@ describe("validation", () => {
           minimize: true,
           minimizer: [new MinimizerPlugin({ parallel: 2 })],
         },
+      });
+    }).not.toThrow();
+  });
+
+  it.each(["minify", "minimizerOptions", "terserOptions", "generatorOptions"])(
+    "should still validate the deprecated `%s` option",
+    (name) => {
+      expect(() => {
+        createCompiler({ [name]: true });
+      }).toThrow(`options.${name} should be one of these`);
+    },
+  );
+
+  it("should accept options in a minimizer and in a list of generators", () => {
+    const run = () => ({ code: "" });
+
+    expect(() => {
+      createCompiler({
+        minimizer: [{ implementation: run, options: { mangle: false } }],
+        generate: [run, { implementation: run, options: { quality: 90 } }],
       });
     }).not.toThrow();
   });

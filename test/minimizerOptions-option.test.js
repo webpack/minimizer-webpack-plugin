@@ -37,14 +37,16 @@ async function recordModuleOption(minimizerOptions = {}) {
   const compiler = getEsmCompiler();
 
   new MinimizerPlugin({
-    minimizerOptions,
     // In a worker the minimizer runs in another process, where it could not
     // report back to this one.
     parallel: false,
-    minify: (input, sourceMap, options) => {
-      received.push(options.module);
+    minimizer: {
+      implementation: (input, sourceMap, options) => {
+        received.push(options.module);
 
-      return { code: Object.values(input)[0] };
+        return { code: Object.values(input)[0] };
+      },
+      options: minimizerOptions,
     },
   }).apply(compiler);
 
@@ -53,18 +55,21 @@ async function recordModuleOption(minimizerOptions = {}) {
   return received;
 }
 
-describe("minimizerOptions option", () => {
-  it("should accept `minimizerOptions` and apply them like `terserOptions`", async () => {
+describe("minimizer options", () => {
+  it("should apply them", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/ecma-5/entry.js"),
       target: ["web", "es5"],
     });
 
     new MinimizerPlugin({
-      minimizerOptions: {
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -76,30 +81,10 @@ describe("minimizerOptions option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should treat `terserOptions` as a deprecated alias of `minimizerOptions`", () => {
-    const pluginA = new MinimizerPlugin({
-      minimizerOptions: { mangle: false },
-    });
-    const pluginB = new MinimizerPlugin({
-      terserOptions: { mangle: false },
-    });
-
-    expect(pluginA.options.minimizer.options).toEqual(
-      pluginB.options.minimizer.options,
-    );
-  });
-
-  it("should prefer `minimizerOptions` when both `minimizerOptions` and `terserOptions` are provided", () => {
+  it("should default to an empty object", () => {
     const plugin = new MinimizerPlugin({
-      minimizerOptions: { mangle: false },
-      terserOptions: { mangle: true, compress: false },
+      minimizer: MinimizerPlugin.terserMinimize,
     });
-
-    expect(plugin.options.minimizer.options).toEqual({ mangle: false });
-  });
-
-  it("should default to an empty object when neither option is provided", () => {
-    const plugin = new MinimizerPlugin();
 
     expect(plugin.options.minimizer.options).toEqual({});
   });
@@ -115,9 +100,12 @@ describe("minimizerOptions option", () => {
   it("should keep an explicit `module: false` when terser is the minimizer", async () => {
     const compiler = getEsmCompiler();
 
-    new MinimizerPlugin({ minimizerOptions: { module: false } }).apply(
-      compiler,
-    );
+    new MinimizerPlugin({
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: { module: false },
+      },
+    }).apply(compiler);
 
     const stats = await compile(compiler);
     const code = readAsset("main.mjs", compiler, stats);
@@ -142,7 +130,7 @@ describe("minimizerOptions option", () => {
   });
 });
 
-describe("terserOptions option", () => {
+describe("terser options", () => {
   it('should match snapshot for the "ecma" and set the option depending on the "output.environment" option ("es3")', async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/ecma-5/entry.js"),
@@ -150,10 +138,13 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -172,10 +163,13 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -194,10 +188,13 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -215,11 +212,14 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        ecma: 5,
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          ecma: 5,
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -237,12 +237,14 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
-      terserOptions: {
-        ecma: 5,
-        mangle: false,
-        format: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.swcMinify,
+        options: {
+          ecma: 5,
+          mangle: false,
+          format: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -260,11 +262,14 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        ecma: 6,
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          ecma: 6,
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -282,12 +287,14 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      minify: MinimizerPlugin.swcMinify,
-      terserOptions: {
-        ecma: 6,
-        mangle: false,
-        format: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.swcMinify,
+        options: {
+          ecma: 6,
+          mangle: false,
+          format: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -305,11 +312,14 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        ecma: 7,
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          ecma: 7,
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -327,11 +337,14 @@ describe("terserOptions option", () => {
     });
 
     new MinimizerPlugin({
-      terserOptions: {
-        ecma: 8,
-        mangle: false,
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          ecma: 8,
+          mangle: false,
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -347,9 +360,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        parse: {
-          ecma: 8,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          parse: {
+            ecma: 8,
+          },
         },
       },
     }).apply(compiler);
@@ -365,8 +381,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        compress: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          compress: false,
+        },
       },
     }).apply(compiler);
 
@@ -381,8 +400,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        compress: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          compress: true,
+        },
       },
     }).apply(compiler);
 
@@ -397,9 +419,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        compress: {
-          join_vars: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          compress: {
+            join_vars: false,
+          },
         },
       },
     }).apply(compiler);
@@ -415,8 +440,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        mangle: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: false,
+        },
       },
     }).apply(compiler);
 
@@ -431,8 +459,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        mangle: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: true,
+        },
       },
     }).apply(compiler);
 
@@ -447,9 +478,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        mangle: {
-          reserved: ["baz"],
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          mangle: {
+            reserved: ["baz"],
+          },
         },
       },
     }).apply(compiler);
@@ -465,8 +499,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        module: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          module: false,
+        },
       },
     }).apply(compiler);
 
@@ -481,8 +518,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        module: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          module: true,
+        },
       },
     }).apply(compiler);
 
@@ -497,9 +537,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        output: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -515,9 +558,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        output: {
-          comments: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: true,
+          },
         },
       },
     }).apply(compiler);
@@ -533,9 +579,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        format: {
-          beautify: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          format: {
+            beautify: true,
+          },
         },
       },
     }).apply(compiler);
@@ -551,9 +600,12 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        format: {
-          comments: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          format: {
+            comments: true,
+          },
         },
       },
     }).apply(compiler);
@@ -569,8 +621,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        toplevel: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          toplevel: false,
+        },
       },
     }).apply(compiler);
 
@@ -585,8 +640,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        toplevel: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          toplevel: true,
+        },
       },
     }).apply(compiler);
 
@@ -601,8 +659,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        nameCache: {},
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          nameCache: {},
+        },
       },
     }).apply(compiler);
 
@@ -617,8 +678,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        ie8: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          ie8: false,
+        },
       },
     }).apply(compiler);
 
@@ -633,8 +697,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        ie8: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          ie8: true,
+        },
       },
     }).apply(compiler);
 
@@ -649,8 +716,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        keep_classnames: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          keep_classnames: false,
+        },
       },
     }).apply(compiler);
 
@@ -665,8 +735,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        keep_classnames: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          keep_classnames: true,
+        },
       },
     }).apply(compiler);
 
@@ -681,8 +754,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        keep_fnames: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          keep_fnames: false,
+        },
       },
     }).apply(compiler);
 
@@ -697,8 +773,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        keep_fnames: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          keep_fnames: true,
+        },
       },
     }).apply(compiler);
 
@@ -713,8 +792,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        safari10: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          safari10: false,
+        },
       },
     }).apply(compiler);
 
@@ -729,8 +811,11 @@ describe("terserOptions option", () => {
     const compiler = getCompiler();
 
     new MinimizerPlugin({
-      terserOptions: {
-        safari10: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          safari10: true,
+        },
       },
     }).apply(compiler);
 
@@ -746,9 +831,12 @@ describe("terserOptions option", () => {
 
     new MinimizerPlugin({
       parallel: false,
-      terserOptions: {
-        output: {
-          unknown: true,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            unknown: true,
+          },
         },
       },
     }).apply(compiler);
@@ -808,7 +896,9 @@ describe("the `ecma` handed to a minimizer", () => {
     });
 
     // In process, or the recording happens in a worker and never comes back.
-    new MinimizerPlugin({ parallel: false, minify: records }).apply(compiler);
+    new MinimizerPlugin({ parallel: false, minimizer: records }).apply(
+      compiler,
+    );
 
     const stats = await compile(compiler);
 

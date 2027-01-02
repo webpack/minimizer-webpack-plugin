@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const os = require("os");
 const path = require("path");
 
+const { deprecate, upgradeOptions } = require("./deprecated");
 const {
   canMinifyByPath,
   getImplementationModuleRef,
@@ -41,7 +42,7 @@ const {
   swcMinifyCss,
   swcMinifyHtml,
   swcMinifyHtmlFragment,
-  terserMinify,
+  terserMinimize,
   throttleAll,
   uglifyJsMinify,
 } = require("./utils");
@@ -215,7 +216,7 @@ const toSourceMapSource = (
  * @property {() => string | undefined=} getMinimizerVersion function that returns version of minimizer
  * @property {string=} path the module this function is, for a worker to `require` rather than rebuild the function from its source. The module has to export this very function: a wrapper must not carry over the `path` of what it wraps
  * @property {string=} export the name `path` exports this function under, where the module is not the function itself
- * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
+ * @property {() => boolean | undefined=} supportsWorker false when the minimizer cannot run on a worker thread, so it stays in the webpack process
  * @property {() => boolean | undefined=} supportsWorkerThreads deprecated, use `supportsWorker`: false still keeps the minimizer off the worker threads
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
  * @property {(workers: number) => number | undefined=} getMinPoolInputSize how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing always gets the pool, since it may rely on running there. It is given how many workers its own assets may run on, for one that pays sooner on a machine with more of them
@@ -279,7 +280,7 @@ const toSourceMapSource = (
  * One generator, written as an object stating how to run it.
  * @typedef {object} GeneratorDescriptor
  * @property {GeneratorImplementation<EXPECTED_ANY>} implementation the generator itself
- * @property {MinimizerOptions<EXPECTED_ANY>=} options options for this generator, preferred over the deprecated `generatorOptions`
+ * @property {MinimizerOptions<EXPECTED_ANY>=} options options for this generator
  * @property {("import" | "asset")=} type `import` re-encodes a module as it is built, so the import that asked for it is renamed with it; `asset` writes a new file beside one already emitted
  * @property {(string | ((pathData: EXPECTED_ANY) => string))=} filename name for the generated asset, as a webpack filename template or a function answering with one. `asset` generators only
  * @property {((name: string) => boolean)=} filter decides per asset whether to generate from it, on top of `test`/`include`/`exclude`
@@ -290,9 +291,16 @@ const toSourceMapSource = (
  */
 
 /**
+ * One generator of a list, which run as a chain.
+ * @typedef {object} GeneratorChainEntry
+ * @property {GeneratorImplementation<EXPECTED_ANY>} implementation the generator itself
+ * @property {MinimizerOptions<EXPECTED_ANY>=} options options for this generator
+ */
+
+/**
  * What `generate` may be written as: one generator, a list of them, a
  * descriptor, or an object naming descriptors an asset asks for with `?as=`.
- * @typedef {GeneratorImplementation<EXPECTED_ANY> | GeneratorImplementation<EXPECTED_ANY>[] | GeneratorDescriptor | { [preset: string]: GeneratorImplementation<EXPECTED_ANY> | GeneratorImplementation<EXPECTED_ANY>[] | GeneratorDescriptor }} Generate
+ * @typedef {GeneratorImplementation<EXPECTED_ANY> | (GeneratorImplementation<EXPECTED_ANY> | GeneratorChainEntry)[] | GeneratorDescriptor | { [preset: string]: GeneratorImplementation<EXPECTED_ANY> | (GeneratorImplementation<EXPECTED_ANY> | GeneratorChainEntry)[] | GeneratorDescriptor }} Generate
  */
 
 /**
@@ -303,7 +311,6 @@ const toSourceMapSource = (
  * @property {ExtractCommentsOptions=} extractComments extract comments options
  * @property {Parallel=} parallel parallel option
  * @property {Generate=} generate rewrites a module's own bytes as it is built, so a re-encoding can rename the asset, or writes a new file beside one already emitted
- * @property {MinimizerOptions<EXPECTED_ANY>=} generatorOptions options for `generate`
  */
 
 /**
@@ -311,20 +318,30 @@ const toSourceMapSource = (
  * @template T
  * @typedef {object} MinimizerDescriptor
  * @property {MinimizerImplementation<T>} implementation the minimizer itself
- * @property {MinimizerOptions<T>=} options options for this minimizer, preferred over the deprecated `minimizerOptions`
+ * @property {MinimizerOptions<T>=} options options for this minimizer
  * @property {((name: string, info: AssetInfo) => boolean | undefined)=} filter which assets this minimizer is offered, overriding a `filter` on the function itself
  */
 
 /**
- * What `minify` may be written as: one minimizer, a list of them — empty for
+ * What `minimizer` may be written as: one minimizer, a list of them — empty for
  * nothing to minify — or a descriptor.
  * @template T
- * @typedef {MinimizerImplementation<T> | (MinimizerImplementation<T> | MinimizerDescriptor<T>)[] | MinimizerDescriptor<T>} Minify
+ * @typedef {MinimizerImplementation<T> | (MinimizerImplementation<T> | MinimizerDescriptor<T>)[] | MinimizerDescriptor<T>} Minimizer
+ */
+
+/**
+ * The option names of v5, which still work.
+ * @template T
+ * @typedef {object} DeprecatedPluginOptions
+ * @property {Minimizer<T>=} minify deprecated, use `minimizer`
+ * @property {MinimizerOptions<T>=} minimizerOptions deprecated, use `options` on the minimizer
+ * @property {MinimizerOptions<T>=} terserOptions deprecated, use `options` on the minimizer
+ * @property {MinimizerOptions<EXPECTED_ANY>=} generatorOptions deprecated, use `options` on the generator
  */
 
 /**
  * @template T
- * @typedef {T extends import("terser").MinifyOptions ? { minify?: Minify<T> | undefined, minimizerOptions?: MinimizerOptions<T> | undefined, terserOptions?: MinimizerOptions<T> | undefined } : { minify: Minify<T>, minimizerOptions?: MinimizerOptions<T> | undefined, terserOptions?: MinimizerOptions<T> | undefined }} DefinedDefaultMinimizerAndOptions
+ * @typedef {BasePluginOptions & { minimizer?: Minimizer<T> | undefined } & DeprecatedPluginOptions<T>} PluginOptions
  */
 
 /**
@@ -484,65 +501,49 @@ const VALIDATION_CONFIGURATION = {
 const getSerializeJavascript = memoize(() => require("./serialize-javascript"));
 
 /**
- * @template [T=import("terser").MinifyOptions]
+ * @template [T=CustomOptions]
  */
 class MinimizerPlugin {
   /**
-   * @param {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>=} options options
+   * @deprecated use `terserMinimize`
+   * @returns {typeof terserMinimize} the terser minimizer
+   */
+  static get terserMinify() {
+    deprecate("terserMinify");
+
+    return terserMinimize;
+  }
+
+  /**
+   * @param {PluginOptions<T>=} options options
    */
   constructor(options) {
     // Kept for `apply()`, which is where validation runs now: webpack owns when
     // it happens, and skips it entirely for `validate: false`.
     /**
      * @private
-     * @type {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>}
+     * @type {PluginOptions<T>}
      */
     this.rawOptions =
-      /** @type {BasePluginOptions & DefinedDefaultMinimizerAndOptions<T>} */
+      /** @type {PluginOptions<T>} */
       (options || {});
 
-    // TODO handle json and etc in the next major release
-    // TODO make `minimizer` option instead `minify` and `terserOptions` in the next major release, also rename `terserMinify` to `terserMinimize`
     const {
-      minify: declaredMinify,
-      minimizerOptions,
-      terserOptions,
-      test: declaredTest,
+      // Named by module path rather than handed over as a function, so a
+      // worker requires it instead of rebuilding it from its source.
+      minimizer = /** @type {Minimizer<T>} */ (
+        /** @type {unknown} */ ({
+          path: require.resolve("./utils.js"),
+          export: "terserMinimize",
+        })
+      ),
+      test = /^[^?#]*\.[cm]?js(?:[?#].*)?$/i,
       extractComments = true,
       parallel = "auto",
       include,
       exclude,
       generate,
-      generatorOptions,
-    } = this.rawOptions;
-
-    // The JavaScript minifier and the names it reads are what this plugin is,
-    // so both stand whether or not a generator was configured too.
-    const minimizers =
-      typeof declaredMinify !== "undefined"
-        ? declaredMinify
-        : // Named by module path rather than handed over as a function, so a
-          // worker requires it instead of rebuilding it from its source.
-          /** @type {MinimizerImplementation<T>} */ (
-            /** @type {unknown} */ ({
-              path: require.resolve("./utils.js"),
-              export: "terserMinify",
-            })
-          );
-    const test =
-      typeof declaredTest !== "undefined"
-        ? declaredTest
-        : /^[^?#]*\.[cm]?js(?:[?#].*)?$/i;
-
-    // `terserOptions` is a deprecated alias of `minimizerOptions`; prefer the
-    // new name when both are provided.
-    const resolvedMinimizerOptions =
-      /** @type {MinimizerOptions<T>} */
-      (
-        typeof minimizerOptions !== "undefined"
-          ? minimizerOptions
-          : terserOptions || {}
-      );
+    } = upgradeOptions(this.rawOptions);
 
     /**
      * @private
@@ -555,8 +556,8 @@ class MinimizerPlugin {
       include,
       exclude,
       minimizer:
-        /** @type {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, filters?: (((name: string, info: AssetInfo) => boolean | undefined) | undefined)[] }} */
-        (normalizeMinimizers(minimizers, resolvedMinimizerOptions)),
+        /** @type {InternalPluginOptions<T>["minimizer"]} */
+        (normalizeMinimizers(minimizer)),
       // Absent unless asked for: it runs while modules build, where the plugin
       // otherwise does nothing.
       generator: generate
@@ -564,9 +565,7 @@ class MinimizerPlugin {
             implementation:
               /** @type {MinimizerImplementation<T>} */
               (/** @type {unknown} */ (generate)),
-            options:
-              /** @type {MinimizerOptions<T>} */
-              (/** @type {unknown} */ (generatorOptions || {})),
+            options: /** @type {MinimizerOptions<T>} */ ({}),
           }
         : undefined,
     };
@@ -798,8 +797,7 @@ class MinimizerPlugin {
 
     /**
      * Collect the indices of minimizers whose `filter` accepts `name`.
-     * Filters returning `undefined` are treated as accept (matches the
-     * convention used by `supportsWorker`).
+     * Filters returning `undefined` are treated as accept.
      * @param {string} name asset name
      * @param {AssetInfo} info asset info
      * @returns {number[]} indices into `minimizerSlots` that accept the asset
@@ -1566,6 +1564,7 @@ class MinimizerPlugin {
    * @returns {{ implementation: MinimizerImplementation<T>, options: MinimizerOptions<T>, claims: string[][], offers: string[][], at: number[] } | undefined} every configured minimizer, or undefined when nothing nested could be reached
    */
   embeddedFromSlots(matched, slots) {
+    const { options } = this.options.minimizer;
     // `claims` / `offers` are duplicated as data so the serialize worker path
     // still knows each entry's languages (function source drops helpers). Path
     // `implementation` values are kept as configured so the worker can `require`
@@ -1577,9 +1576,7 @@ class MinimizerPlugin {
       const { getEmbeddedTypes } = fn;
 
       return typeof getEmbeddedTypes === "function"
-        ? getEmbeddedTypes(
-            getMinimizerOptionsAt(this.options.minimizer.options, i),
-          ) || []
+        ? getEmbeddedTypes(getMinimizerOptionsAt(options, i)) || []
         : [];
     });
 
@@ -1607,11 +1604,7 @@ class MinimizerPlugin {
         /** @type {MinimizerOptions<T>} */
         (
           /** @type {unknown} */
-          (
-            slots.map((_, i) =>
-              getMinimizerOptionsAt(this.options.minimizer.options, i),
-            )
-          )
+          (slots.map((_, i) => getMinimizerOptionsAt(options, i)))
         ),
       claims,
       offers,
@@ -1627,19 +1620,21 @@ class MinimizerPlugin {
    * @private
    * @param {string | undefined} name the preset it is written under, where it has one
    * @param {EXPECTED_ANY} entry what was written there
-   * @param {EXPECTED_ANY} declared what `generatorOptions` says for it
    * @returns {{ name: string | undefined, implementation: EXPECTED_ANY, options: EXPECTED_ANY, type: string | undefined, filename: string | ((pathData: EXPECTED_ANY) => string) | undefined, filter: ((name: string) => boolean) | undefined, deleteOriginalAssets: boolean | ((name: string) => boolean) | undefined, threshold: number | undefined, minRatio: number | undefined, relatedName: string | false | undefined }} the generator
    */
-  describeGenerator(name, entry, declared) {
-    const descriptor = isDescriptor(entry) ? entry : undefined;
-    const own = descriptor ? descriptor.options : undefined;
+  describeGenerator(name, entry) {
+    // A chain: one generator to everything but `minify`, which pairs the two
+    // lists by position.
+    const descriptor = Array.isArray(entry)
+      ? normalizeMinimizers(entry)
+      : isDescriptor(entry)
+        ? entry
+        : undefined;
 
     return {
       name,
       implementation: descriptor ? descriptor.implementation : entry,
-      // TODO remove the `generatorOptions` fallback in the next major release,
-      // where a generator's options are its own.
-      options: (typeof own === "undefined" ? declared : own) || {},
+      options: (descriptor && descriptor.options) || {},
       type: descriptor ? descriptor.type : undefined,
       filename: descriptor ? descriptor.filename : undefined,
       filter: descriptor ? descriptor.filter : undefined,
@@ -1665,21 +1660,17 @@ class MinimizerPlugin {
     }
 
     const written = generator.implementation;
-    const declared = generator.options;
 
     if (!isPresets(written) || isDescriptor(written)) {
-      return [this.describeGenerator(undefined, written, declared)];
+      return [this.describeGenerator(undefined, written)];
     }
 
     const presets =
       /** @type {{ [preset: string]: EXPECTED_ANY }} */
       (/** @type {unknown} */ (written));
-    const perPreset =
-      /** @type {{ [preset: string]: EXPECTED_ANY }} */
-      (declared || {});
 
     return Object.keys(presets).map((preset) =>
-      this.describeGenerator(preset, presets[preset], perPreset[preset]),
+      this.describeGenerator(preset, presets[preset]),
     );
   }
 
@@ -2432,84 +2423,11 @@ class MinimizerPlugin {
   }
 
   /**
-   * The same check as `validateGenerators`, for a minimizer: its options
-   * cannot come from `minify` and the deprecated `minimizerOptions` both.
-   * @private
-   * @returns {void}
-   */
-  validateMinimizers() {
-    // TODO drop this check in the next major release, with the deprecated
-    // `minimizerOptions` it is about.
-    const { minify, minimizerOptions, terserOptions } = this.rawOptions;
-    const declared =
-      typeof minimizerOptions === "undefined"
-        ? terserOptions
-        : minimizerOptions;
-
-    if (typeof declared === "undefined") {
-      return;
-    }
-
-    const written = Array.isArray(minify) ? minify : [minify];
-
-    for (const [index, one] of written.entries()) {
-      const own = isDescriptor(one)
-        ? /** @type {MinimizerDescriptor<EXPECTED_ANY>} */ (one).options
-        : undefined;
-      const twice = Array.isArray(minify)
-        ? getMinimizerOptionsAt(declared, index)
-        : declared;
-
-      if (typeof own !== "undefined" && typeof twice !== "undefined") {
-        throw new Error(
-          Array.isArray(minify)
-            ? `The minimizer at \`minify[${index}]\` sets its own \`options\`, and the deprecated \`minimizerOptions\` sets them too. Keep the one in \`minify\`.`
-            : "`minify` sets its own `options`, and the deprecated `minimizerOptions` sets them too. Keep the one in `minify`.",
-        );
-      }
-    }
-  }
-
-  /**
-   * Cross-field checks the schema cannot make: options given twice for one
-   * generator, and a `generatorOptions` key naming no generator.
+   * The check the schema cannot make: what only an `asset` generator reads.
    * @private
    * @returns {void}
    */
   validateGenerators() {
-    // TODO drop both checks in the next major release, with the deprecated
-    // `generatorOptions` they are about.
-    const { generator } = this.options;
-
-    if (!generator) {
-      return;
-    }
-
-    const written = generator.implementation;
-    const declared = generator.options;
-    const named = isPresets(written) && !isDescriptor(written);
-    const presets =
-      /** @type {{ [preset: string]: EXPECTED_ANY }} */
-      (/** @type {unknown} */ (written));
-    const perPreset =
-      /** @type {{ [preset: string]: EXPECTED_ANY }} */
-      (declared);
-
-    for (const name of named ? Object.keys(presets) : [undefined]) {
-      const entry = typeof name === "undefined" ? written : presets[name];
-      const own = isDescriptor(entry) ? entry.options : undefined;
-      const twice =
-        typeof name === "undefined" ? declared : perPreset && perPreset[name];
-
-      if (typeof own !== "undefined" && typeof twice !== "undefined") {
-        throw new Error(
-          typeof name === "undefined"
-            ? "`generate` sets its own `options`, and the deprecated `generatorOptions` sets them too. Keep the one in `generate`."
-            : `The '${name}' generator in \`generate\` sets its own \`options\`, and the deprecated \`generatorOptions.${name}\` sets them too. Keep the one in \`generate\`.`,
-        );
-      }
-    }
-
     // `filename`, `filter` and `deleteOriginalAssets` describe a file written
     // beside another, which only an `asset` generator does.
     for (const one of this.generators()) {
@@ -2547,22 +2465,6 @@ class MinimizerPlugin {
         );
       }
     }
-
-    if (!named || !isPresets(declared)) {
-      return;
-    }
-
-    for (const name of Object.keys(perPreset)) {
-      if (!Object.prototype.hasOwnProperty.call(presets, name)) {
-        throw new Error(
-          `\`generatorOptions.${name}\` names no generator in \`generate\`, which defines ${Object.keys(
-            presets,
-          )
-            .map((one) => `'${one}'`)
-            .join(", ")}.`,
-        );
-      }
-    }
   }
 
   /**
@@ -2580,7 +2482,6 @@ class MinimizerPlugin {
       VALIDATION_CONFIGURATION,
       require("./options.check.js"),
     );
-    this.validateMinimizers();
     this.validateGenerators();
   }
 
@@ -2662,14 +2563,15 @@ class MinimizerPlugin {
 
         return `${version}|${where}|${ref.export || ""}${banner}`;
       };
+      const { minimizer } = this.options;
       const data = getSerializeJavascript()({
-        minimizer: Array.isArray(this.options.minimizer.implementation)
-          ? this.options.minimizer.implementation.map(getVersion)
+        minimizer: Array.isArray(minimizer.implementation)
+          ? minimizer.implementation.map(getVersion)
           : getVersion(
               /** @type {MinimizerImplementationValue<EXPECTED_ANY>} */
-              (this.options.minimizer.implementation),
+              (minimizer.implementation),
             ),
-        options: this.options.minimizer.options,
+        options: minimizer.options,
       });
       const identity = crypto
         .createHash("sha256")
@@ -2822,7 +2724,7 @@ class MinimizerPlugin {
   }
 }
 
-MinimizerPlugin.terserMinify = terserMinify;
+MinimizerPlugin.terserMinimize = terserMinimize;
 MinimizerPlugin.uglifyJsMinify = uglifyJsMinify;
 MinimizerPlugin.swcMinify = swcMinify;
 MinimizerPlugin.esbuildMinify = esbuildMinify;

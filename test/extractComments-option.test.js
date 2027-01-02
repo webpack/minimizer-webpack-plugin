@@ -26,7 +26,7 @@ function createFilenameFn() {
 
 function pluginWithFunctionExtractComments(options) {
   return new MinimizerPlugin({
-    minify: MinimizerPlugin.terserMinify,
+    minimizer: MinimizerPlugin.terserMinimize,
     ...options,
   });
 }
@@ -90,7 +90,7 @@ describe("extractComments option", () => {
   });
 
   it.each([
-    ["terserMinify", MinimizerPlugin.terserMinify],
+    ["terserMinimize", MinimizerPlugin.terserMinimize],
     ["uglifyJsMinify", MinimizerPlugin.uglifyJsMinify],
   ])(
     "should extract the same comments for a global RegExp with %s",
@@ -103,9 +103,11 @@ describe("extractComments option", () => {
           },
         });
 
-        new MinimizerPlugin({ minify, extractComments, parallel: false }).apply(
-          instance,
-        );
+        new MinimizerPlugin({
+          minimizer: minify,
+          extractComments,
+          parallel: false,
+        }).apply(instance);
 
         const stats = await compile(instance);
 
@@ -246,9 +248,12 @@ describe("extractComments option", () => {
 
   it('should match snapshot for the `true` value and preserve "@license" comments', async () => {
     new MinimizerPlugin({
-      terserOptions: {
-        output: {
-          comments: /@license/i,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: /@license/i,
+          },
         },
       },
       extractComments: true,
@@ -265,9 +270,12 @@ describe("extractComments option", () => {
     expect.assertions(8);
 
     pluginWithFunctionExtractComments({
-      terserOptions: {
-        output: {
-          comments: /@license/i,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: /@license/i,
+          },
         },
       },
       extractComments: {
@@ -456,9 +464,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract "some" comments', async () => {
     new MinimizerPlugin({
       extractComments: true,
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -485,9 +496,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract "all" comments', async () => {
     new MinimizerPlugin({
       extractComments: "all",
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -514,9 +528,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract "all" comments with output.comments "all"', async () => {
     pluginWithFunctionExtractComments({
       extractComments: () => true,
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -543,9 +560,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" and extract comments with output.comments "all"', async () => {
     new MinimizerPlugin({
       extractComments: {},
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -562,9 +582,12 @@ describe("extractComments option", () => {
       extractComments: {
         condition: "some",
       },
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -581,9 +604,12 @@ describe("extractComments option", () => {
       extractComments: {
         condition: false,
       },
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -610,9 +636,12 @@ describe("extractComments option", () => {
   it('should match snapshot and preserve "all" do not extract comments', async () => {
     new MinimizerPlugin({
       extractComments: false,
-      terserOptions: {
-        output: {
-          comments: "all",
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: "all",
+          },
         },
       },
     }).apply(compiler);
@@ -627,9 +656,12 @@ describe("extractComments option", () => {
   it("should match snapshot and do not preserve or extract comments", async () => {
     new MinimizerPlugin({
       extractComments: false,
-      terserOptions: {
-        output: {
-          comments: false,
+      minimizer: {
+        implementation: MinimizerPlugin.terserMinimize,
+        options: {
+          output: {
+            comments: false,
+          },
         },
       },
     }).apply(compiler);
@@ -667,7 +699,7 @@ describe("extractComments option", () => {
     ["beautified", { format: { beautify: true } }],
   ])(
     "should keep the source map of %s output with a shebang",
-    async (name, terserOptions) => {
+    async (name, options) => {
       /**
        * @param {boolean} shebang whether to add a shebang
        * @returns {Promise<{ lines: string[], map: RawSourceMap }>} the emitted code and its map
@@ -687,7 +719,12 @@ describe("extractComments option", () => {
             : [],
         });
 
-        new MinimizerPlugin({ terserOptions }).apply(compiler);
+        new MinimizerPlugin({
+          minimizer: {
+            implementation: MinimizerPlugin.terserMinimize,
+            options,
+          },
+        }).apply(compiler);
 
         const stats = await compile(compiler);
 
