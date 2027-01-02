@@ -135,6 +135,21 @@ describe("default minimizers", () => {
     expect(legacy.assets["a.css"]).not.toContain("inset");
   });
 
+  it("should read the project's own browserslist config", async () => {
+    const css = { "a.css": SOURCES["a.css"] };
+    const context = path.resolve(__dirname, "./fixtures/browserslist/project");
+    const write = async (target) => {
+      const { assets, stats } = await build({ context, target }, css);
+
+      expect(getErrors(stats)).toEqual([]);
+
+      return assets["a.css"];
+    };
+
+    expect(await write("browserslist:modern")).toContain("inset:0");
+    expect(await write("browserslist:legacy")).not.toContain("inset");
+  });
+
   it("should set each compiler of one instance up for its own target", async () => {
     const plugin = new MinimizerPlugin();
     const written = [];
