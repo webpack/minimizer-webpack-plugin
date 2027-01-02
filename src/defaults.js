@@ -28,9 +28,12 @@ const getBrowsers = (compiler) => {
     (target &&
       getTargetsBrowsers(Array.isArray(target) ? target : [target], context)) ||
     getTargetsBrowsers(["browserslist:defaults"], context) ||
-    // A config of environments alone names none either, so read from the root,
-    // past the project's config
-    getTargetsBrowsers(["browserslist:defaults"], path.parse(context).root)
+    // A config of environments alone names none either. A config given by its
+    // path is read before the project's and `BROWSERSLIST_CONFIG`.
+    getTargetsBrowsers(
+      [`browserslist:${path.resolve(__dirname, "default-browsers.txt")}`],
+      context,
+    )
   );
 };
 

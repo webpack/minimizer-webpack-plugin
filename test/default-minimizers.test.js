@@ -200,23 +200,43 @@ describe("default minimizers", () => {
   });
 
   it("should read the project's browserslist config for a target naming no browsers", () => {
+    const fixtures = path.resolve(__dirname, "./fixtures/browserslist");
     const pick = (name) =>
       getDefaultMinimizer(
         getCompiler({
-          context: path.resolve(__dirname, `./fixtures/browserslist/${name}`),
+          context: path.join(fixtures, name),
           target: "web",
         }),
       ).options[1].environment.browsers;
 
     expect(pick("default")).toEqual(["chrome 120"]);
-    // Names browsers for its environments alone.
-    expect(pick("sections")).toEqual(
-      expect.arrayContaining([
-        expect.stringMatching(/^chrome /),
-        expect.stringMatching(/^firefox /),
-        expect.stringMatching(/^op_mini /),
-      ]),
+
+    const defaults = expect.arrayContaining([
+      expect.stringMatching(/^chrome /),
+      expect.stringMatching(/^firefox /),
+      expect.stringMatching(/^op_mini /),
+    ]);
+
+    const { BROWSERSLIST_CONFIG } = process.env;
+
+    process.env.BROWSERSLIST_CONFIG = path.join(
+      fixtures,
+      "sections/.browserslistrc",
     );
+
+    try {
+      // A config of environments alone. webpack remembers what it read for a
+      // directory, so this is a new one and goes first.
+      expect(pick("from-environment")).toEqual(defaults);
+    } finally {
+      if (typeof BROWSERSLIST_CONFIG === "undefined") {
+        delete process.env.BROWSERSLIST_CONFIG;
+      } else {
+        process.env.BROWSERSLIST_CONFIG = BROWSERSLIST_CONFIG;
+      }
+    }
+
+    expect(pick("sections")).toEqual(defaults);
   });
 
   it("should set each compiler of one instance up for its own target", async () => {
