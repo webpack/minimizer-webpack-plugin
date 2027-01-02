@@ -168,6 +168,7 @@ describe("parallel option", () => {
     "should preserve a function's module path in transform with %s",
     async (kind) => {
       const minify = require("./fixtures/minify-self-path.js");
+
       const inline = async (input) => ({
         code: `/* inline */${Object.values(input)[0]}`,
       });
