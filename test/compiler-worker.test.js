@@ -98,8 +98,10 @@ describe("compiler.worker", () => {
         );
 
         // the configured pool stays inline; the minimizer's runs on threads,
-        // unless worker_threads or a second CPU is missing
-        expect(pool).not.toBe(compiler.getWorkerPool());
+        // unless a second CPU is missing (`max: 0`)
+        if (pool.options.max > 0) {
+          expect(pool).not.toBe(compiler.getWorkerPool());
+        }
         expect(pool.stats.spawned).toBeLessThanOrEqual(2);
       } finally {
         await new Promise((resolve, reject) => {
@@ -130,8 +132,15 @@ describe("compiler.worker", () => {
       const ran = names.map((name) => JSON.parse(assets[`${name}.js`]));
 
       expect(getErrors(stats)).toEqual([]);
-      expect(ran.every(({ isMainThread }) => !isMainThread)).toBe(true);
-      expect(new Set(ran.map(({ threadId }) => threadId)).size).toBe(2);
+
+      // webpack starts no more threads than the host has spare CPUs, and runs
+      // in its own process where there is none
+      const threads = Math.min(2, MinimizerPlugin.getAvailableNumberOfCores());
+
+      expect(ran.every(({ isMainThread }) => isMainThread)).toBe(threads === 0);
+      expect(new Set(ran.map(({ threadId }) => threadId)).size).toBe(
+        Math.max(1, threads),
+      );
     });
   });
 
