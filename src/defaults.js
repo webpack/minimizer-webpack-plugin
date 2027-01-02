@@ -1,3 +1,5 @@
+const path = require("path");
+
 /** @typedef {import("webpack").Compiler} Compiler */
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 
@@ -7,8 +9,8 @@ const DEFAULT_TEST =
 
 /**
  * The browsers the output is for. `cssMinify` told of none writes for current
- * engines alone, so a target naming none gets what webpack gives it: those of
- * the project's browserslist config, or else browserslist's own `defaults`.
+ * engines alone, so a target naming none gets those of the project's
+ * browserslist config, or else browserslist's own `defaults`.
  * @param {Compiler} compiler compiler
  * @returns {string[]} the browsers
  */
@@ -25,7 +27,10 @@ const getBrowsers = (compiler) => {
   return (
     (target &&
       getTargetsBrowsers(Array.isArray(target) ? target : [target], context)) ||
-    getTargetsBrowsers(["browserslist:defaults"], context)
+    getTargetsBrowsers(["browserslist:defaults"], context) ||
+    // A config of environments alone names none either, so read from the root,
+    // past the project's config
+    getTargetsBrowsers(["browserslist:defaults"], path.parse(context).root)
   );
 };
 

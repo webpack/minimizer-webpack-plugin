@@ -427,7 +427,7 @@ Which minimizer runs, and the options it runs with. The default ones come from
 the webpack running the build. `cssMinify`, `htmlMinify` and `xmlMinify` write for the
 browsers a `browserslist` [`target`](https://webpack.js.org/configuration/target/)
 selects. Where the target names none, they write for those of the project's
-browserslist config, or browserslist's `defaults` without one, as webpack does.
+browserslist config, or browserslist's `defaults` when it names none either.
 
 Setting `minimizer` replaces all of the defaults, and [`test`](#test) then
 reads JavaScript only, so widen it for a minimizer of anything else. A

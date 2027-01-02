@@ -199,15 +199,24 @@ describe("default minimizers", () => {
     expect(await write("browserslist:legacy")).not.toContain("inset");
   });
 
-  it("should read the project's browserslist config for a target naming no browsers", async () => {
-    const context = path.resolve(__dirname, "./fixtures/browserslist/default");
-    const { assets, stats } = await build(
-      { context, target: "web" },
-      { "a.css": SOURCES["a.css"] },
-    );
+  it("should read the project's browserslist config for a target naming no browsers", () => {
+    const pick = (name) =>
+      getDefaultMinimizer(
+        getCompiler({
+          context: path.resolve(__dirname, `./fixtures/browserslist/${name}`),
+          target: "web",
+        }),
+      ).options[1].environment.browsers;
 
-    expect(getErrors(stats)).toEqual([]);
-    expect(assets["a.css"]).toContain("inset:0");
+    expect(pick("default")).toEqual(["chrome 120"]);
+    // Names browsers for its environments alone.
+    expect(pick("sections")).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^chrome /),
+        expect.stringMatching(/^firefox /),
+        expect.stringMatching(/^op_mini /),
+      ]),
+    );
   });
 
   it("should set each compiler of one instance up for its own target", async () => {
