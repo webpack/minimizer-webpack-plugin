@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.17.0
+
+### Minor Changes
+
+- Add `parallel: "auto"`, which sends to a worker pool only the minimizers whose own assets pay for it, by a cutoff measured for each built-in minimizer that can run on a worker, and minifies the rest on the main thread meanwhile. (by [@alexander-akait](https://github.com/alexander-akait) in [#790](https://github.com/webpack/minimizer-webpack-plugin/pull/790))
+
+- Let a minimizer function name its own module through `path` (and `export`), so a worker loads it by path instead of rebuilding it from source. (by [@alexander-akait](https://github.com/alexander-akait) in [#800](https://github.com/webpack/minimizer-webpack-plugin/pull/800))
+
+- Default `parallel` to `"auto"`, so a small build starts no worker pool. A minimizer that declares no `getMinPoolInputSize`, a custom function included, still always runs in the pool. Set `parallel: true` to send everything there. The built-in minimizers now start the pool from less input, measured per number of workers, so that `"auto"` is not slower than `true`. (by [@alexander-akait](https://github.com/alexander-akait) in [#801](https://github.com/webpack/minimizer-webpack-plugin/pull/801))
+
+- Pass how many workers the pool may run to a minimizer's `getMinPoolInputSize` with `parallel: "auto"`. (by [@alexander-akait](https://github.com/alexander-akait) in [#798](https://github.com/webpack/minimizer-webpack-plugin/pull/798))
+
+### Patch Changes
+
+- Keep the source map, and a shebang with an empty banner, when comments are extracted from a file that starts with a shebang. (by [@alexander-akait](https://github.com/alexander-akait) in [#802](https://github.com/webpack/minimizer-webpack-plugin/pull/802))
+
 ## 5.16.3
 
 ### Patch Changes
