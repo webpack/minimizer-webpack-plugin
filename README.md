@@ -31,14 +31,14 @@ JSON minimizer:
 
 HTML minimizers:
 
-- webpack's own — `webpack.html.syntax.htmlMinify`. Ships with webpack (`>= 5.111.0`), so it needs no extra dependency, and it is the one that minifies what a document nests: an inline `<style>`, every `style=""`, a `<script>`, an `<svg>` subtree. See [webpack's own minimizers](#webpacks-own-minimizers).
+- webpack's own — `webpack.html.htmlMinify`. Ships with webpack, so it needs no extra dependency, and it is the one that minifies what a document nests: an inline `<style>`, every `style=""`, a `<script>`, an `<svg>` subtree. See [webpack's own minimizers](#webpacks-own-minimizers).
 - [`html-minifier-terser`](https://github.com/terser/html-minifier-terser) — `MinimizerPlugin.htmlMinifierTerser`. JavaScript-based, no native dependency. Requires `npm install --save-dev html-minifier-terser`.
 - [`@swc/html`](https://github.com/swc-project/swc) — `MinimizerPlugin.swcMinifyHtml` (full HTML documents) and `MinimizerPlugin.swcMinifyHtmlFragment` (HTML fragments, e.g. `<template>` content). Very fast Rust-based platform for the Web. Requires `npm install --save-dev @swc/html`.
 - [`@minify-html/node`](https://github.com/wilsonzlin/minify-html) — `MinimizerPlugin.minifyHtmlNode`. A Rust HTML minifier optimised for speed and effectiveness. Requires `npm install --save-dev @minify-html/node`.
 
 CSS minimizers:
 
-- webpack's own — `webpack.css.syntax.cssMinify`. Ships with webpack (`>= 5.111.0`), so it needs no extra dependency, and it minifies the CSS a stylesheet or a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
+- webpack's own — `webpack.css.cssMinify`. Ships with webpack, so it needs no extra dependency, and it minifies the CSS a stylesheet or a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
 - [`cssnano`](https://cssnano.github.io/cssnano/) — `MinimizerPlugin.cssnanoMinify`. Built on top of [PostCSS](https://postcss.org/). Requires `npm install --save-dev cssnano postcss`.
 - [`csso`](https://github.com/css/csso) — `MinimizerPlugin.cssoMinify`. A CSS minifier with structural optimisations. Requires `npm install --save-dev csso`.
 - [`clean-css`](https://github.com/clean-css/clean-css) — `MinimizerPlugin.cleanCssMinify`. A widely-used CSS optimiser. Requires `npm install --save-dev clean-css`.
@@ -75,9 +75,9 @@ HTML and JSON share a single worker pool (see [Examples](#examples)).
 
 ## Getting Started
 
-Webpack v5 comes with the latest `minimizer-webpack-plugin` out of the box.
-If you are using Webpack v5 or above and wish to customize the options, you will still need to install `minimizer-webpack-plugin`.
-Using Webpack v4, you have to install `terser-webpack-plugin` v4 (`minimizer-webpack-plugin` is only published for Webpack v5+).
+This version needs webpack `>= 5.114.0`. webpack 5 itself depends on
+`minimizer-webpack-plugin` v5, so install this one to use it. Coming from v5, see
+[Migrating from v5](#migrating-from-v5).
 
 To begin, you'll need to install `minimizer-webpack-plugin`:
 
@@ -956,7 +956,6 @@ interchangeable — they read different input, at different points in the build:
 | Picked by                      | `?as=<name>` on the import                 | `test` / `include` / `exclude`, then `filter`                                                   |
 | Reaches a file nothing imports | no                                         | yes — copied assets included                                                                    |
 | Fields it reads                | `implementation`, `options`                | those plus `filename`, `filter`, `deleteOriginalAssets`, `threshold`, `minRatio`, `relatedName` |
-| webpack                        | **5.111** or newer                         | any supported version                                                                           |
 
 **`"import"`** is the only point at which a rename can reach the bundle: the
 asset is named while its module is built, so every reference follows it. The
@@ -1219,14 +1218,6 @@ removed.
 > array of them, or keyed by name where `generate` names its generators. Prefer
 > a generator's own `options`. Setting both for one generator is an error, and
 > a key naming no generator is an error rather than silently doing nothing.
-
-> **Note**
->
-> An `"import"` generator needs a webpack whose `NormalModule` `processResult`
-> hook can be awaited (**5.111** or newer), since that is where a rename has to
-> happen. On an older webpack the plugin reports an error rather than silently
-> generating nothing. An `"asset"` generator does not use that hook and works on
-> any supported webpack.
 
 ### `extractComments`
 
@@ -1531,8 +1522,7 @@ module.exports = {
 
 Source written in one language that reaches the bundle inside another is
 minified too, which no asset carries and an asset-level minimizer therefore
-never sees. It needs no option (webpack `>= 5.110.0`; older versions reach only
-what an asset nests inside itself).
+never sees. It needs no option.
 
 Such source has no filename, so `test` / `include` / `exclude` and each
 minimizer's `filter` — all of which match filenames — cannot dispatch it.
@@ -1565,13 +1555,7 @@ What this reaches:
   [`generate`](#generate) rather than here.
 - The SVG an `asset/source` module embeds. Any other text import is data the
   program reads, so webpack embeds it as written: a minifier would change what
-  the program reads, quotes and names included. Which text webpack offers
-  depends on its version:
-  - webpack 5.110 to 5.112 offers every language the file's name names.
-  - webpack 5.113.0 offers none.
-  - The release with
-    [webpack/webpack#23500](https://github.com/webpack/webpack/pull/23500) and
-    later offer SVG only.
+  the program reads, quotes and names included.
 
   An `asset/resource` SVG is a file of its own, so it is minified as any asset
   is, when [`test`](#test) matches it.
@@ -1794,7 +1778,7 @@ minimizers and set `test` to match your HTML files.
 
 Available HTML minimizers:
 
-- `webpack.html.syntax.htmlMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify what a document nests — an inline `<style>`, a `<script>`, an `<svg>`. See [webpack's own minimizers](#webpacks-own-minimizers).
+- `webpack.html.htmlMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify what a document nests — an inline `<style>`, a `<script>`, an `<svg>`. See [webpack's own minimizers](#webpacks-own-minimizers).
 - `MinimizerPlugin.htmlMinifierTerser` — uses [`html-minifier-terser`](https://github.com/terser/html-minifier-terser).
 - `MinimizerPlugin.swcMinifyHtml` — uses [`@swc/html`](https://github.com/swc-project/swc) for full HTML documents (with doctype and `<html>`/`<head>`/`<body>` tags).
 - `MinimizerPlugin.swcMinifyHtmlFragment` — uses [`@swc/html`](https://github.com/swc-project/swc) for HTML fragments (e.g. content inside `<template></template>` or partial HTML strings).
@@ -1952,7 +1936,7 @@ minimizers and set `test` to match your CSS files.
 
 Available CSS minimizers:
 
-- `webpack.css.syntax.cssMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify the CSS a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
+- `webpack.css.cssMinify` — webpack's own, shipped with webpack itself, so it needs no extra dependency. The one that can minify the CSS a document nests. See [webpack's own minimizers](#webpacks-own-minimizers).
 - `MinimizerPlugin.cssnanoMinify` — uses [`cssnano`](https://cssnano.github.io/cssnano/) (via [`postcss`](https://postcss.org/)).
 - `MinimizerPlugin.cssoMinify` — uses [`csso`](https://github.com/css/csso).
 - `MinimizerPlugin.cleanCssMinify` — uses [`clean-css`](https://github.com/clean-css/clean-css).
@@ -2154,14 +2138,12 @@ webpack ships a CSS and an HTML minimizer of its own. They need no extra
 dependency — if you have webpack, you have them — and they are the two that
 can hand out what a document or a stylesheet nests inside itself, so pairing
 them with `terserMinify` and `jsonMinify` is what minifies embedded source
-(see [Embedded source](#embedded-source)). They are reached through webpack's
-public `css.syntax` and `html.syntax` exports, and need **webpack 5.111.0 or
-newer**.
+(see [Embedded source](#embedded-source)).
 
 ```js
 const MinimizerPlugin = require("minimizer-webpack-plugin");
-const { cssMinify } = require("webpack").css.syntax;
-const { htmlMinify } = require("webpack").html.syntax;
+const { cssMinify } = require("webpack").css;
+const { htmlMinify } = require("webpack").html;
 
 module.exports = {
   optimization: {
@@ -2292,20 +2274,8 @@ const options = [
 > What a minimizer offers and what another claims is what routes embedded
 > source — see [Embedded source](#embedded-source).
 
-Both minimizers re-resolve `webpack` when they run, in the worker pool as well
-as in the main process, so the `webpack` resolvable from this plugin has to be
-the one they came from, and at least **5.111.0** — the release that exports them
-on `webpack.css.syntax` and `webpack.html.syntax`. On an older webpack the
-destructure above yields `undefined`; a second or older copy in the tree
-surfaces from inside the minifier as:
-
-```
-Cannot destructure property 'SourceProcessor' of 'webpack.css.syntax' as it is undefined.
-Cannot destructure property 'askEmbeddedRenderer' of 'webpack.html.syntax' as it is undefined.
-```
-
-Deduplicate webpack (`npm dedupe`, or a single version in a workspace root) and
-it goes away.
+Both minimizers load `webpack` again when they run, as this plugin resolves it,
+so the tree should hold a single webpack (`npm dedupe`).
 
 ### Images
 
@@ -2372,7 +2342,7 @@ Do not list the same image minimizer in both for the same assets — an emitted
 one would then be re-encoded twice, which costs time and, for a lossy format,
 quality. `generate` covers inlined and emitted images alike; `minify` is the
 one to keep when nothing is inlined, since it runs after the whole build and
-caches per asset. An `"import"` generator needs **webpack 5.111 or newer**.
+caches per asset.
 
 #### Lossless and lossy
 
@@ -3033,6 +3003,12 @@ module.exports = {
   },
 };
 ```
+
+## Migrating from v5
+
+| v5               | v6                 |
+| :--------------- | :----------------- |
+| webpack `^5.1.0` | webpack `^5.114.0` |
 
 ## Migrating from `image-minimizer-webpack-plugin`
 

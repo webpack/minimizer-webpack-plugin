@@ -2,7 +2,6 @@
 // the same answer gates a whole file here and a single block inside a file.
 const {
   RUN_CSS_TESTS,
-  RUN_EMBEDDED_TESTS,
   RUN_IMAGE_TESTS,
   RUN_SWC_HTML_TESTS,
 } = require("./test/helpers/env.js");
@@ -23,12 +22,6 @@ if (!RUN_SWC_HTML_TESTS) {
 
 if (!RUN_IMAGE_TESTS) {
   testPathIgnorePatterns.push("/test/image-minify-option\\.test\\.js$");
-}
-
-// This one also reaches for a deep webpack path at module scope that ships
-// from 5.110, so it would throw before any `describe` ran.
-if (!RUN_EMBEDDED_TESTS) {
-  testPathIgnorePatterns.push("/test/embedded-source\\.test\\.js$");
 }
 
 module.exports = {
