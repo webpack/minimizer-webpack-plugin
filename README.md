@@ -3022,7 +3022,7 @@ module.exports = {
 | `jest-worker` processes or threads                                   | webpack's worker threads only                                                                               |
 | `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning                                    |
 
-To keep minifying JavaScript only, set `test: /\.[cm]?js(\?.*)?$/i`. To keep terser, set `minimizer: MinimizerPlugin.terserMinimize`.
+To keep minifying JavaScript only, set `minimizer`: `webpack.javascript.jsMinify`, or `MinimizerPlugin.terserMinimize` to keep terser. Setting only `test` is not enough, since it does not apply to CSS or HTML embedded in JavaScript.
 
 ## Migrating from `image-minimizer-webpack-plugin`
 
