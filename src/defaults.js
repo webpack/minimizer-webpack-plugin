@@ -23,6 +23,7 @@ const getBrowsers = (compiler) => {
   // and drop the rest with `default-browsers.txt`
   // @ts-expect-error webpack types no internal file
   const { getTargetsBrowsers } = require("webpack/lib/config/target");
+
   const { target } = compiler.options;
   const context = compiler.options.context || compiler.context;
 
