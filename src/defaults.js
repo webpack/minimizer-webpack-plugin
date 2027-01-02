@@ -70,14 +70,13 @@ const getBrowsers = (compiler) => {
 };
 
 /**
- * What runs where `minimizer` is not set: webpack's own minimizers, and the
- * JSON one of this plugin, which webpack exports none of. They come from the
- * compiler's webpack, so they are resolved per compiler.
+ * What runs where `minimizer` is not set: webpack's own minimizers. They come
+ * from the compiler's webpack, so they are resolved per compiler.
  * @param {Compiler} compiler compiler
  * @returns {{ implementation: EXPECTED_ANY[], options: EXPECTED_ANY[] }} the minimizers and their options, aligned by position
  */
 const getDefaultMinimizer = (compiler) => {
-  const { css, html, javascript } = /** @type {EXPECTED_ANY} */ (
+  const { css, html, javascript, json } = /** @type {EXPECTED_ANY} */ (
     compiler.webpack
   );
   const environment = { browsers: getBrowsers(compiler), vendorPrefixes: true };
@@ -96,7 +95,11 @@ const getDefaultMinimizer = (compiler) => {
       javascript.jsMinify,
       css.cssMinify,
       html.htmlMinify,
-      require("./utils").jsonMinify,
+      // TODO use `json.jsonMinify` alone once the minimum webpack exports it. The
+      // file reads nothing outside itself, so any copy of webpack will do.
+      json.jsonMinify ||
+        // @ts-expect-error webpack types no internal file
+        require("webpack/lib/json/json-minify"),
       html.xmlMinify,
     ],
     options: [

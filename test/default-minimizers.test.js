@@ -1,5 +1,6 @@
 import path from "path";
 
+import { getDefaultMinimizer } from "../src/defaults";
 import MinimizerPlugin from "../src/index";
 
 import {
@@ -96,14 +97,31 @@ describe("default minimizers", () => {
     expect(assets["a.json"]).toBe('{"id":9007199254740993,"text":"a  \\" b"}');
   });
 
-  it("should leave invalid JSON as written and warn", async () => {
+  it("should leave invalid JSON as written", async () => {
     const source = '{\n  // comment\n  "a": 1\n}\n';
     const { assets, stats } = await build({}, { "bad.json": source });
 
     expect(getErrors(stats)).toEqual([]);
-    expect(getWarnings(stats)).toHaveLength(1);
-    expect(getWarnings(stats)[0]).toContain("not valid JSON");
+    expect(getWarnings(stats)).toEqual([]);
     expect(assets["bad.json"]).toBe(source);
+  });
+
+  it("should take the JSON minimizer webpack exports", () => {
+    const { options, context, webpack } = getCompiler();
+    const { css, html, javascript, json } = webpack;
+    const jsonMinify = () => {};
+    const pick = (ownJson) =>
+      getDefaultMinimizer({
+        options,
+        context,
+        webpack: { css, html, javascript, json: ownJson },
+      }).implementation;
+
+    expect(pick({ jsonMinify })).toContain(jsonMinify);
+    // Not exported by every version this plugin supports.
+    expect(pick({ ...json, jsonMinify: undefined })).toContain(
+      require("webpack/lib/json/json-minify"),
+    );
   });
 
   it("should write CSS the browsers of the target can read", async () => {

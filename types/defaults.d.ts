@@ -4,9 +4,8 @@ export type EXPECTED_ANY = import("./index.js").EXPECTED_ANY;
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 export const DEFAULT_TEST: RegExp;
 /**
- * What runs where `minimizer` is not set: webpack's own minimizers, and the
- * JSON one of this plugin, which webpack exports none of. They come from the
- * compiler's webpack, so they are resolved per compiler.
+ * What runs where `minimizer` is not set: webpack's own minimizers. They come
+ * from the compiler's webpack, so they are resolved per compiler.
  * @param {Compiler} compiler compiler
  * @returns {{ implementation: EXPECTED_ANY[], options: EXPECTED_ANY[] }} the minimizers and their options, aligned by position
  */

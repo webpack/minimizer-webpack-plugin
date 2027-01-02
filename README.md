@@ -29,7 +29,8 @@ JavaScript minimizers:
 
 JSON minimizer:
 
-- `MinimizerPlugin.jsonMinify` (default). Built in (no extra dependency). Drops the whitespace and leaves every value as written; `space` and `replacer` options go through `JSON.stringify`.
+- webpack's own (default). Ships with webpack, so it needs no extra dependency. Drops the whitespace and leaves every value as written.
+- `MinimizerPlugin.jsonMinify`. Built in (no extra dependency). Does the same, and warns about a file that is not valid JSON; `space` and `replacer` options go through `JSON.stringify`.
 
 XML and SVG minimizer:
 
@@ -81,7 +82,7 @@ HTML and JSON share a single worker pool (see [Examples](#examples)).
 
 ## Getting Started
 
-This version needs webpack `>= 5.114.0`. webpack 5 itself
+This version needs webpack `>= 5.114.3`. webpack 5 itself
 depends on `minimizer-webpack-plugin` v5, so install this one to use it. Coming
 from v5, see [Migrating from v5](#migrating-from-v5).
 
@@ -419,7 +420,7 @@ Default:
 | `.js`, `.mjs`, `.cjs`   | `webpack.javascript.jsMinify` |
 | `.css`                  | `webpack.css.cssMinify`       |
 | `.html`                 | `webpack.html.htmlMinify`     |
-| `.json`, `.webmanifest` | `MinimizerPlugin.jsonMinify`  |
+| `.json`, `.webmanifest` | webpack's JSON minimizer      |
 | `.svg`, `.xml`          | `webpack.html.xmlMinify`      |
 
 Which minimizer runs, and the options it runs with. The default ones come from
@@ -1749,9 +1750,10 @@ module.exports = {
 `.json` and `.webmanifest` assets are minified by default (they can come from
 `copy-webpack-plugin` or from asset modules). Only the whitespace goes: numbers,
 escapes and duplicate keys stay as written. A file that is not valid JSON, one
-holding comments for example, is left as written with a warning.
+holding comments for example, is left as written.
 
-With `space` or `replacer` the file goes through `JSON.parse()` and
+`MinimizerPlugin.jsonMinify` also warns about a file that is not valid JSON.
+With its `space` or `replacer` option the file goes through `JSON.parse()` and
 `JSON.stringify()` instead:
 
 **webpack.config.js**
@@ -3016,7 +3018,7 @@ module.exports = {
 
 | v5                                                                   | v6                                                                                                          |
 | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| webpack `^5.1.0`                                                     | webpack `^5.114.0`                                                                                          |
+| webpack `^5.1.0`                                                     | webpack `^5.114.3`                                                                                          |
 | Minifies JavaScript with `terser`                                    | Minifies JavaScript, CSS, HTML, JSON, XML and SVG with [webpack's own minimizers](#webpacks-own-minimizers) |
 | `terser` is a dependency                                             | `terser` is an optional peer dependency: install it to use `terserMinimize`                                 |
 | `jest-worker` processes or threads                                   | webpack's worker threads only                                                                               |

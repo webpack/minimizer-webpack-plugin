@@ -138,7 +138,7 @@
     "worker-loader": "^3.0.8"
   },
   "peerDependencies": {
-    "webpack": "^5.114.0"
+    "webpack": "^5.114.3"
   },
   "peerDependenciesMeta": {
     "@minify-html/node": {
