@@ -512,6 +512,10 @@ type MinimizeFunctionHelpers = {
    */
   supportsWorker?: (() => boolean | undefined) | undefined;
   /**
+   * deprecated, use `supportsWorker`: false still keeps the minimizer off the worker threads
+   */
+  supportsWorkerThreads?: (() => boolean | undefined) | undefined;
+  /**
    * true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
    */
   prefersMainThread?: (() => boolean | undefined) | undefined;
