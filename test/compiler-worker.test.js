@@ -269,6 +269,34 @@ describe("compiler.worker", () => {
         expect(impl).toHaveBeenCalled();
       });
 
+      it.each([
+        ["prefersMainThread", true],
+        ["supportsWorkerThreads", false],
+      ])(
+        "keeps an asset off the threads when one it embeds may reach a minimizer declaring `%s`",
+        async (name, value) => {
+          const host = jest.fn((input) => ({ code: Object.values(input)[0] }));
+          const nested = (input) => ({ code: Object.values(input)[0] });
+          const compiler = getCompiler();
+          const worker = jest.fn();
+
+          host.getEmbeddedTypes = () => ["css"];
+          nested.getTypes = () => ["css"];
+          nested.filter = (file) => file.endsWith(".css");
+          nested[name] = () => value;
+          Object.assign(compiler, { worker });
+
+          applyWithCores(
+            new MinimizerPlugin({ minify: [host, nested], parallel: true }),
+            compiler,
+          );
+
+          expect(getErrors(await compile(compiler))).toEqual([]);
+          expect(worker).not.toHaveBeenCalled();
+          expect(host).toHaveBeenCalled();
+        },
+      );
+
       it("is declared by the async native minimizers only", () => {
         const prefers = (fn) =>
           typeof fn.prefersMainThread === "function" && fn.prefersMainThread();

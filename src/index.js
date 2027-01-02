@@ -944,20 +944,19 @@ class MinimizerPlugin {
     // 456 MB here, 3.7 s and 746 MB on threads. A synchronous one
     // (`minify-html`, `lightningcss`) keeps the pool: here it would run one
     // asset at a time.
-    const prefersMainThread = minimizerSlots.some(
+    const staysOffThreads = minimizerSlots.map(
       ({ fn }) =>
-        typeof fn.prefersMainThread === "function" && fn.prefersMainThread(),
+        (typeof fn.prefersMainThread === "function" &&
+          fn.prefersMainThread()) ||
+        // TODO remove in the next major release, `supportsWorker` says it
+        (typeof fn.supportsWorkerThreads === "function" &&
+          fn.supportsWorkerThreads() === false),
     );
     const workerCapable = minimizerSlots.map(
-      ({ fn }) =>
+      ({ fn }, i) =>
         (typeof fn.supportsWorker === "undefined" ||
           (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
-        // TODO remove in the next major release, `supportsWorker` says it
-        !(
-          typeof fn.supportsWorkerThreads === "function" &&
-          fn.supportsWorkerThreads() === false
-        ) &&
-        !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
+        !staysOffThreads[i],
     );
     const binaryCapable = minimizerSlots.map(
       ({ fn }) =>
@@ -1038,12 +1037,12 @@ class MinimizerPlugin {
      */
     const run = (options, matched) => {
       // An asset with `embedded` may reach every configured minimizer, not
-      // just the ones it matched, so one preferring the main thread keeps it here.
+      // just the ones it matched, so one staying off the threads keeps it here.
       if (
         !getWorker ||
         (poolAssets && !poolAssets.has(options.name)) ||
         !matched.every((i) => workerCapable[i]) ||
-        (options.embedded && prefersMainThread)
+        (options.embedded && staysOffThreads.includes(true))
       ) {
         return minify(options);
       }
