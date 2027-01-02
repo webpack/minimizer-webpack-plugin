@@ -7,7 +7,8 @@ const DEFAULT_TEST =
 
 /**
  * The browsers the output is for. `cssMinify` told of none writes for current
- * engines alone, so a target naming none gets browserslist's own `defaults`.
+ * engines alone, so a target naming none gets what webpack gives it: those of
+ * the project's browserslist config, or else browserslist's own `defaults`.
  * @param {Compiler} compiler compiler
  * @returns {string[]} the browsers
  */
