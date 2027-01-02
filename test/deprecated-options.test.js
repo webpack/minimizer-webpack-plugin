@@ -1,5 +1,7 @@
 import path from "path";
 
+import webpack from "webpack";
+
 import MinimizerPlugin from "../src/index";
 
 import { compile, getCompiler, getErrors, readAsset } from "./helpers";
@@ -60,6 +62,14 @@ describe("deprecated options", () => {
       ],
     ],
     [
+      "a list of options shorter than the minimizers",
+      {
+        minify: [custom, second],
+        minimizerOptions: [{ mark: 1 }],
+      },
+      [{ implementation: custom, options: { mark: 1 } }, second],
+    ],
+    [
       "one set of options for a list",
       { minify: [custom, second], minimizerOptions: { mark: 1 } },
       [
@@ -72,6 +82,27 @@ describe("deprecated options", () => {
 
     expect(await minified(deprecated)).toBe(code);
     expect(code).not.toBe(await minified({ minimizer: [] }));
+  });
+
+  it("should keep to JavaScript and terser", async () => {
+    const compiler = getCompiler({
+      entry: path.resolve(__dirname, "./fixtures/css.js"),
+    });
+    const assets = { "one.css": "a { color: red; }", "two.js": "a  (  )" };
+
+    compiler.hooks.thisCompilation.tap("Test", (compilation) => {
+      for (const [name, code] of Object.entries(assets)) {
+        compilation.emitAsset(name, new webpack.sources.RawSource(code));
+      }
+    });
+
+    new MinimizerPlugin({ terserOptions: {} }).apply(compiler);
+
+    const stats = await compile(compiler);
+
+    expect(getErrors(stats)).toEqual([]);
+    expect(readAsset("one.css", compiler, stats)).toBe(assets["one.css"]);
+    expect(readAsset("two.js", compiler, stats)).toBe("a();");
   });
 
   it("should read generatorOptions", () => {

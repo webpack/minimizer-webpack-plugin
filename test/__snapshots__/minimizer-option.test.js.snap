@@ -796,7 +796,7 @@ exports[`minify option should work using when the \`minimizer\` option is \`ters
 exports[`minify option should work using when the \`minimizer\` option is \`terserMinimize\` and output errors: errors 1`] = `
 [
   "Error: broken.js from minimizer-webpack-plugin
-Unterminated template [broken.js:1,undefined]",
+Unterminated template [broken.js:1,0]",
 ]
 `;
 
@@ -902,7 +902,7 @@ exports[`minify option should work using when the \`minimizer\` option is \`ugli
   "Error: broken.js from minimizer-webpack-plugin
 Minimizer doesn't return result",
   "Error: broken.js from minimizer-webpack-plugin
-Unterminated template literal [broken.js:1,undefined]",
+Unterminated template literal [broken.js:1,0]",
 ]
 `;
 
@@ -1030,7 +1030,7 @@ Error 4",
   "Error: main.js from minimizer-webpack-plugin
 Error 5",
   "Error: main.js from minimizer-webpack-plugin
-Error 6 [main.js:1,undefined]",
+Error 6 [main.js:1,1]",
 ]
 `;
 

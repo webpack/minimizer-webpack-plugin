@@ -130,7 +130,7 @@ exports[`validation validate 9`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.minimizer should be one of these:
    function | non-empty string | object { path: non-empty string, export?: non-empty string } | [function | non-empty string | object { path: non-empty string, export?: non-empty string } | object { implementation, options?, filter?: function }, ...] | object { implementation, options?, filter?: function }
-   -> Allows you to override the default minimizer. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
+   -> Allows you to override the default minimizers. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
    -> Read more at https://github.com/webpack/minimizer-webpack-plugin#minimizer
    Details:
     * options.minimizer should be one of these:
@@ -214,7 +214,7 @@ exports[`validation validate 15`] = `
 "Invalid options object. Minimizer Plugin has been initialized using an options object that does not match the API schema.
  - options.minimizer should be one of these:
    function | non-empty string | object { path: non-empty string, export?: non-empty string } | [function | non-empty string | object { path: non-empty string, export?: non-empty string } | object { implementation, options?, filter?: function }, ...] | object { implementation, options?, filter?: function }
-   -> Allows you to override the default minimizer. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
+   -> Allows you to override the default minimizers. Written as an object it states how to run one minimizer, options included. An empty array is no minimizers at all, for an instance whose whole job is its \`generate\`. A string or \`{ path, export }\` loads the minimizer by module path in workers (like sass-loader \`implementation\`).
    -> Read more at https://github.com/webpack/minimizer-webpack-plugin#minimizer
    Details:
     * options.minimizer should be one of these:

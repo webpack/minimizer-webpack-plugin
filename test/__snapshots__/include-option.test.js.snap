@@ -56,7 +56,7 @@ module.exports = function Foo() {
 /******/ 	
 /******/ })()
 ;",
-  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(46)})();",
+  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(46)})();",
   "included2.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -169,7 +169,7 @@ module.exports = function Foo() {
 /******/ 	
 /******/ })()
 ;",
-  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(46)})();",
+  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(46)})();",
   "included2.js": "/******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
@@ -282,8 +282,8 @@ module.exports = function Foo() {
 /******/ 	
 /******/ })()
 ;",
-  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(46)})();",
-  "included2.js": "(()=>{var r={515(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(515)})();",
+  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(46)})();",
+  "included2.js": "(()=>{var r={515(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(515)})();",
 }
 `;
 
@@ -347,8 +347,8 @@ module.exports = function Foo() {
 /******/ 	
 /******/ })()
 ;",
-  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(46)})();",
-  "included2.js": "(()=>{var r={515(r){r.exports=function(){console.log(7)}}},o={};(function t(e){var n=o[e];if(void 0!==n)return n.exports;var s=o[e]={exports:{}};return r[e](s,s.exports,t),s.exports})(515)})();",
+  "included1.js": "(()=>{var r={46(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(46)})();",
+  "included2.js": "(()=>{var r={515(r){r.exports=function(){console.log(7)}}},e={};function o(t){var n=e[t];if(n!==void 0)return n.exports;var s=e[t]={exports:{}};return r[t](s,s.exports,o),s.exports}o(515)})();",
 }
 `;
 

@@ -1756,7 +1756,7 @@ describe("generate beside the minifier", () => {
     return copy;
   };
 
-  it("should read the `.js` default where no `test` was set", async () => {
+  it("should read the default `test` where none was set", async () => {
     const copy = copier();
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/images.js"),
@@ -1775,7 +1775,7 @@ describe("generate beside the minifier", () => {
 
     // The default is the plugin's, not the minimizer's, so a generator written
     // for images is given a `test` that names them.
-    expect(copy.saw).toEqual(["main.js"]);
+    expect(copy.saw).toEqual(["main.js", "image.svg"]);
     expect(getErrors(stats)).toEqual([]);
   });
 
@@ -2328,6 +2328,7 @@ describe("deleting the asset a file was written beside", () => {
     // asset's `related` names: the code it maps is served compressed, not gone.
     expect(getErrors(stats)).toEqual([]);
     expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+      "one.js.LICENSE.txt",
       "one.js.gz",
       "one.js.map",
     ]);
@@ -2367,6 +2368,7 @@ describe("deleting the asset a file was written beside", () => {
     // `related`, and that file is nothing to do with the deletion.
     expect(getErrors(stats)).toEqual([]);
     expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+      "one.js.LICENSE.txt",
       "one.js.br",
       "one.js.gz",
     ]);
@@ -2397,8 +2399,10 @@ describe("deleting the asset a file was written beside", () => {
 
     expect(getErrors(stats)).toEqual([]);
     expect(Object.keys(stats.compilation.assets).sort()).toEqual([
+      "one.js.LICENSE.txt",
       "one.js.gz",
       "two.js",
+      "two.js.LICENSE.txt",
       "two.js.gz",
     ]);
   });
@@ -2527,7 +2531,10 @@ describe("deleting the asset a file was written beside", () => {
     // Re-encoding a file in place names it what it was called, so there is no
     // original left beside it to delete — only the file just written.
     expect(getErrors(stats)).toEqual([]);
-    expect(Object.keys(stats.compilation.assets)).toEqual(["one.js"]);
+    expect(Object.keys(stats.compilation.assets)).toEqual([
+      "one.js",
+      "one.js.LICENSE.txt",
+    ]);
     expect(readAsset("one.js", compiler, stats)).toMatch(
       /^\/\* generated \*\//,
     );
