@@ -216,6 +216,7 @@ const toSourceMapSource = (
  * @property {string=} path the module this function is, for a worker to `require` rather than rebuild the function from its source. The module has to export this very function: a wrapper must not carry over the `path` of what it wraps
  * @property {string=} export the name `path` exports this function under, where the module is not the function itself
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
+ * @property {() => boolean | undefined=} supportsWorkerThreads deprecated, use `supportsWorker`: false still keeps the minimizer off the worker threads
  * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
  * @property {(workers: number) => number | undefined=} getMinPoolInputSize how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing always gets the pool, since it may rely on running there. It is given how many workers its own assets may run on, for one that pays sooner on a machine with more of them
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
@@ -937,6 +938,11 @@ class MinimizerPlugin {
       ({ fn }) =>
         (typeof fn.supportsWorker === "undefined" ||
           (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
+        // TODO remove in the next major release, `supportsWorker` says it
+        !(
+          typeof fn.supportsWorkerThreads === "function" &&
+          fn.supportsWorkerThreads() === false
+        ) &&
         !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
     );
     const binaryCapable = minimizerSlots.map(

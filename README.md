@@ -3011,11 +3011,10 @@ module.exports = {
 
 ## Migrating from v5
 
-| v5                                       | v6                                                                                  |
-| :--------------------------------------- | :---------------------------------------------------------------------------------- |
-| webpack `^5.1.0`                         | webpack `^5.114.0`                                                                  |
-| `jest-worker` processes or threads       | webpack's worker threads only                                                       |
-| `supportsWorkerThreads()` on a minimizer | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread |
+| v5                                 | v6                            |
+| :--------------------------------- | :---------------------------- |
+| webpack `^5.1.0`                   | webpack `^5.114.0`            |
+| `jest-worker` processes or threads | webpack's worker threads only |
 
 ## Migrating from `image-minimizer-webpack-plugin`
 
