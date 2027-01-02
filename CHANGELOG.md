@@ -1,5 +1,27 @@
 # Changelog
 
+## 6.0.0
+
+### Major Changes
+
+- Remove `jest-worker`: `parallel` runs on webpack's worker threads. `supportsWorkerThreads` on a minimizer is deprecated in favour of `supportsWorker`; returning `false` from it still keeps the minimizer off the threads. (by [@alexander-akait](https://github.com/alexander-akait) in [#792](https://github.com/webpack/minimizer-webpack-plugin/pull/792))
+
+- `jsonMinify` drops only whitespace, so numbers, escapes and duplicate keys stay as written, and leaves invalid JSON as written with a warning instead of an error. (by [@alexander-akait](https://github.com/alexander-akait) in [#793](https://github.com/webpack/minimizer-webpack-plugin/pull/793))
+
+- Require webpack `^5.114.3`. (by [@alexander-akait](https://github.com/alexander-akait) in [#791](https://github.com/webpack/minimizer-webpack-plugin/pull/791))
+
+- Minify JavaScript, CSS, HTML, JSON, XML and SVG by default with webpack's own minimizers, instead of JavaScript with `terser`. `terser` is now an optional peer dependency. (by [@alexander-akait](https://github.com/alexander-akait) in [#795](https://github.com/webpack/minimizer-webpack-plugin/pull/795))
+
+### Minor Changes
+
+- Rename the `minify` option to `minimizer`, where each minimizer takes its own `options`, and accept `{ implementation, options }` entries in a `generate` list. `minify`, `minimizerOptions`, `terserOptions` and `generatorOptions` still work, as deprecated. (by [@alexander-akait](https://github.com/alexander-akait) in [#794](https://github.com/webpack/minimizer-webpack-plugin/pull/794))
+
+- Rename `MinimizerPlugin.terserMinify` to `MinimizerPlugin.terserMinimize`. The old name still works, as deprecated. (by [@alexander-akait](https://github.com/alexander-akait) in [#794](https://github.com/webpack/minimizer-webpack-plugin/pull/794))
+
+### Patch Changes
+
+- Drop `schema-utils` and `browserslist` from the dependencies, webpack does both. A `target` naming no browsers now gets those of the project's browserslist config. (by [@alexander-akait](https://github.com/alexander-akait) in [#805](https://github.com/webpack/minimizer-webpack-plugin/pull/805))
+
 ## 5.17.0
 
 ### Minor Changes
