@@ -69,10 +69,6 @@ export namespace cleanCssMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @param {number} workers how many workers the pool may run
    * @returns {number} the size
@@ -131,10 +127,6 @@ export namespace compress {
    * @returns {boolean} false, the bytes have no way across to a worker
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
 }
 /**
  * Minify CSS using `cssnano` (via `postcss`).
@@ -153,10 +145,6 @@ export namespace cssnanoMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @param {number} workers how many workers the pool may run
@@ -193,10 +181,6 @@ export namespace cssoMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @param {number} workers how many workers the pool may run
    * @returns {number} the size
@@ -231,10 +215,6 @@ export namespace esbuildMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -267,10 +247,6 @@ export namespace esbuildMinifyCss {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `esbuild` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -336,10 +312,6 @@ export namespace htmlMinifierTerser {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker threads are supported
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @param {number} workers how many workers the pool may run
    * @returns {number} the size
@@ -391,10 +363,6 @@ export namespace imageminGenerate {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if `name` looks like an image
    */
@@ -428,10 +396,6 @@ export namespace imageminMinify {
    * @returns {boolean} false
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * @param {string} name asset name
    * @returns {boolean} true if `name` looks like an image
@@ -491,7 +455,6 @@ export function jsonMinify(
 export namespace jsonMinify {
   function getMinimizerVersion(): string;
   function supportsWorker(): boolean;
-  function supportsWorkerThreads(): boolean;
   /**
    * The language this minifies, for a caller dispatching source that carries
    * no filename of its own.
@@ -521,10 +484,6 @@ export namespace lightningCssMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `lightningcss` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Never: a pool it starts cold is slower up to 4 MiB, and at 16 MiB saves 0.2 s
    * for more than twice the memory. Measured with webpack's
@@ -572,10 +531,6 @@ export namespace minifyHtmlNode {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@minify-html/node` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * Bytes below which this runs faster here than on a pool it starts cold. Measured
    * on 6 assets and 3 workers: the pool never won, 177 ms here and 324 ms on it at 4.1 MB, the gap widening, so a pool never starts for it alone.
    * @returns {number} the size
@@ -622,10 +577,6 @@ export namespace napiRsImageMinify {
    * @returns {boolean} false
    */
   function supportsWorker(): boolean;
-  /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * @param {string} name asset name
    * @returns {boolean} true if `@napi-rs/image` can re-encode `name` as its own format
@@ -736,10 +687,6 @@ export namespace sharpGenerate {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if sharp can read `name`
    */
@@ -774,10 +721,6 @@ export namespace sharpMinify {
    */
   function supportsWorker(): boolean;
   /**
-   * @returns {boolean} false
-   */
-  function supportsWorkerThreads(): boolean;
-  /**
    * @param {string} name asset name
    * @returns {boolean} true if sharp can re-encode `name` as its own format
    */
@@ -800,10 +743,6 @@ export namespace svgoMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean} true
-   */
-  function supportsWorkerThreads(): boolean;
   /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @param {number} workers how many workers the pool may run
@@ -841,10 +780,6 @@ export namespace swcMinify {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -878,10 +813,6 @@ export namespace swcMinifyCss {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@swc/css` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -914,10 +845,6 @@ export namespace swcMinifyHtml {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} false because `@swc/html` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
@@ -955,10 +882,6 @@ export namespace swcMinifyHtmlFragment {
    */
   function getMinimizerVersion(): string | undefined;
   /**
-   * @returns {boolean | undefined} false because `@swc/html` is a native binding
-   */
-  function supportsWorkerThreads(): boolean | undefined;
-  /**
    * @returns {boolean} true, the call is async and native: the main thread only starts it
    */
   function prefersMainThread(): boolean;
@@ -992,10 +915,6 @@ export namespace terserMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @param {number} workers how many workers the pool may run
@@ -1040,10 +959,6 @@ export namespace uglifyJsMinify {
    * @returns {string | undefined} the minimizer version
    */
   function getMinimizerVersion(): string | undefined;
-  /**
-   * @returns {boolean | undefined} true if worker thread is supported, false otherwise
-   */
-  function supportsWorkerThreads(): boolean | undefined;
   /**
    * Bytes below which a pool it starts cold is not faster, see `byWorkers`.
    * @returns {number} the size

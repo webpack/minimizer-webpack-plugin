@@ -46,23 +46,6 @@ const {
   uglifyJsMinify,
 } = require("./utils");
 
-/** @type {boolean | undefined} */
-let _canUseWorkerThreads;
-
-const canUseWorkerThreads = () => {
-  if (_canUseWorkerThreads !== undefined) {
-    return _canUseWorkerThreads;
-  }
-  try {
-    // eslint-disable-next-line n/no-unsupported-features/node-builtins -- feature detection for Node 10
-    require("worker_threads");
-    _canUseWorkerThreads = true;
-  } catch (_error) {
-    _canUseWorkerThreads = false;
-  }
-  return _canUseWorkerThreads;
-};
-
 /**
  * The minified source, its map joined back to the original sources. A chain
  * of minimizers answers a map per step, each into the code the step read; they
@@ -122,7 +105,6 @@ const toSourceMapSource = (
 /** @typedef {import("webpack").Asset} Asset */
 /** @typedef {import("webpack").AssetInfo} AssetInfo */
 /** @typedef {import("webpack").TemplatePath} TemplatePath */
-/** @typedef {import("jest-worker").Worker} JestWorker */
 /** @typedef {Exclude<ReturnType<import("webpack").sources.Source["map"]>, null>} RawSourceMap */
 
 /** @typedef {RegExp | string} Rule */
@@ -233,9 +215,9 @@ const toSourceMapSource = (
  * @property {() => string | undefined=} getMinimizerVersion function that returns version of minimizer
  * @property {string=} path the module this function is, for a worker to `require` rather than rebuild the function from its source. The module has to export this very function: a wrapper must not carry over the `path` of what it wraps
  * @property {string=} export the name `path` exports this function under, where the module is not the function itself
- * @property {() => boolean | undefined=} supportsWorkerThreads true when minimizer support worker threads, otherwise false
  * @property {() => boolean | undefined=} supportsWorker true when minimizer support worker, otherwise false
- * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread or a child process, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
+ * @property {() => boolean | undefined=} supportsWorkerThreads deprecated, use `supportsWorker`: false still keeps the minimizer off the worker threads
+ * @property {() => boolean | undefined=} prefersMainThread true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
  * @property {(workers: number) => number | undefined=} getMinPoolInputSize how many bytes of input, over 6 equal assets and 3 workers, this minimizer takes before a worker pool it starts cold is faster than the main thread; `Infinity` when it never is. Only `parallel: "auto"` reads it, for each minimizer on its own. A minimizer that declares nothing always gets the pool, since it may rely on running there. It is given how many workers its own assets may run on, for one that pays sooner on a machine with more of them
  * @property {() => boolean | undefined=} supportsBinary true when the minimizer takes the asset's bytes rather than its text — an image minimizer. Its input reaches it as a `Buffer` and its `code` may be one. Only when every minimizer an asset is dispatched to declares it, since one that does not could not read the bytes
  * @property {(name: string, info?: AssetInfo) => boolean | undefined=} filter return true when the minimizer supports the asset, otherwise false. When an array of minimizers is configured, each asset is dispatched only to the minimizers whose `filter` accepts it. Assets rejected by every minimizer in the array are skipped entirely.
@@ -279,13 +261,7 @@ const toSourceMapSource = (
 
 /**
  * @template T
- * @typedef {{ transform: (options: string) => Promise<MinimizedResult>, minify: (options: InternalOptions<T>) => Promise<MinimizedResult>, end: () => Promise<void> }} MinimizerWorker
- */
-
-/**
- * What the plugin reads of webpack's shared thread pool, `compiler.worker()`; older webpack has none, so it is optional.
- * @template T
- * @typedef {{ worker?: (workerPath: string, options?: { numWorkers?: number }) => { run(method: "minify", options: InternalOptions<T>): Promise<MinimizedResult>, run(method: "transform", options: string): Promise<MinimizedResult> } }} ThreadsCompiler
+ * @typedef {{ transform: (options: string) => Promise<MinimizedResult>, minify: (options: InternalOptions<T>) => Promise<MinimizedResult> }} MinimizerWorker
  */
 
 /**
@@ -823,7 +799,7 @@ class MinimizerPlugin {
     /**
      * Collect the indices of minimizers whose `filter` accepts `name`.
      * Filters returning `undefined` are treated as accept (matches the
-     * convention used by `supportsWorkerThreads`).
+     * convention used by `supportsWorker`).
      * @param {string} name asset name
      * @param {AssetInfo} info asset info
      * @returns {number[]} indices into `minimizerSlots` that accept the asset
@@ -948,44 +924,34 @@ class MinimizerPlugin {
     //
     // A minimizer that prefers the main thread (`swc`, `esbuild`) is native
     // and async: the main thread only starts each call, and `parallel` of
-    // them run at once off it. A thread or a child process would add a copy
+    // them run at once off it. A thread would add a copy
     // of every source and result, and a native crash on a thread kills the
     // process anyway (swc/swc#9855). Measured on 2,500 assets: 2.5 s and
-    // 456 MB here, 3.7 s and 746 MB on threads, 4.1 s and 950 MB on
-    // jest-worker's processes. A synchronous one (`minify-html`,
-    // `lightningcss`) keeps the pool: here it would run one asset at a time.
-    const prefersMainThread = minimizerSlots.some(
+    // 456 MB here, 3.7 s and 746 MB on threads. A synchronous one
+    // (`minify-html`, `lightningcss`) keeps the pool: here it would run one
+    // asset at a time.
+    const staysOffThreads = minimizerSlots.map(
       ({ fn }) =>
-        typeof fn.prefersMainThread === "function" && fn.prefersMainThread(),
+        (typeof fn.prefersMainThread === "function" &&
+          fn.prefersMainThread()) ||
+        // TODO remove in the next major release, `supportsWorker` says it
+        (typeof fn.supportsWorkerThreads === "function" &&
+          fn.supportsWorkerThreads() === false),
     );
     const workerCapable = minimizerSlots.map(
-      ({ fn }) =>
+      ({ fn }, i) =>
         (typeof fn.supportsWorker === "undefined" ||
           (typeof fn.supportsWorker === "function" && fn.supportsWorker())) &&
-        !(typeof fn.prefersMainThread === "function" && fn.prefersMainThread()),
+        !staysOffThreads[i],
     );
     const binaryCapable = minimizerSlots.map(
       ({ fn }) =>
         typeof fn.supportsBinary === "function" && fn.supportsBinary(),
     );
-    const enableWorkerThreads = minimizerSlots.every(
-      ({ fn }, i) =>
-        !workerCapable[i] ||
-        typeof fn.supportsWorkerThreads === "undefined" ||
-        fn.supportsWorkerThreads() !== false,
-    );
-    const workerThreadsAvailable = canUseWorkerThreads();
-    // webpack's threads take every minimizer: without `experiments.threads`
-    // they are this compiler's, new for each build as jest-worker's were, and
-    // with it they are shared. Older webpack keeps jest-worker.
-    const useCompilerWorker =
-      typeof (/** @type {ThreadsCompiler<T>} */ (compiler).worker) ===
-        "function" && workerThreadsAvailable;
     // `experiments.threads` is shared and warm, so there is no pool to weigh.
     const poolAssets =
       this.options.parallel === "auto" &&
       !(
-        useCompilerWorker &&
         compiler.options.experiments &&
         /** @type {{ threads?: boolean | { max?: number } }} */ (
           compiler.options.experiments
@@ -1029,58 +995,19 @@ class MinimizerPlugin {
           return worker;
         }
 
-        const { worker: createWorker } = /** @type {ThreadsCompiler<T>} */ (
-          compiler
-        );
-
-        if (useCompilerWorker && createWorker) {
-          const threads = createWorker.call(
-            compiler,
-            require.resolve("./minify"),
-            { numWorkers: numberOfWorkers },
-          );
-
-          worker = {
-            minify: (options) => threads.run("minify", options),
-            transform: (options) => threads.run("transform", options),
-            // webpack owns its threads, and their output reaches ours as it is
-            end: async () => {},
-          };
-
-          return worker;
-        }
-
-        const { Worker } = require("jest-worker");
-
-        const jestWorker =
-          /** @type {JestWorker & Omit<MinimizerWorker<T>, "end">} */
+        // webpack owns the threads: without `experiments.threads` they are as
+        // many as asked for here, and with it every plugin shares them.
+        const threads =
+          /** @type {{ run(method: "minify", options: InternalOptions<T>): Promise<MinimizedResult>, run(method: "transform", options: string): Promise<MinimizedResult> }} */
           (
-            new Worker(require.resolve("./minify"), {
+            compiler.worker(require.resolve("./minify"), {
               numWorkers: numberOfWorkers,
-              // Only what can reach the pool decides how it is run.
-              enableWorkerThreads,
             })
           );
 
-        // https://github.com/facebook/jest/issues/8872#issuecomment-524822081
-        const workerStdout = jestWorker.getStdout();
-
-        if (workerStdout) {
-          workerStdout.on("data", (chunk) => process.stdout.write(chunk));
-        }
-
-        const workerStderr = jestWorker.getStderr();
-
-        if (workerStderr) {
-          workerStderr.on("data", (chunk) => process.stderr.write(chunk));
-        }
-
         worker = {
-          minify: (options) => jestWorker.minify(options),
-          transform: (options) => jestWorker.transform(options),
-          end: async () => {
-            await jestWorker.end();
-          },
+          minify: (options) => threads.run("minify", options),
+          transform: (options) => threads.run("transform", options),
         };
 
         return worker;
@@ -1096,12 +1023,12 @@ class MinimizerPlugin {
      */
     const run = (options, matched) => {
       // An asset with `embedded` may reach every configured minimizer, not
-      // just the ones it matched, so one preferring the main thread keeps it here.
+      // just the ones it matched, so one staying off the threads keeps it here.
       if (
         !getWorker ||
         (poolAssets && !poolAssets.has(options.name)) ||
         !matched.every((i) => workerCapable[i]) ||
-        (options.embedded && prefersMainThread)
+        (options.embedded && staysOffThreads.includes(true))
       ) {
         return minify(options);
       }
@@ -1123,13 +1050,7 @@ class MinimizerPlugin {
         },
       };
 
-      if (
-        canMinifyByPath(named, {
-          enableWorkerThreads:
-            useCompilerWorker ||
-            (enableWorkerThreads && workerThreadsAvailable),
-        })
-      ) {
+      if (canMinifyByPath(named)) {
         return getWorker().minify(named);
       }
 
@@ -1522,28 +1443,20 @@ class MinimizerPlugin {
               optimizeOptions.availableNumberOfCores,
             )
           : scheduledTasks.length;
-    try {
-      await Promise.all([
-        throttleAll(limit, scheduledTasks),
-        // The pool is handed its assets first. These are synchronous, so each
-        // waits a turn for the workers that finished to be handed the next one.
-        throttleAll(
-          1,
-          mainThreadTasks.map((task) => async () => {
-            await new Promise((resolve) => {
-              setImmediate(resolve);
-            });
-            await task();
-          }),
-        ),
-      ]);
-    } finally {
-      // A task that rejects after the pool started must not leave its
-      // workers running — the process would never exit.
-      if (worker) {
-        await worker.end();
-      }
-    }
+    await Promise.all([
+      throttleAll(limit, scheduledTasks),
+      // The pool is handed its assets first. These are synchronous, so each
+      // waits a turn for the workers that finished to be handed the next one.
+      throttleAll(
+        1,
+        mainThreadTasks.map((task) => async () => {
+          await new Promise((resolve) => {
+            setImmediate(resolve);
+          });
+          await task();
+        }),
+      ),
+    ]);
 
     /** @typedef {{ source: import("webpack").sources.Source, commentsFilename: string, from: string }} ExtractedCommentsInfoWithFrom */
     await [...allExtractedComments].sort().reduce(

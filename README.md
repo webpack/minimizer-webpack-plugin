@@ -227,13 +227,19 @@ type parallel = boolean | "auto" | number;
 
 Default: `"auto"`
 
-Use multi-process parallel running to improve the build speed.
+Use worker threads to improve the build speed.
 
 Default number of concurrent runs: `os.cpus().length - 1` or `os.availableParallelism() - 1` (if this function is supported).
 
-On a webpack version with `compiler.worker()`, every minimizer runs on webpack's threads instead of `jest-worker`. Without `experiments.threads`, `parallel` sets how many threads the compiler starts for each build, as before. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number. Older webpack keeps `jest-worker`.
+Minimizers run on webpack's own threads (`compiler.worker()`), or in the webpack process where Node.js has no `worker_threads`. `parallel` limits how many assets a build minifies on them at once. Without `experiments.threads`, webpack starts up to that many threads, and compilers running at the same time share one pool, as large as the largest `parallel` among them. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number.
 
-Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMinifyHtmlFragment`, `esbuildMinifyCss`, `swcMinifyCss`; they declare `prefersMainThread()`) run in the webpack process on every webpack version, `parallel` of them at once: `swc` and `esbuild` do their work off the JavaScript thread, so a thread or a child process would only add a copy of every source and result. Synchronous ones (`minifyHtmlNode`, `lightningCssMinify`, `jsonMinify`) keep the pool, since in the webpack process they would run one asset at a time. On 2,500 assets, `swcMinify` took 2.5 s and 456 MB this way, 3.7 s and 746 MB on threads, and 4.1 s and 950 MB on `jest-worker`'s child processes.
+Some minimizers run in the webpack process instead:
+
+| Minimizer                                                                                                  | Why                                                                               |
+| :--------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMinifyHtmlFragment`, `esbuildMinifyCss`, `swcMinifyCss` | Native and async: they work off the JavaScript thread, `parallel` of them at once |
+| `jsonMinify`                                                                                               | A thread would cost more than the work                                            |
+| The image minimizers, `svgoMinify` aside                                                                   | They do their own threading                                                       |
 
 > **Note**
 >
@@ -241,11 +247,11 @@ Async native minimizers (`swcMinify`, `esbuildMinify`, `swcMinifyHtml`, `swcMini
 
 > **Warning**
 >
-> If you use **Circle CI** or any other environment that doesn't provide the real available count of CPUs then you need to explicitly set up the number of CPUs to avoid `Error: Call retries were exceeded` (see [#143](https://github.com/webpack/minimizer-webpack-plugin/issues/143), [#202](https://github.com/webpack/minimizer-webpack-plugin/issues/202)).
+> If you use **Circle CI** or any other environment that doesn't provide the real available count of CPUs then you need to explicitly set up the number of threads.
 
 #### `boolean`
 
-Send everything to the pool, or nothing.
+Send everything to worker threads, or nothing.
 
 **webpack.config.js**
 
@@ -310,7 +316,7 @@ module.exports = {
 
 #### `number`
 
-Enable multi-process parallel running and set number of concurrent runs.
+Enable worker threads and set the number of concurrent runs.
 
 **webpack.config.js**
 
@@ -2167,12 +2173,11 @@ Each one dispatches itself, so `test` only has to be wide enough to let the
 assets through: `cssMinify` claims `*.css` and `htmlMinify` claims `*.html`
 through their own `filter`, and both run in the worker pool.
 
-|                           | `cssMinify`                                | `htmlMinify`                               |
-| :------------------------ | :----------------------------------------- | :----------------------------------------- |
-| `getTypes()`              | `css`                                      | `html`                                     |
-| `getEmbeddedTypes()`      | `svg`, `css`, `html`, `json`, `javascript` | `css`, `javascript`, `json`, `svg`, `html` |
-| `filter`                  | `/\.css(\?.*)?$/i`                         | `/\.html(\?.*)?$/i`                        |
-| `supportsWorkerThreads()` | `true`                                     | `true`                                     |
+|                      | `cssMinify`                                | `htmlMinify`                               |
+| :------------------- | :----------------------------------------- | :----------------------------------------- |
+| `getTypes()`         | `css`                                      | `html`                                     |
+| `getEmbeddedTypes()` | `svg`, `css`, `html`, `json`, `javascript` | `css`, `javascript`, `json`, `svg`, `html` |
+| `filter`             | `/\.css(\?.*)?$/i`                         | `/\.html(\?.*)?$/i`                        |
 
 Their `options` are `optimization.minimize.css` and
 `optimization.minimize.html` respectively. `environment` carries what the
@@ -3006,9 +3011,10 @@ module.exports = {
 
 ## Migrating from v5
 
-| v5               | v6                 |
-| :--------------- | :----------------- |
-| webpack `^5.1.0` | webpack `^5.114.0` |
+| v5                                 | v6                            |
+| :--------------------------------- | :---------------------------- |
+| webpack `^5.1.0`                   | webpack `^5.114.0`            |
+| `jest-worker` processes or threads | webpack's worker threads only |
 
 ## Migrating from `image-minimizer-webpack-plugin`
 

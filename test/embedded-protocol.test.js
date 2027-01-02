@@ -121,7 +121,6 @@ async function pageMinify(input, sourceMap, minimizerOptions) {
 pageMinify.getTypes = () => ["page"];
 pageMinify.getEmbeddedTypes = () => ["css", "javascript"];
 pageMinify.supportsWorker = () => false;
-pageMinify.supportsWorkerThreads = () => false;
 pageMinify.filter = (name) => /\.page$/i.test(name);
 
 /** @type {EXPECTED_ANY[]} */
@@ -143,7 +142,6 @@ function recordingCssMinify(input, sourceMap, minimizerOptions) {
 
 recordingCssMinify.getTypes = () => ["css"];
 recordingCssMinify.supportsWorker = () => false;
-recordingCssMinify.supportsWorkerThreads = () => false;
 recordingCssMinify.filter = () => false;
 
 /**
@@ -162,7 +160,6 @@ function recordingJsMinify(input, sourceMap, minimizerOptions) {
 
 recordingJsMinify.getTypes = () => ["javascript"];
 recordingJsMinify.supportsWorker = () => false;
-recordingJsMinify.supportsWorkerThreads = () => false;
 recordingJsMinify.filter = () => false;
 
 /**
@@ -177,7 +174,6 @@ function fakeCssMinify(input) {
 
 fakeCssMinify.getTypes = () => ["css"];
 fakeCssMinify.supportsWorker = () => false;
-fakeCssMinify.supportsWorkerThreads = () => false;
 // Claims no asset at all: a minimizer can be configured for embedded source
 // alone, since `filter` answers for assets and `getTypes` for languages.
 fakeCssMinify.filter = () => false;
@@ -194,7 +190,6 @@ function noisyJsMinify(input) {
 
 noisyJsMinify.getTypes = () => ["javascript"];
 noisyJsMinify.supportsWorker = () => false;
-noisyJsMinify.supportsWorkerThreads = () => false;
 noisyJsMinify.filter = () => false;
 
 /**
@@ -206,7 +201,6 @@ function throwingJsMinify() {
 
 throwingJsMinify.getTypes = () => ["javascript"];
 throwingJsMinify.supportsWorker = () => false;
-throwingJsMinify.supportsWorkerThreads = () => false;
 throwingJsMinify.filter = () => false;
 
 /**
@@ -218,7 +212,6 @@ function failingJsMinify() {
 
 failingJsMinify.getTypes = () => ["javascript"];
 failingJsMinify.supportsWorker = () => false;
-failingJsMinify.supportsWorkerThreads = () => false;
 failingJsMinify.filter = () => false;
 
 /**
@@ -369,31 +362,26 @@ async function styleAttributeMinify(input, sourceMap, minimizerOptions) {
 styleAttributeMinify.getTypes = () => ["page"];
 styleAttributeMinify.getEmbeddedTypes = () => ["css"];
 styleAttributeMinify.supportsWorker = () => false;
-styleAttributeMinify.supportsWorkerThreads = () => false;
 styleAttributeMinify.filter = (name) => /\.page$/i.test(name);
 
 brokenHandlerMinify.getTypes = () => ["page"];
 brokenHandlerMinify.getEmbeddedTypes = () => ["javascript"];
 brokenHandlerMinify.supportsWorker = () => false;
-brokenHandlerMinify.supportsWorkerThreads = () => false;
 brokenHandlerMinify.filter = (name) => /\.page$/i.test(name);
 
 classicScriptMinify.getTypes = () => ["page"];
 classicScriptMinify.getEmbeddedTypes = () => ["javascript"];
 classicScriptMinify.supportsWorker = () => false;
-classicScriptMinify.supportsWorkerThreads = () => false;
 classicScriptMinify.filter = (name) => /\.page$/i.test(name);
 
 eventHandlerMinify.getTypes = () => ["page"];
 eventHandlerMinify.getEmbeddedTypes = () => ["javascript"];
 eventHandlerMinify.supportsWorker = () => false;
-eventHandlerMinify.supportsWorkerThreads = () => false;
 eventHandlerMinify.filter = (name) => /\.page$/i.test(name);
 
 moduleScriptMinify.getTypes = () => ["page"];
 moduleScriptMinify.getEmbeddedTypes = () => ["javascript"];
 moduleScriptMinify.supportsWorker = () => false;
-moduleScriptMinify.supportsWorkerThreads = () => false;
 moduleScriptMinify.filter = (name) => /\.page$/i.test(name);
 
 /**
@@ -593,7 +581,6 @@ async function selfNestingCssMinify(input, sourceMap, minimizerOptions) {
 selfNestingCssMinify.getTypes = () => ["css"];
 selfNestingCssMinify.getEmbeddedTypes = () => ["css"];
 selfNestingCssMinify.supportsWorker = () => false;
-selfNestingCssMinify.supportsWorkerThreads = () => false;
 selfNestingCssMinify.filter = (name) => /\.page$/i.test(name);
 
 /**
@@ -609,7 +596,6 @@ function passThroughMinify(input) {
 
 passThroughMinify.getTypes = () => ["page"];
 passThroughMinify.supportsWorker = () => false;
-passThroughMinify.supportsWorkerThreads = () => false;
 passThroughMinify.filter = () => true;
 
 describe("embedded dispatch shapes", () => {
