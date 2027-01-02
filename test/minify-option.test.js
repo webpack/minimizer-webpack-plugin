@@ -1233,7 +1233,7 @@ describe("minify option", () => {
     expect(getWarnings(stats)).toMatchSnapshot("warnings");
   });
 
-  it("should work using when the `minify` option is `jsonMinify` and output errors", async () => {
+  it("should work using when the `minify` option is `jsonMinify` and leave invalid JSON as written", async () => {
     const compiler = getCompiler({
       entry: path.resolve(__dirname, "./fixtures/json-error.js"),
     });
@@ -1246,8 +1246,23 @@ describe("minify option", () => {
 
     const stats = await compile(compiler);
 
-    expect(stats.compilation.errors[0].message).toContain("Unexpected token");
-    expect(getWarnings(stats)).toMatchSnapshot("warnings");
+    expect(getErrors(stats)).toEqual([]);
+    expect(getWarnings(stats)).toHaveLength(1);
+    // Every Node.js words the rest of it its own way.
+    expect(getWarnings(stats)[0]).toContain("the file is not valid JSON");
+  });
+
+  it("should keep what every JSON token says with `jsonMinify`", async () => {
+    const minified = async (code) =>
+      (await jsonMinify({ "a.json": code })).code;
+
+    expect(await minified('{ "id": 9007199254740993, "big": 1e400 }\n')).toBe(
+      '{"id":9007199254740993,"big":1e400}',
+    );
+    expect(await minified('[ "a  \\" b", "\\u0041", "\\\\" ]')).toBe(
+      '["a  \\" b","\\u0041","\\\\"]',
+    );
+    expect(await minified('{ "a": 1, "a": 2 }')).toBe('{"a":1,"a":2}');
   });
 
   // Due `esbuild` doesn't support extract comments we keep legal comments by default

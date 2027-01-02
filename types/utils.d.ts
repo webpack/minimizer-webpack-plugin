@@ -442,6 +442,9 @@ export function isDescriptor(entry: EXPECTED_ANY): boolean;
  */
 export function isPresets(generate: EXPECTED_ANY): boolean;
 /**
+ * Drops the whitespace between a JSON asset's tokens and keeps every token as
+ * written, where `JSON.stringify` would round `9007199254740993` and turn
+ * `1e400` into `null`. It prints only where `replacer` or `space` ask for it.
  * @param {Input} input input
  * @param {RawSourceMap=} sourceMap source map
  * @param {CustomOptions=} minimizerOptions options
