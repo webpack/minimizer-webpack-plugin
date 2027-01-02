@@ -2990,36 +2990,11 @@ module.exports = {
 
 ## Migrating from v5
 
-| v5                                                                   | v6                                                                                  |
-| :------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| webpack `^5.1.0`                                                     | webpack `^5.114.0`                                                                  |
-| `minify`                                                             | [`minimizer`](#minimizer), same shape                                               |
-| `minimizerOptions`, `terserOptions`                                  | `options` on the minimizer                                                          |
-| `generatorOptions`                                                   | `options` on the generator                                                          |
-| `MinimizerPlugin.terserMinify`                                       | `MinimizerPlugin.terserMinimize`                                                    |
-| `jest-worker` processes or threads                                   | webpack's worker threads only                                                       |
-| `supportsWorkerThreads()` on a minimizer                             | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread |
-| `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning            |
-
-**Before**
-
-```js
-new MinimizerPlugin({
-  minify: MinimizerPlugin.terserMinify,
-  terserOptions: { mangle: false },
-});
-```
-
-**After**
-
-```js
-new MinimizerPlugin({
-  minimizer: {
-    implementation: MinimizerPlugin.terserMinimize,
-    options: { mangle: false },
-  },
-});
-```
+| v5                                                                   | v6                                                                       |
+| :------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| webpack `^5.1.0`                                                     | webpack `^5.114.0`                                                       |
+| `jest-worker` processes or threads                                   | webpack's worker threads only                                            |
+| `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning |
 
 ## Migrating from `image-minimizer-webpack-plugin`
 

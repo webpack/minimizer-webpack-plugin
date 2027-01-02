@@ -327,11 +327,11 @@ describe("validation", () => {
   });
 
   it.each(["minify", "minimizerOptions", "terserOptions", "generatorOptions"])(
-    "should reject the removed `%s` option",
+    "should still validate the deprecated `%s` option",
     (name) => {
       expect(() => {
-        createCompiler({ [name]: {} });
-      }).toThrow(`unknown property '${name}'`);
+        createCompiler({ [name]: true });
+      }).toThrow(`options.${name} should be one of these`);
     },
   );
 

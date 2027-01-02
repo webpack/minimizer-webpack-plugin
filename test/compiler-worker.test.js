@@ -241,6 +241,24 @@ describe("compiler.worker", () => {
         expect(impl).toHaveBeenCalled();
       });
 
+      it("keeps a minimizer with the deprecated `supportsWorkerThreads` off the threads", async () => {
+        const impl = jest.fn((input) => ({ code: Object.values(input)[0] }));
+        const compiler = getCompiler();
+        const worker = jest.fn();
+
+        impl.supportsWorkerThreads = () => false;
+        Object.assign(compiler, { worker });
+
+        applyWithCores(
+          new MinimizerPlugin({ minify: impl, parallel: true }),
+          compiler,
+        );
+
+        expect(getErrors(await compile(compiler))).toEqual([]);
+        expect(worker).not.toHaveBeenCalled();
+        expect(impl).toHaveBeenCalled();
+      });
+
       it("is declared by the async native minimizers only", () => {
         const prefers = (fn) =>
           typeof fn.prefersMainThread === "function" && fn.prefersMainThread();
