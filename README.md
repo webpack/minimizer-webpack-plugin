@@ -3019,35 +3019,10 @@ module.exports = {
 | webpack `^5.1.0`                                                     | webpack `^5.114.0`                                                                                          |
 | Minifies JavaScript with `terser`                                    | Minifies JavaScript, CSS, HTML, JSON, XML and SVG with [webpack's own minimizers](#webpacks-own-minimizers) |
 | `terser` is a dependency                                             | `terser` is an optional peer dependency: install it to use `terserMinimize`                                 |
-| `minify`                                                             | [`minimizer`](#minimizer), same shape                                                                       |
-| `minimizerOptions`, `terserOptions`                                  | `options` on the minimizer                                                                                  |
-| `generatorOptions`                                                   | `options` on the generator                                                                                  |
-| `MinimizerPlugin.terserMinify`                                       | `MinimizerPlugin.terserMinimize`                                                                            |
 | `jest-worker` processes or threads                                   | webpack's worker threads only                                                                               |
-| `supportsWorkerThreads()` on a minimizer                             | Removed: declare `supportsWorker = () => false` for one that cannot run on a thread                         |
 | `jsonMinify` goes through `JSON.stringify` and fails on invalid JSON | Drops whitespace only, and leaves invalid JSON as written with a warning                                    |
 
-**Before**
-
-```js
-new MinimizerPlugin({
-  minify: MinimizerPlugin.terserMinify,
-  terserOptions: { mangle: false },
-});
-```
-
-**After**
-
-```js
-new MinimizerPlugin({
-  minimizer: {
-    implementation: MinimizerPlugin.terserMinimize,
-    options: { mangle: false },
-  },
-});
-```
-
-To keep minifying JavaScript only, set `test: /\.[cm]?js(\?.*)?$/i`.
+To keep minifying JavaScript only, set `test: /\.[cm]?js(\?.*)?$/i`. To keep terser, set `minimizer: MinimizerPlugin.terserMinimize`.
 
 ## Migrating from `image-minimizer-webpack-plugin`
 

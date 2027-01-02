@@ -4,6 +4,11 @@ export = MinimizerPlugin;
  */
 declare class MinimizerPlugin<T = CustomOptions> {
   /**
+   * @deprecated use `terserMinimize`
+   * @returns {typeof terserMinimize} the terser minimizer
+   */
+  static get terserMinify(): typeof terserMinimize;
+  /**
    * @private
    * @param {unknown} input Input to check
    * @returns {boolean} Whether input is a source map
@@ -44,8 +49,9 @@ declare class MinimizerPlugin<T = CustomOptions> {
   /**
    * What the default minimizers resolved to, by compiler: they come from its
    * webpack and are set up for its `target`, and compilers share an instance.
+   * Absent where the minimizers were set.
    * @private
-   * @type {WeakMap<Compiler, InternalPluginOptions<T>["minimizer"]>}
+   * @type {WeakMap<Compiler, InternalPluginOptions<T>["minimizer"]> | undefined}
    */
   private defaultMinimizers;
   /**
@@ -321,6 +327,7 @@ declare namespace MinimizerPlugin {
     BasePluginOptions,
     MinimizerDescriptor,
     Minimizer,
+    DeprecatedPluginOptions,
     PluginOptions,
     InternalPluginOptions,
   };
@@ -517,6 +524,10 @@ type MinimizeFunctionHelpers = {
    * false when the minimizer cannot run on a worker thread, so it stays in the webpack process
    */
   supportsWorker?: (() => boolean | undefined) | undefined;
+  /**
+   * deprecated, use `supportsWorker`: false still keeps the minimizer off the worker threads
+   */
+  supportsWorkerThreads?: (() => boolean | undefined) | undefined;
   /**
    * true when the minimizer's work is async and runs off the JavaScript thread (a native binding such as `swc` or `esbuild`): it then runs in the webpack process, `parallel` calls at once, rather than on a thread, which would only add a copy of every source and result. A synchronous minimizer must not declare it, or it would block the event loop and run one asset at a time
    */
@@ -758,9 +769,30 @@ type Minimizer<T> =
   | MinimizerImplementation<T>
   | (MinimizerImplementation<T> | MinimizerDescriptor<T>)[]
   | MinimizerDescriptor<T>;
+/**
+ * The option names of v5, which still work.
+ */
+type DeprecatedPluginOptions<T> = {
+  /**
+   * deprecated, use `minimizer`
+   */
+  minify?: Minimizer<T> | undefined;
+  /**
+   * deprecated, use `options` on the minimizer
+   */
+  minimizerOptions?: MinimizerOptions<T> | undefined;
+  /**
+   * deprecated, use `options` on the minimizer
+   */
+  terserOptions?: MinimizerOptions<T> | undefined;
+  /**
+   * deprecated, use `options` on the generator
+   */
+  generatorOptions?: MinimizerOptions<EXPECTED_ANY> | undefined;
+};
 type PluginOptions<T> = BasePluginOptions & {
   minimizer?: Minimizer<T> | undefined;
-};
+} & DeprecatedPluginOptions<T>;
 type InternalPluginOptions<T> = BasePluginOptions & {
   minimizer: {
     implementation: MinimizerImplementation<T>;
