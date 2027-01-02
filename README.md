@@ -230,7 +230,7 @@ Use worker threads to improve the build speed.
 
 Default number of concurrent runs: `os.cpus().length - 1` or `os.availableParallelism() - 1` (if this function is supported).
 
-Minimizers run on webpack's own threads (`compiler.worker()`), or in the webpack process where Node.js has no `worker_threads`. `parallel` limits how many of them run at once. Without `experiments.threads`, webpack starts up to that many threads, and compilers running at the same time share them. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number.
+Minimizers run on webpack's own threads (`compiler.worker()`), or in the webpack process where Node.js has no `worker_threads`. `parallel` limits how many assets a build minifies on them at once. Without `experiments.threads`, webpack starts up to that many threads, and compilers running at the same time share one pool, as large as the largest `parallel` among them. With it, the plugin reuses webpack's shared threads, the ones loaders and other plugins use, and `experiments.threads` sets their number.
 
 Some minimizers run in the webpack process instead:
 
