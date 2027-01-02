@@ -1,3 +1,5 @@
+const path = require("path");
+
 /** @typedef {import("webpack").Compiler} Compiler */
 /** @typedef {import("./index.js").EXPECTED_ANY} EXPECTED_ANY */
 
@@ -5,68 +7,37 @@
 const DEFAULT_TEST =
   /^[^?#]*\.(?:[cm]?js|css|html|json|webmanifest|svg|xml)(?:[?#].*)?$/i;
 
-const BROWSERSLIST_TARGET = /^browserslist(?::(.+))?$/;
-
-// `[[C:]/path/to/config][:env]`
-const BROWSERSLIST_CONFIG = /^((?:[a-z]:)?[/\\].*?)(?::([^/\\]+))?$/i;
-
-/**
- * The browsers one `browserslist` target selects, read the way webpack reads
- * it: a config path, an environment of the project's config, or a query.
- * @param {string | undefined} input what follows `browserslist:`
- * @param {string} context the compiler's context
- * @returns {string[]} the browsers
- */
-const selectBrowsers = (input, context) => {
-  const browserslist = require("browserslist");
-
-  const written = input && BROWSERSLIST_CONFIG.exec(input);
-
-  if (written) {
-    const [, config, env] = written;
-
-    return browserslist(browserslist.loadConfig({ config, env }), { env });
-  }
-
-  const config = browserslist.loadConfig({ path: context, env: input });
-
-  if (config) {
-    try {
-      return browserslist(config, { env: input, throwOnMissing: true });
-    } catch (_err) {
-      // The config names no such environment, so the input is a query
-    }
-  }
-
-  return input ? browserslist(input) : [];
-};
-
 /**
  * The browsers the output is for. `cssMinify` told of none writes for current
- * engines alone, so a target naming none gets browserslist's own `defaults`.
+ * engines alone, so a target naming none gets those of the project's
+ * browserslist config, or else browserslist's own `defaults`.
  * @param {Compiler} compiler compiler
  * @returns {string[]} the browsers
  */
 const getBrowsers = (compiler) => {
-  const { target, context } = compiler.options;
-  const browsers = new Set();
+  const { browsers } = /** @type {EXPECTED_ANY} */ (compiler.platform);
 
-  for (const one of Array.isArray(target) ? target : [target]) {
-    const written = typeof one === "string" && BROWSERSLIST_TARGET.exec(one);
+  if (browsers) return browsers;
 
-    if (written) {
-      for (const browser of selectBrowsers(
-        written[1] && written[1].trim(),
-        context || compiler.context,
-      )) {
-        browsers.add(browser);
-      }
-    }
-  }
+  // TODO use `compiler.platform.browsers` alone once the minimum webpack has it,
+  // and drop the rest with `default-browsers.txt`
+  // @ts-expect-error webpack types no internal file
+  const { getTargetsBrowsers } = require("webpack/lib/config/target");
 
-  return browsers.size > 0
-    ? [...browsers]
-    : require("browserslist")("defaults");
+  const { target } = compiler.options;
+  const context = compiler.options.context || compiler.context;
+
+  return (
+    (target &&
+      getTargetsBrowsers(Array.isArray(target) ? target : [target], context)) ||
+    getTargetsBrowsers(["browserslist:defaults"], context) ||
+    // A config of environments alone names none either. A config given by its
+    // path is read before the project's and `BROWSERSLIST_CONFIG`.
+    getTargetsBrowsers(
+      [`browserslist:${path.resolve(__dirname, "default-browsers.txt")}`],
+      context,
+    )
+  );
 };
 
 /**

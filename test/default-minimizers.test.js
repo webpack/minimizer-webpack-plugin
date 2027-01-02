@@ -108,19 +108,39 @@ describe("default minimizers", () => {
 
   it("should take the JSON minimizer webpack exports", () => {
     const { options, context, webpack } = getCompiler();
-    const { css, html, javascript, json } = webpack;
+    const { config, css, html, javascript, json } = webpack;
     const jsonMinify = () => {};
     const pick = (ownJson) =>
       getDefaultMinimizer({
+        platform: {},
         options,
         context,
-        webpack: { css, html, javascript, json: ownJson },
+        webpack: { config, css, html, javascript, json: ownJson },
       }).implementation;
 
     expect(pick({ jsonMinify })).toContain(jsonMinify);
     // Not exported by every version this plugin supports.
     expect(pick({ ...json, jsonMinify: undefined })).toContain(
       require("webpack/lib/json/json-minify"),
+    );
+  });
+
+  it("should take the browsers webpack has on its platform", () => {
+    const { context, webpack } = getCompiler();
+    const pick = (target, platform) =>
+      getDefaultMinimizer({
+        options: { target },
+        context,
+        platform,
+        webpack,
+      }).options[1].environment.browsers;
+
+    expect(pick("web", { browsers: ["chrome 120"] })).toEqual(["chrome 120"]);
+    // Not there in every version this plugin supports.
+    expect(pick("browserslist:chrome 120", {})).toEqual(["chrome 120"]);
+    expect(pick(["web", "browserslist:ie 11"], {})).toEqual(["ie 11"]);
+    expect(pick(false, {})).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^chrome /)]),
     );
   });
 
@@ -166,6 +186,46 @@ describe("default minimizers", () => {
 
     expect(await write("browserslist:modern")).toContain("inset:0");
     expect(await write("browserslist:legacy")).not.toContain("inset");
+  });
+
+  it("should read the project's browserslist config for a target naming no browsers", () => {
+    const fixtures = path.resolve(__dirname, "./fixtures/browserslist");
+    const pick = (name) =>
+      getDefaultMinimizer(
+        getCompiler({
+          context: path.join(fixtures, name),
+          target: "web",
+        }),
+      ).options[1].environment.browsers;
+
+    expect(pick("default")).toEqual(["chrome 120"]);
+
+    const defaults = expect.arrayContaining([
+      expect.stringMatching(/^chrome /),
+      expect.stringMatching(/^firefox /),
+      expect.stringMatching(/^op_mini /),
+    ]);
+
+    const { BROWSERSLIST_CONFIG } = process.env;
+
+    process.env.BROWSERSLIST_CONFIG = path.join(
+      fixtures,
+      "sections/.browserslistrc",
+    );
+
+    try {
+      // A config of environments alone. webpack remembers what it read for a
+      // directory, so this is a new one and goes first.
+      expect(pick("from-environment")).toEqual(defaults);
+    } finally {
+      if (typeof BROWSERSLIST_CONFIG === "undefined") {
+        delete process.env.BROWSERSLIST_CONFIG;
+      } else {
+        process.env.BROWSERSLIST_CONFIG = BROWSERSLIST_CONFIG;
+      }
+    }
+
+    expect(pick("sections")).toEqual(defaults);
   });
 
   it("should set each compiler of one instance up for its own target", async () => {

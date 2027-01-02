@@ -101,7 +101,7 @@ const toSourceMapSource = (
   return new SourceMapSource(code, name, map, input, inputSourceMap, true);
 };
 
-/** @typedef {import("schema-utils/declarations/validate").Schema} Schema */
+/** @typedef {Parameters<import("webpack").Compiler["validate"]>[0]} Schema */
 /** @typedef {import("webpack").Compiler} Compiler */
 /** @typedef {import("webpack").Compilation} Compilation */
 /** @typedef {import("webpack").Asset} Asset */
@@ -2519,7 +2519,7 @@ class MinimizerPlugin {
     // The precompiled check validates valid options without `ajv`, webpack
     // only compiles the schema to report what is wrong with invalid ones
     compiler.validate(
-      () => /** @type {Schema} */ (require("./options.json")),
+      /** @type {Schema} */ (() => require("./options.json")),
       this.rawOptions,
       VALIDATION_CONFIGURATION,
       require("./options.check.js"),
