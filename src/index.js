@@ -1068,7 +1068,9 @@ class MinimizerPlugin {
         return getWorker().minify(named);
       }
 
-      return getWorker().transform(getSerializeJavascript()(options));
+      // Callbacks and inline functions need serialization, but a named
+      // implementation must still load from its own module in the worker.
+      return getWorker().transform(getSerializeJavascript()(named));
     };
 
     /** @typedef {{ extractedCommentsSource: import("webpack").sources.RawSource, commentsFilename: string }} ExtractedCommentsInfo */
