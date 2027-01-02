@@ -5,42 +5,6 @@
 const DEFAULT_TEST =
   /^[^?#]*\.(?:[cm]?js|css|html|json|webmanifest|svg|xml)(?:[?#].*)?$/i;
 
-const BROWSERSLIST_TARGET = /^browserslist(?::(.+))?$/;
-
-// `[[C:]/path/to/config][:env]`
-const BROWSERSLIST_CONFIG = /^((?:[a-z]:)?[/\\].*?)(?::([^/\\]+))?$/i;
-
-/**
- * The browsers one `browserslist` target selects, read the way webpack reads
- * it: a config path, an environment of the project's config, or a query.
- * @param {string | undefined} input what follows `browserslist:`
- * @param {string} context the compiler's context
- * @returns {string[]} the browsers
- */
-const selectBrowsers = (input, context) => {
-  const browserslist = require("browserslist");
-
-  const written = input && BROWSERSLIST_CONFIG.exec(input);
-
-  if (written) {
-    const [, config, env] = written;
-
-    return browserslist(browserslist.loadConfig({ config, env }), { env });
-  }
-
-  const config = browserslist.loadConfig({ path: context, env: input });
-
-  if (config) {
-    try {
-      return browserslist(config, { env: input, throwOnMissing: true });
-    } catch (_err) {
-      // The config names no such environment, so the input is a query
-    }
-  }
-
-  return input ? browserslist(input) : [];
-};
-
 /**
  * The browsers the output is for. `cssMinify` told of none writes for current
  * engines alone, so a target naming none gets browserslist's own `defaults`.
@@ -48,25 +12,20 @@ const selectBrowsers = (input, context) => {
  * @returns {string[]} the browsers
  */
 const getBrowsers = (compiler) => {
-  const { target, context } = compiler.options;
-  const browsers = new Set();
+  const { config } = /** @type {EXPECTED_ANY} */ (compiler.webpack);
+  // TODO use `config.getTargetsBrowsers` alone once the minimum webpack exports it
+  const getTargetsBrowsers =
+    config.getTargetsBrowsers ||
+    // @ts-expect-error webpack types no internal file
+    require("webpack/lib/config/target").getTargetsBrowsers;
+  const { target } = compiler.options;
+  const context = compiler.options.context || compiler.context;
 
-  for (const one of Array.isArray(target) ? target : [target]) {
-    const written = typeof one === "string" && BROWSERSLIST_TARGET.exec(one);
-
-    if (written) {
-      for (const browser of selectBrowsers(
-        written[1] && written[1].trim(),
-        context || compiler.context,
-      )) {
-        browsers.add(browser);
-      }
-    }
-  }
-
-  return browsers.size > 0
-    ? [...browsers]
-    : require("browserslist")("defaults");
+  return (
+    (target &&
+      getTargetsBrowsers(Array.isArray(target) ? target : [target], context)) ||
+    getTargetsBrowsers(["browserslist:defaults"], context)
+  );
 };
 
 /**

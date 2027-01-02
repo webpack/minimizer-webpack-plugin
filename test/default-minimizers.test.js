@@ -108,13 +108,13 @@ describe("default minimizers", () => {
 
   it("should take the JSON minimizer webpack exports", () => {
     const { options, context, webpack } = getCompiler();
-    const { css, html, javascript, json } = webpack;
+    const { config, css, html, javascript, json } = webpack;
     const jsonMinify = () => {};
     const pick = (ownJson) =>
       getDefaultMinimizer({
         options,
         context,
-        webpack: { css, html, javascript, json: ownJson },
+        webpack: { config, css, html, javascript, json: ownJson },
       }).implementation;
 
     expect(pick({ jsonMinify })).toContain(jsonMinify);
@@ -122,6 +122,37 @@ describe("default minimizers", () => {
     expect(pick({ ...json, jsonMinify: undefined })).toContain(
       require("webpack/lib/json/json-minify"),
     );
+  });
+
+  it("should take the browsers of a target from what webpack exports", () => {
+    const { context, webpack } = getCompiler();
+    const { css, html, javascript, json } = webpack;
+    const asked = [];
+    const getTargetsBrowsers = (targets) => {
+      asked.push(targets);
+
+      return targets[0] === "web" ? undefined : ["chrome 120"];
+    };
+    const pick = (target, config) =>
+      getDefaultMinimizer({
+        options: { target },
+        context,
+        webpack: { config, css, html, javascript, json },
+      }).options[1].environment.browsers;
+
+    expect(pick("web", { getTargetsBrowsers })).toEqual(["chrome 120"]);
+    expect(pick(["browserslist"], { getTargetsBrowsers })).toEqual([
+      "chrome 120",
+    ]);
+    expect(pick(false, { getTargetsBrowsers })).toEqual(["chrome 120"]);
+    expect(asked).toEqual([
+      ["web"],
+      ["browserslist:defaults"],
+      ["browserslist"],
+      ["browserslist:defaults"],
+    ]);
+    // Not exported by every version this plugin supports.
+    expect(pick("browserslist:chrome 120", {})).toEqual(["chrome 120"]);
   });
 
   it("should write CSS the browsers of the target can read", async () => {

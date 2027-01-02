@@ -355,7 +355,7 @@ import { sharpMinify } from "./utils";
 import { sharpGenerate } from "./utils";
 import { svgoMinify } from "./utils";
 import { compress } from "./utils";
-type Schema = import("schema-utils/declarations/validate").Schema;
+type Schema = Parameters<import("webpack").Compiler["validate"]>[0];
 type Compiler = import("webpack").Compiler;
 type Compilation = import("webpack").Compilation;
 type Asset = import("webpack").Asset;
